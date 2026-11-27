@@ -1,7 +1,6 @@
 package westgerani.kestgmrany.sugarandsalt.utils
 
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -24,23 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -195,56 +185,37 @@ fun AdaptiveTopAppBar(
 ) {
     val contentInsetModifier = Modifier.appPageTopBarInsets()
     if (!showTopAppBar) return
-    val appState = LocalAppState.current
     val chromeTitleAlpha = LocalTopAppBarTitleAlpha.current
-    if (appState.miuixUiVersion == 1) {
-        val backdrop = LocalTopAppBarBackdrop.current
-        val surfaceColor = MiuixTheme.colorScheme.surface
-        val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
-        val contentScrolled by remember(scrollBehavior, isContentScrolled) {
-            derivedStateOf { isContentScrolled ?: (scrollBehavior.state.contentOffset < 0f) }
-        }
-        GlassTopAppBar(
-            title = title,
-            isContentScrolled = contentScrolled,
-            contentModifier = contentModifier.then(contentInsetModifier),
-            expandable = expandable,
-            subtitle = subtitle,
-            backdrop = backdrop,
-            progressiveBlur = true,
-            scrollBehavior = scrollBehavior,
-            visualContentOffset = visualContentOffset,
-            titleAlpha = { titleAlpha() * chromeTitleAlpha() },
-            backgroundAlpha = backgroundAlpha,
-            defaultWindowInsetsPadding = false,
-            bandBrush = bandBrush,
-            bandOverhang = GlassTopAppBarDefaults.BandOverhang,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            bottomContent = bottomContent,
-        )
-    } else {
-        TopAppBar(
-            title = title,
-            modifier = Modifier
-                .background(color)
-                .then(contentModifier)
-                .then(contentInsetModifier),
-            expandable = expandable,
-            subtitle = subtitle,
-            color = Color.Transparent,
-            titleColor = titleColor,
-            scrollBehavior = scrollBehavior,
-            defaultWindowInsetsPadding = false,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            bottomContent = bottomContent,
-        )
+    val backdrop = LocalTopAppBarBackdrop.current
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
+    val contentScrolled by remember(scrollBehavior, isContentScrolled) {
+        derivedStateOf { isContentScrolled ?: (scrollBehavior.state.contentOffset < 0f) }
     }
+    GlassTopAppBar(
+        title = title,
+        isContentScrolled = contentScrolled,
+        contentModifier = contentModifier.then(contentInsetModifier),
+        expandable = expandable,
+        subtitle = subtitle,
+        backdrop = backdrop,
+        progressiveBlur = true,
+        scrollBehavior = scrollBehavior,
+        visualContentOffset = visualContentOffset,
+        titleAlpha = { titleAlpha() * chromeTitleAlpha() },
+        backgroundAlpha = backgroundAlpha,
+        defaultWindowInsetsPadding = false,
+        bandBrush = bandBrush,
+        bandOverhang = GlassTopAppBarDefaults.BandOverhang,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        bottomContent = bottomContent,
+    )
 }
 
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
+    if (!LocalAppState.current.blurEnabled) return null
     if (!isRuntimeShaderSupported()) return null
     val surfaceColor = MiuixTheme.colorScheme.surface
     return rememberLayerBackdrop {
@@ -260,40 +231,7 @@ fun BlurredBar(
     scrollBehavior: ScrollBehavior? = null,
     content: @Composable () -> Unit,
 ) {
-    val appState = LocalAppState.current
-    val glassStyle = appState.miuixUiVersion == 1
-    val progressive = appState.blurStyle == 1
-    val blurActive = blurEnabled && backdrop != null
-    Box(
-        modifier = if (blurActive && !progressive && !glassStyle) {
-            Modifier.textureBlur(
-                backdrop = backdrop,
-                shape = RectangleShape,
-                blurRadius = 25f,
-                colors = barBlurColors(),
-            )
-        } else {
-            Modifier
-        },
-    ) {
-        if (blurActive && progressive && !glassStyle) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        alpha = scrollBehavior?.state
-                            ?.let { (-it.contentOffset / 48.dp.toPx()).coerceIn(0f, 1f) }
-                            ?: 1f
-                    }
-                    .progressiveTextureBlur(
-                        backdrop = backdrop,
-                        shape = RectangleShape,
-                        gradient = ProgressiveBlur.Top.copy(curve = 2.2f),
-                        blurRadius = 10f,
-                        colors = barBlurColors(progressive = true),
-                    ),
-            )
-        }
+    Box {
         CompositionLocalProvider(
             LocalTopAppBarBackdrop provides backdrop,
         ) {
@@ -301,10 +239,3 @@ fun BlurredBar(
         }
     }
 }
-
-@Composable
-private fun barBlurColors(progressive: Boolean = false): BlurColors = BlurDefaults.blurColors(
-    blendColors = listOf(
-        BlendColorEntry(color = MiuixTheme.colorScheme.surface.copy(if (progressive) 0.3f else 0.8f)),
-    ),
-)

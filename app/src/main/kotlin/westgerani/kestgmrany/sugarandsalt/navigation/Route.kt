@@ -21,9 +21,6 @@ sealed interface Route : NavKey {
     data class Tool(val id: String) : Route
 
     @Serializable
-    data object Background : Route
-
-    @Serializable
     data object About : Route
 
     @Serializable

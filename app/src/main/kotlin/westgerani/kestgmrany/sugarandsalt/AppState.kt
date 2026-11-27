@@ -8,7 +8,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 @kotlinx.serialization.Serializable
 data class AppState(
 
-    val miuixUiVersion: Int = 0,
     val colorMode: Int = 0,
 
 
@@ -67,7 +66,7 @@ data class AppState(
     val upscaleNcnnTileOverlap: Int = 2,
     val navTransitionStyle: Int = 0,
 
-    val blurStyle: Int = 0,
+    val blurEnabled: Boolean = false,
 )
 
 val LocalAppState = compositionLocalOf<AppState> {

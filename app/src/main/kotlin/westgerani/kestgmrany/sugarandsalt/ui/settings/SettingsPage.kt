@@ -101,11 +101,6 @@ private fun SettingsContent(
                         summary = "主题模式、模糊效果、页面转场样式",
                         onClick = { navigator.push(Route.ThemeSettings) },
                     )
-                    ArrowPreference(
-                        title = "背景设置",
-                        summary = "封面、空间背景、深度缓存",
-                        onClick = { navigator.push(Route.Background) },
-                    )
                 }
             }
             item(key = "settingsEngines") {

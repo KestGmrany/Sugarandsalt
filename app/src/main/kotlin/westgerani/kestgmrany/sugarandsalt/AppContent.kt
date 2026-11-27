@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -25,10 +23,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -46,9 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -60,17 +52,10 @@ import kotlinx.coroutines.launch
 import westgerani.kestgmrany.sugarandsalt.navigation.CrossActivityTransition
 import westgerani.kestgmrany.sugarandsalt.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationItem
-import top.yukonga.miuix.kmp.basic.NavigationRail
-import top.yukonga.miuix.kmp.basic.NavigationRailItem
-import top.yukonga.miuix.kmp.basic.NavigationRailValue
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -85,7 +70,6 @@ import top.yukonga.miuix.kmp.icon.glass.HomeOutline
 import top.yukonga.miuix.kmp.icon.glass.Processor
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import westgerani.kestgmrany.sugarandsalt.ui.background.BackgroundPage
 import westgerani.kestgmrany.sugarandsalt.ui.model.ModelDetailPage
 import westgerani.kestgmrany.sugarandsalt.ui.model.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.processing.ProcessingPage
@@ -110,8 +94,6 @@ import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
-import westgerani.kestgmrany.sugarandsalt.ui.component.FloatingBottomBar
-import westgerani.kestgmrany.sugarandsalt.ui.component.FloatingBottomBarItem
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.LocalTopAppBarTitleAlpha
@@ -147,13 +129,11 @@ fun AppContent(
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
 
-    val isOs4Theme = appState.miuixUiVersion == 1
-
-    val navigationItems = remember(isOs4Theme) {
+    val navigationItems = remember {
         listOf(
-            NavigationItem(UIConstants.PAGE_TITLES[0], if (isOs4Theme) MiuixIcons.Glass.HomeOutline else Icons.Rounded.Home),
-            NavigationItem(UIConstants.PAGE_TITLES[1], if (isOs4Theme) MiuixIcons.Glass.Processor else Icons.Rounded.Memory),
-            NavigationItem(UIConstants.PAGE_TITLES[2], if (isOs4Theme) MiuixIcons.Glass.SettingsOutline else Icons.Rounded.Settings),
+            NavigationItem(UIConstants.PAGE_TITLES[0], MiuixIcons.Glass.HomeOutline),
+            NavigationItem(UIConstants.PAGE_TITLES[1], MiuixIcons.Glass.Processor),
+            NavigationItem(UIConstants.PAGE_TITLES[2], MiuixIcons.Glass.SettingsOutline),
         )
     }
 
@@ -161,7 +141,7 @@ fun AppContent(
 
     val isWideScreen = shouldShowSplitPane()
 
-    val useGlassSidebar = isWideScreen && appState.miuixUiVersion == 1
+    val useGlassSidebar = isWideScreen
     val expandRail = shouldExpandNavigationRail()
     val glassRailState = rememberGlassNavigationRailState(initialExpanded = expandRail)
     LaunchedEffect(expandRail) {
@@ -231,12 +211,6 @@ fun AppContent(
         val navTransition = if (isCrossActivityStyle) CrossActivityTransition else NavTransitions.MiuixDefault
 
         Row(modifier = Modifier.fillMaxSize()) {
-            if (isWideScreen && !useGlassSidebar) {
-                PersistentNavigationRail(
-                    navigationItems = navigationItems,
-                    mainPagerState = mainPagerState,
-                )
-            }
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -318,9 +292,6 @@ private fun AppNavHost(
                 padding = padding,
             )
         }
-        entry<Route.Background>(swipeDismiss = swipeBackDirection) {
-            BackgroundPage(padding = padding)
-        }
         entry<Route.About>(swipeDismiss = swipeBackDirection) {
             AboutPage(padding = padding)
         }
@@ -353,37 +324,6 @@ private fun GlassNavigationRailHost(
         state = state,
         defaultWindowInsetsPadding = false,
     )
-}
-
-@Composable
-private fun PersistentNavigationRail(
-    navigationItems: List<NavigationItem>,
-    mainPagerState: MainPagerState,
-) {
-    val navigator = LocalNavigator.current
-    val page = mainPagerState.selectedPage
-    val expandRail = shouldExpandNavigationRail()
-    val railState = rememberNavigationRailState(
-        initialValue = if (expandRail) NavigationRailValue.Expanded else NavigationRailValue.Collapsed,
-    )
-    LaunchedEffect(expandRail) {
-        if (expandRail) railState.expand() else railState.collapse()
-    }
-    NavigationRail(
-        state = railState,
-    ) {
-        navigationItems.forEachIndexed { index, item ->
-            NavigationRailItem(
-                selected = page == index,
-                onClick = {
-                    navigator.popUntil { it is Route.Main }
-                    mainPagerState.animateToPage(index)
-                },
-                icon = item.icon,
-                label = item.label,
-            )
-        }
-    }
 }
 
 @Composable
@@ -463,39 +403,33 @@ private fun CompactScreenLayout(
 ) {
     val appState = LocalAppState.current
     val surfaceColor = MiuixTheme.colorScheme.surface
-    val backdrop = rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
+    val backdrop = if (appState.blurEnabled && isRuntimeShaderSupported()) {
+        rememberLayerBackdrop {
+            drawRect(surfaceColor)
+            drawContent()
+        }
+    } else {
+        null
     }
-    val blurActive = isRuntimeShaderSupported()
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            if (appState.miuixUiVersion == 1) {
-                val glassItems = remember(navigationItems) {
-                    navigationItems.map { GlassNavigationItem(icon = it.icon, label = it.label) }
-                }
-                GlassNavigationBar(
-                    items = glassItems,
-                    selectedIndex = mainPagerState.selectedPage,
-                    onSelect = { mainPagerState.animateToPage(it) },
-                    backdrop = if (blurActive) backdrop else null,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                )
-            } else {
-                NavigationBar(
-                    navigationItems = navigationItems,
-                    mainPagerState = mainPagerState,
-                    backdrop = backdrop,
-                    modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-                )
+            val glassItems = remember(navigationItems) {
+                navigationItems.map { GlassNavigationItem(icon = it.icon, label = it.label) }
             }
+            GlassNavigationBar(
+                items = glassItems,
+                selectedIndex = mainPagerState.selectedPage,
+                onSelect = { mainPagerState.animateToPage(it) },
+                backdrop = backdrop,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            )
         },
         snackbarHost = {
             SnackbarHost(state = snackbarHostState)
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+        Box(modifier = Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) {
             pagerContent(
                 innerPadding,
                 Modifier
@@ -506,48 +440,6 @@ private fun CompactScreenLayout(
                     )
                     .imePadding(),
             )
-        }
-    }
-}
-
-@Composable
-private fun NavigationBar(
-    navigationItems: List<NavigationItem>,
-    mainPagerState: MainPagerState,
-    backdrop: LayerBackdrop?,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(bottom = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        FloatingBottomBar(
-            selectedIndex = { mainPagerState.selectedPage },
-            onSelected = { mainPagerState.animateToPage(it) },
-            tabsCount = navigationItems.size,
-        ) {
-            navigationItems.forEachIndexed { index, item ->
-                FloatingBottomBarItem(
-                    onClick = { mainPagerState.animateToPage(index) },
-                    modifier = Modifier.defaultMinSize(minWidth = 76.dp),
-                ) {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label,
-                    )
-                    Text(
-                        text = item.label,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Visible,
-                    )
-                }
-            }
         }
     }
 }

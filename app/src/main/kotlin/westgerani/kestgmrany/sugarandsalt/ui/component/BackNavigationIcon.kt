@@ -8,13 +8,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
 
 @Composable
 fun BackNavigationIcon(
@@ -22,22 +19,19 @@ fun BackNavigationIcon(
     modifier: Modifier = Modifier,
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    val glassStyle = LocalAppState.current.miuixUiVersion == 1
-    val button: @Composable (@Composable () -> Unit) -> Unit = if (glassStyle) {
-        { content -> GlassIconButton(onClick = onClick, modifier = modifier, content = content) }
-    } else {
-        { content -> IconButton(modifier = modifier, onClick = onClick, content = content) }
-    }
-    button {
+    GlassIconButton(
+        onClick = onClick,
+        modifier = modifier,
+    ) {
         Icon(
             modifier = Modifier
-                .size(if (glassStyle) 28.dp else 24.dp)
+                .size(28.dp)
                 .graphicsLayer {
                     if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
                 },
-            imageVector = if (glassStyle) MiuixIcons.Glass.ChevronBackward else MiuixIcons.Back,
+            imageVector = MiuixIcons.Glass.ChevronBackward,
             contentDescription = "Back",
-            tint = if (glassStyle) colorScheme.onSurface else colorScheme.onBackground,
+            tint = colorScheme.onSurface,
         )
     }
 }

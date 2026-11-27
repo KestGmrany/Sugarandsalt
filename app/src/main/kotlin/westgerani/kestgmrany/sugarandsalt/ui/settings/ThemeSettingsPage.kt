@@ -2,7 +2,6 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +25,7 @@ import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -40,10 +39,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
-private val MiuixUiVersionOptions = listOf("OS3", "OS4")
 private val ThemeModeOptions = listOf("跟随系统", "浅色主题", "深色主题")
 private val NavTransitionStyleOptions = listOf("Miuix", "AOSP")
-private val BlurStyleOptions = listOf("高斯", "渐进")
 
 @Composable
 fun ThemeSettingsPage(
@@ -107,20 +104,6 @@ private fun ThemeSettingsContent(
             ),
             contentPadding = contentPadding,
         ) {
-            item(key = "themeMiuix") {
-                SmallTitle("Miuix")
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                ) {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = "Miuix UI 版本",
-                        items = MiuixUiVersionOptions,
-                        selectedIndex = appState.miuixUiVersion,
-                        onSelectedIndexChange = { updateAppState { state -> state.copy(miuixUiVersion = it) } },
-                    )
-                }
-            }
             item(key = "themeAppearance") {
                 SmallTitle("外观")
                 Card(
@@ -133,15 +116,11 @@ private fun ThemeSettingsContent(
                         selectedIndex = appState.colorMode.coerceIn(0, 2),
                         onSelectedIndexChange = { updateAppState { state -> state.copy(colorMode = it) } },
                     )
-                    AnimatedVisibility(visible = isRuntimeShaderSupported() && appState.miuixUiVersion == 0) {
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = "顶部应用栏模糊样式",
-                            items = BlurStyleOptions,
-                            selectedIndex = appState.blurStyle,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(blurStyle = it) } },
-                        )
-                    }
+                    SwitchPreference(
+                        title = "启用模糊效果",
+                        checked = appState.blurEnabled,
+                        onCheckedChange = { updateAppState { state -> state.copy(blurEnabled = it) } },
+                    )
                 }
             }
             item(key = "themeNavigation") {

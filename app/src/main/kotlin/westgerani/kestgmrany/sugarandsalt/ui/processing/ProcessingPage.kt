@@ -23,10 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
@@ -45,7 +43,6 @@ fun ProcessingPage(
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
-    val glassTopBar = LocalAppState.current.miuixUiVersion == 1
     val backdrop = rememberBlurBackdrop()
     val revision = SpatialStore.revision
     val dir = remember(revision) { SpatialStore.activeDir(context) }
@@ -64,11 +61,7 @@ fun ProcessingPage(
                 else -> Color.Transparent
             }
             val titleAlpha = { ((sheetProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) }
-            val titleColor = if (glassTopBar) {
-                MiuixTheme.colorScheme.onSurface
-            } else {
-                MiuixTheme.colorScheme.onSurface.copy(alpha = titleAlpha())
-            }
+            val titleColor = MiuixTheme.colorScheme.onSurface
             BlurredBar(backdrop, blurActive, scrollBehavior) {
                 AdaptiveTopAppBar(
                     title = "砂糖と塩",
@@ -94,7 +87,6 @@ fun ProcessingPage(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {},
-                        onLongClick = { navigator.push(Route.Background) },
                     ),
             ) {
                 SpatialBackground(
@@ -110,14 +102,6 @@ fun ProcessingPage(
                             scaleY = s
                         },
                 )
-                if (dir == null) {
-                    Text(
-                        text = "长按设置背景图片",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
             }
 
             ProcessingToolSheet(

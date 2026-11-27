@@ -78,7 +78,6 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.BuildConfig
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.R
@@ -102,7 +101,6 @@ fun AboutPage(
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
     val lazyListState = rememberLazyListState()
-    val glassTopBar = LocalAppState.current.miuixUiVersion == 1
 
     val scrollProgress by remember {
         derivedStateOf {
@@ -134,11 +132,7 @@ fun AboutPage(
                 if (collapsed) MiuixTheme.colorScheme.surface else Color.Transparent
             }
             val titleAlpha = { ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) }
-            val titleColor = if (glassTopBar) {
-                MiuixTheme.colorScheme.onSurface
-            } else {
-                MiuixTheme.colorScheme.onSurface.copy(alpha = titleAlpha())
-            }
+            val titleColor = MiuixTheme.colorScheme.onSurface
             Box(modifier = if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier) {
                 BlurredBar(backdrop, blurActive, topAppBarScrollBehavior) {
                     AdaptiveTopAppBar(
