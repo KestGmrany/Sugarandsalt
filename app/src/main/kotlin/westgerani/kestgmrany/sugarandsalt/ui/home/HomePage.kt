@@ -63,7 +63,7 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.ArrowUpDown
+import top.yukonga.miuix.kmp.icon.glass.Sort
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -185,7 +185,7 @@ fun HomePage(
                                     .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() },
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.ArrowUpDown,
+                                    imageVector = MiuixIcons.Glass.Sort,
                                     contentDescription = "选择模型",
                                     modifier = Modifier
                                         .size(28.dp)
