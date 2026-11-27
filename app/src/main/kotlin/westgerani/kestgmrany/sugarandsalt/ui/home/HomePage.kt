@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -155,17 +156,24 @@ fun HomePage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = modelOptions[selectedModel],
+                    title = "",
                     largeTitle = "砂糖と塩",
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
-                    actions = {
+                    navigationIcon = {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Text(
+                                text = modelOptions[selectedModel],
+                                style = MiuixTheme.textStyles.title4,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             GlassIconButton(
                                 onClick = { showModelMenu = true },
                                 modifier = Modifier
@@ -184,6 +192,12 @@ fun HomePage(
                                         .glassPopupAnchorContent(modelMenuAnchor),
                                 )
                             }
+                        }
+                    },
+                    actions = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             GlassIconButton(
                                 onClick = { navigator.push(Route.Models) },
                             ) {
