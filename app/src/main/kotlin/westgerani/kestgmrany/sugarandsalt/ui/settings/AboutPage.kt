@@ -134,7 +134,7 @@ fun AboutPage(
             val titleAlpha = { ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) }
             val titleColor = MiuixTheme.colorScheme.onSurface
             Box(modifier = if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier) {
-                BlurredBar(backdrop, blurActive, topAppBarScrollBehavior) {
+                BlurredBar(backdrop, blurActive) {
                     AdaptiveTopAppBar(
                         title = "关于",
                         showTopAppBar = true,
@@ -185,14 +185,12 @@ private fun AboutContent(
     val scrollPadding = pageContentPadding(
         padding,
         padding,
-        isWideScreen,
         extraStart = if (isWideScreen) 0.dp else WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr),
         extraEnd = if (isWideScreen) 0.dp else WindowInsets.displayCutout.asPaddingValues().calculateRightPadding(LayoutDirection.Ltr),
     )
     val logoPadding = pageContentPadding(
         padding,
         padding,
-        isWideScreen,
         extraTop = 40.dp,
         extraStart = if (isWideScreen) 0.dp else WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr),
         extraEnd = if (isWideScreen) 0.dp else WindowInsets.displayCutout.asPaddingValues().calculateRightPadding(LayoutDirection.Ltr),

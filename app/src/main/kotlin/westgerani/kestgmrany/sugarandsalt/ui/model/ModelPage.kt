@@ -150,7 +150,7 @@ fun ModelPage(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop, blurActive, topAppBarScrollBehavior) {
+            BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
                     title = "模型",
                     showTopAppBar = true,
@@ -175,7 +175,7 @@ fun ModelPage(
         },
     ) { innerPadding ->
         val lazyListState = rememberLazyListState()
-        val contentPadding = pageContentPadding(innerPadding, padding, isWideScreen)
+        val contentPadding = pageContentPadding(innerPadding, padding)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
                 state = lazyListState,

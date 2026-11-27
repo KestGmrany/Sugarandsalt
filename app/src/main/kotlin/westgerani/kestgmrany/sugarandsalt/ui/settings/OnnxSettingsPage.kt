@@ -54,7 +54,7 @@ fun OnnxSettingsPage(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop, blurActive, scrollBehavior) {
+            BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
                     title = "ONNX Runtime",
                     showTopAppBar = true,
@@ -70,7 +70,7 @@ fun OnnxSettingsPage(
             }
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPadding(innerPadding, padding, isWideScreen)
+        val contentPadding = pageContentPadding(innerPadding, padding)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
                 state = lazyListState,

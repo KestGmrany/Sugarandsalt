@@ -56,6 +56,7 @@ fun AppContent(
         hostPadding = padding,
         startAlreadyReserved = isWideScreen,
         overlayStart = { 0.dp },
+        searchTop = { 0.dp },
     )
 
     CompositionLocalProvider(

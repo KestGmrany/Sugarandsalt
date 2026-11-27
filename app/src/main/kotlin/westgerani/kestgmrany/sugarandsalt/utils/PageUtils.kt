@@ -17,17 +17,19 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -40,15 +42,48 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 val LocalTopAppBarBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
+val LocalTopAppBarTitleAlpha = staticCompositionLocalOf<() -> Float> { { 1f } }
+
+val LocalTopAppBarCenterObstructionStart = staticCompositionLocalOf<() -> Dp> { { Dp.Unspecified } }
+
 @Stable
 class AppPageInsets(
     val windowInsets: WindowInsets,
     val safeInsets: WindowInsets,
-    val contentInsets: WindowInsets,
-)
+    private val overlayStart: () -> Dp,
+    val searchTop: () -> Dp,
+) {
+    val contentInsets: WindowInsets = object : WindowInsets {
+        override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = safeInsets.getLeft(density, layoutDirection) +
+            if (layoutDirection == LayoutDirection.Ltr) with(density) { overlayStart().roundToPx() } else 0
+
+        override fun getRight(density: Density, layoutDirection: LayoutDirection): Int = safeInsets.getRight(density, layoutDirection) +
+            if (layoutDirection == LayoutDirection.Rtl) with(density) { overlayStart().roundToPx() } else 0
+
+        override fun getTop(density: Density): Int = safeInsets.getTop(density)
+
+        override fun getBottom(density: Density): Int = safeInsets.getBottom(density)
+    }
+
+    fun whenHidden(hidden: () -> Boolean): AppPageInsets = AppPageInsets(
+        windowInsets = windowInsets,
+        safeInsets = safeInsets,
+        overlayStart = overlayStart.frozenWhile(hidden),
+        searchTop = searchTop.frozenWhile(hidden),
+    )
+}
+
+private fun (() -> Dp).frozenWhile(frozen: () -> Boolean): () -> Dp {
+    val live = this
+    var last = Dp.Unspecified
+    return {
+        val held = last
+        if (frozen() && held != Dp.Unspecified) held else live().also { last = it }
+    }
+}
 
 val LocalAppPageInsets = staticCompositionLocalOf {
-    AppPageInsets(WindowInsets(0), WindowInsets(0), WindowInsets(0))
+    AppPageInsets(WindowInsets(0), WindowInsets(0), { 0.dp }, { 0.dp })
 }
 
 @Composable
@@ -56,9 +91,10 @@ fun rememberAppPageInsets(
     hostPadding: PaddingValues,
     startAlreadyReserved: Boolean,
     overlayStart: () -> Dp,
+    searchTop: () -> Dp,
 ): AppPageInsets {
     val systemInsets = WindowInsets.systemBars.union(WindowInsets.captionBar).union(WindowInsets.displayCutout)
-    return remember(systemInsets, hostPadding, startAlreadyReserved, overlayStart) {
+    return remember(systemInsets, hostPadding, startAlreadyReserved, overlayStart, searchTop) {
         val hostInsets = object : WindowInsets {
             override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = with(density) {
                 hostPadding.calculateLeftPadding(layoutDirection).roundToPx()
@@ -78,20 +114,7 @@ fun rememberAppPageInsets(
         } else {
             windowInsets
         }
-        val contentInsets = object : WindowInsets {
-            override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int =
-                safeInsets.getLeft(density, layoutDirection) +
-                    if (layoutDirection == LayoutDirection.Ltr) with(density) { overlayStart().roundToPx() } else 0
-
-            override fun getRight(density: Density, layoutDirection: LayoutDirection): Int =
-                safeInsets.getRight(density, layoutDirection) +
-                    if (layoutDirection == LayoutDirection.Rtl) with(density) { overlayStart().roundToPx() } else 0
-
-            override fun getTop(density: Density): Int = safeInsets.getTop(density)
-
-            override fun getBottom(density: Density): Int = safeInsets.getBottom(density)
-        }
-        AppPageInsets(windowInsets, safeInsets, contentInsets)
+        AppPageInsets(windowInsets, safeInsets, overlayStart, searchTop)
     }
 }
 
@@ -104,6 +127,40 @@ fun Modifier.appPageHorizontalInsets(): Modifier = windowInsetsPadding(
 fun Modifier.appPageTopBarInsets(): Modifier = appPageHorizontalInsets().windowInsetsPadding(
     LocalAppPageInsets.current.safeInsets.only(WindowInsetsSides.Top),
 )
+
+@Composable
+fun Modifier.appPageSearchInsets(): Modifier {
+    val searchTop = LocalAppPageInsets.current.searchTop
+    return appPageHorizontalInsets().layout { measurable, constraints ->
+        val top = searchTop().roundToPx().coerceIn(0, constraints.maxHeight)
+        val placeable = measurable.measure(constraints.offset(vertical = -top))
+        layout(placeable.width, placeable.height + top) {
+            placeable.placeRelative(0, top)
+        }
+    }
+}
+
+@Composable
+fun rememberAppSafePadding(): PaddingValues = LocalAppPageInsets.current.safeInsets.asPaddingValues()
+
+@Composable
+fun pageBottomPadding(
+    outerPadding: PaddingValues = PaddingValues(0.dp),
+    extraBottom: Dp = 0.dp,
+): PaddingValues {
+    val safePadding = rememberAppSafePadding()
+    return remember(outerPadding, safePadding, extraBottom) {
+        object : PaddingValues {
+            override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+
+            override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+
+            override fun calculateTopPadding(): Dp = 0.dp
+
+            override fun calculateBottomPadding(): Dp = maxOf(outerPadding.calculateBottomPadding(), safePadding.calculateBottomPadding()) + extraBottom
+        }
+    }
+}
 
 @Composable
 fun Modifier.pageScrollModifiers(
@@ -125,8 +182,7 @@ fun Modifier.pageScrollModifiers(
 @Composable
 fun pageContentPadding(
     innerPadding: PaddingValues,
-    outerPadding: PaddingValues,
-    isWideScreen: Boolean,
+    outerPadding: PaddingValues = PaddingValues(0.dp),
     extraTop: Dp = 0.dp,
     extraStart: Dp = 0.dp,
     extraEnd: Dp = 0.dp,
@@ -174,7 +230,6 @@ fun AdaptiveTopAppBar(
     color: Color = MiuixTheme.colorScheme.surface,
     titleColor: Color = MiuixTheme.colorScheme.onSurface,
     isContentScrolled: Boolean? = null,
-    visualContentOffset: (() -> Float)? = null,
     titleAlpha: () -> Float = { titleColor.alpha },
     backgroundAlpha: () -> Float = { 1f },
     navigationIcon: @Composable () -> Unit = {},
@@ -183,11 +238,16 @@ fun AdaptiveTopAppBar(
 ) {
     val contentInsetModifier = Modifier.appPageTopBarInsets()
     if (!showTopAppBar) return
+    val appState = LocalAppState.current
+    val chromeTitleAlpha = LocalTopAppBarTitleAlpha.current
+    val centerObstructionStart = LocalTopAppBarCenterObstructionStart.current()
     val backdrop = LocalTopAppBarBackdrop.current
     val surfaceColor = MiuixTheme.colorScheme.surface
     val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
     val contentScrolled by remember(scrollBehavior, isContentScrolled) {
-        derivedStateOf { isContentScrolled ?: (scrollBehavior.state.contentOffset < 0f) }
+        computedStateOf {
+            isContentScrolled ?: (scrollBehavior.state.contentOffset < -1f || scrollBehavior.state.overscrollOffset < -1f)
+        }
     }
     GlassTopAppBar(
         title = title,
@@ -196,11 +256,11 @@ fun AdaptiveTopAppBar(
         expandable = expandable,
         subtitle = subtitle,
         backdrop = backdrop,
-        progressiveBlur = true,
+        progressiveBlur = appState.blurEnabled,
         scrollBehavior = scrollBehavior,
-        visualContentOffset = visualContentOffset,
-        titleAlpha = titleAlpha,
+        titleAlpha = { titleAlpha() * chromeTitleAlpha() },
         backgroundAlpha = backgroundAlpha,
+        centerObstructionStart = centerObstructionStart,
         defaultWindowInsetsPadding = false,
         bandBrush = bandBrush,
         bandOverhang = GlassTopAppBarDefaults.BandOverhang,
@@ -212,20 +272,15 @@ fun AdaptiveTopAppBar(
 
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
-    if (!LocalAppState.current.blurEnabled) return null
-    if (!isRuntimeShaderSupported()) return null
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    return rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    val appState = LocalAppState.current
+    if (!appState.blurEnabled || !isRuntimeShaderSupported()) return null
+    return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 }
 
 @Composable
 fun BlurredBar(
     backdrop: LayerBackdrop?,
     blurEnabled: Boolean,
-    scrollBehavior: ScrollBehavior? = null,
     content: @Composable () -> Unit,
 ) {
     Box {
