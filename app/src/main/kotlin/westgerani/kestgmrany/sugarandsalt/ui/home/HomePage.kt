@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +42,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -67,6 +66,7 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.AiScan
+import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -88,6 +88,8 @@ private const val CardHorizontalPadding = 12
 
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
+private val ModelIcons = listOf(MiuixIcons.Glass.AiScan, MiuixIcons.Glass.Cutout)
+
 private val ModelOptions = listOf(
     "示例模型一",
     "示例模型二",
@@ -99,6 +101,11 @@ private val ModelOptions = listOf(
     "示例模型八",
     "示例模型九",
     "示例模型十",
+).map { name -> SampleModel(name, ModelIcons.random()) }
+
+private data class SampleModel(
+    val name: String,
+    val icon: ImageVector,
 )
 
 @Composable
@@ -179,22 +186,12 @@ fun HomePage(
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
-                        val titleInteraction = remember { MutableInteractionSource() }
-                        val titlePressed by titleInteraction.collectIsPressedAsState()
-                        val titleScale by animateFloatAsState(
-                            targetValue = if (titlePressed) 0.94f else 1f,
-                            animationSpec = tween(120),
-                        )
                         Row(
                             modifier = Modifier
-                                .graphicsLayer {
-                                    scaleX = titleScale
-                                    scaleY = titleScale
-                                }
                                 .glassPopupAnchorRow(modelMenuAnchor)
                                 .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
                                 .clickable(
-                                    interactionSource = titleInteraction,
+                                    interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                 ) { showModelMenu = true }
                                 .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
@@ -206,14 +203,14 @@ fun HomePage(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    text = ModelOptions[selectedModel],
+                                    text = ModelOptions[selectedModel].name,
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.AiScan,
+                                    imageVector = ModelOptions[selectedModel].icon,
                                     contentDescription = "选择模型",
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(24.dp),
@@ -359,9 +356,10 @@ fun HomePage(
                 backdrop = backdrop,
                 anchor = modelMenuAnchor,
             ) {
-                ModelOptions.forEachIndexed { index, name ->
+                ModelOptions.forEachIndexed { index, model ->
                     GlassPopupItem(
-                        text = name,
+                        text = model.name,
+                        icon = model.icon,
                         selected = selectedModel == index,
                         onClick = {
                             selectedModel = index
