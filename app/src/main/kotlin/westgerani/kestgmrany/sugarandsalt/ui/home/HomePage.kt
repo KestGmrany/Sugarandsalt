@@ -169,7 +169,7 @@ fun HomePage(
                                 .glassPopupAnchorRow(modelMenuAnchor)
                                 .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
                                 .clickable { showModelMenu = true }
-                                .padding(vertical = 4.dp),
+                                .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
