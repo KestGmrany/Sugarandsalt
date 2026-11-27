@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,10 @@ fun ModelDetailPage(
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
+    val lazyListState = rememberLazyListState()
+    val contentUnderTopBar by remember(lazyListState) {
+        computedStateOf { lazyListState.canScrollBackward }
+    }
 
     var modelPackage by remember(modelId) { mutableStateOf<UpscalePackage?>(null) }
 
@@ -80,6 +85,7 @@ fun ModelDetailPage(
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,
+                    isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
                         BackNavigationIcon(
@@ -90,11 +96,11 @@ fun ModelDetailPage(
             }
         },
     ) { innerPadding ->
-        val lazyListState = rememberLazyListState()
         val contentPadding = pageContentPadding(innerPadding, padding)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
                 state = lazyListState,
+                overscrollEffect = null,
                 modifier = Modifier.pageScrollModifiers(
                     true,
                     true,

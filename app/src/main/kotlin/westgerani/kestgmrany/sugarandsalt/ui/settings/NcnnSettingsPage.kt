@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,9 @@ fun NcnnSettingsPage(
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val contentUnderTopBar by remember(lazyListState) {
+        computedStateOf { lazyListState.canScrollBackward }
+    }
     var gpuDevices by remember { mutableStateOf<List<String>>(emptyList()) }
 
     LaunchedEffect(Unit) {
@@ -73,6 +77,7 @@ fun NcnnSettingsPage(
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,
+                    isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
                         BackNavigationIcon(
@@ -87,6 +92,7 @@ fun NcnnSettingsPage(
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
                 state = lazyListState,
+                overscrollEffect = null,
                 contentPadding = contentPadding,
                 modifier = Modifier.pageScrollModifiers(
                     true,

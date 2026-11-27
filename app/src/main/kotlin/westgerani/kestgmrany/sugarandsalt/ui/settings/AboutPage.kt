@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -101,6 +102,9 @@ fun AboutPage(
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
     val lazyListState = rememberLazyListState()
+    val contentUnderTopBar by remember(lazyListState) {
+        computedStateOf { lazyListState.canScrollBackward }
+    }
 
     val scrollProgress by remember {
         derivedStateOf {
@@ -141,6 +145,7 @@ fun AboutPage(
                         isWideScreen = LocalIsWideScreen.current,
                         expandable = false,
                         scrollBehavior = topAppBarScrollBehavior,
+                        isContentScrolled = contentUnderTopBar,
                         color = barColor,
                         titleColor = titleColor,
                         titleAlpha = titleAlpha,
@@ -340,6 +345,7 @@ private fun AboutContent(
 
         LazyColumn(
             state = lazyListState,
+            overscrollEffect = null,
             modifier = Modifier.fillMaxSize().pageScrollModifiers(
                 true,
                 true,

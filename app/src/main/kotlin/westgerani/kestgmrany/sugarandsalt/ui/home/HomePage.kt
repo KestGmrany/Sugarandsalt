@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +82,10 @@ fun HomePage(
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
+    val lazyListState = rememberLazyListState()
+    val contentUnderTopBar by remember(lazyListState) {
+        computedStateOf { lazyListState.canScrollBackward }
+    }
 
     var pickedUri by remember { mutableStateOf<Uri?>(null) }
     var pickToken by remember { mutableIntStateOf(0) }
@@ -131,6 +137,7 @@ fun HomePage(
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,
+                    isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     actions = {
                         Row(
@@ -167,6 +174,8 @@ fun HomePage(
                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
         ) {
             LazyColumn(
+                state = lazyListState,
+                overscrollEffect = null,
                 modifier = Modifier.pageScrollModifiers(
                     true,
                     true,
