@@ -135,6 +135,11 @@ private fun ThemeSettingsContent(
                         selectedIndex = appState.navTransitionStyle,
                         onSelectedIndexChange = { updateAppState { state -> state.copy(navTransitionStyle = it) } },
                     )
+                    SwitchPreference(
+                        title = "转场期间屏蔽输入",
+                        checked = appState.blockInputDuringTransition,
+                        onCheckedChange = { updateAppState { state -> state.copy(blockInputDuringTransition = it) } },
+                    )
                 }
             }
             item { Spacer(modifier = Modifier.height(12.dp)) }

@@ -67,11 +67,13 @@ fun AppContent(
 
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
         val isCrossActivityStyle = appState.navTransitionStyle == 1
+        val blockInputDuringTransition = appState.blockInputDuringTransition
         val backdropColor = MiuixTheme.colorScheme.surface
         val isDarkTheme = isInDarkTheme()
         val effects = remember(
             navCornerRadius,
             isCrossActivityStyle,
+            blockInputDuringTransition,
             backdropColor,
             isDarkTheme,
         ) {
@@ -86,7 +88,7 @@ fun AppContent(
                     isCrossActivityStyle -> if (isDarkTheme) 0.8f else 0.2f
                     else -> 0.5f
                 },
-                blockInputDuringTransition = true,
+                blockInputDuringTransition = blockInputDuringTransition,
 
                 backdropColor = backdropColor,
             )
