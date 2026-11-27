@@ -1,21 +1,45 @@
 package westgerani.kestgmrany.sugarandsalt.ui.home
 
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -37,19 +61,71 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
+private val CardCollapsedHeight = 200.dp
+private val CardExpandedHeight = 340.dp
+private val MorphDurationMillis = 320
+
 @Composable
 fun HomePage(
     padding: PaddingValues,
 ) {
+    val context = LocalContext.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
+
+    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    var pickToken by remember { mutableIntStateOf(0) }
+    var revealed by remember { mutableStateOf(false) }
+
     val mediaPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-    ) {}
+    ) { uri ->
+        if (uri != null) {
+            revealed = false
+            pickedUri = uri
+            pickToken += 1
+        }
+    }
+
+    LaunchedEffect(pickToken) {
+        if (pickedUri != null) {
+            delay(MorphDurationMillis.toLong())
+            revealed = true
+        }
+    }
+
+    val cardHeight by animateDpAsState(
+        targetValue = if (pickedUri != null) CardExpandedHeight else CardCollapsedHeight,
+        animationSpec = tween(MorphDurationMillis),
+    )
+    val cardCornerRadius by animateDpAsState(
+        targetValue = if (pickedUri != null) 28.dp else 20.dp,
+        animationSpec = tween(MorphDurationMillis),
+    )
+    val placeholderAlpha by animateFloatAsState(
+        targetValue = if (revealed) 0f else 1f,
+        animationSpec = tween(200),
+    )
+    val imageAlpha by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0f,
+        animationSpec = tween(220),
+    )
+
+    val bitmap by produceState<ImageBitmap?>(null, pickedUri) {
+        value = pickedUri?.let { uri ->
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                    }
+                }.getOrNull()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -106,26 +182,41 @@ fun HomePage(
                     GlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        insideMargin = PaddingValues(vertical = 48.dp),
-                        onClick = { mediaPicker.launch(arrayOf("image/*", "video/*")) },
+                            .padding(horizontal = 12.dp)
+                            .height(cardHeight),
+                        cornerRadius = cardCornerRadius,
+                        insideMargin = PaddingValues(0.dp),
+                        onClick = { mediaPicker.launch(arrayOf("image/*")) },
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        Box(
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(cardCornerRadius)),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.ImageOutline,
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(48.dp),
-                            )
-                            Text(
-                                text = "轻点即可上传 图片或视频",
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
+                            Column(
+                                modifier = Modifier.alpha(placeholderAlpha),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.ImageOutline,
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(48.dp),
+                                )
+                                Text(
+                                    text = "轻触即可上传图片",
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            bitmap?.let { image ->
+                                Image(
+                                    bitmap = image,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize().alpha(imageAlpha),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
                         }
                     }
                 }
