@@ -1,8 +1,7 @@
-package westgerani.kestgmrany.sugarandsalt.ui.processing
+package westgerani.kestgmrany.sugarandsalt.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,15 +15,13 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
-import westgerani.kestgmrany.sugarandsalt.LocalMainPagerState
-import westgerani.kestgmrany.sugarandsalt.UIConstants
+import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 
 @Composable
-fun ProcessingPage(
-    padding: PaddingValues,
-) {
-    val mainPagerState = LocalMainPagerState.current
+fun HomePage() {
+    val navigator = LocalNavigator.current
     val insets = LocalAppPageInsets.current
 
     Box(
@@ -39,7 +36,7 @@ fun ProcessingPage(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GlassIconButton(
-                onClick = { mainPagerState.animateToPage(UIConstants.MODEL_PAGE_INDEX) },
+                onClick = { navigator.push(Route.Models) },
             ) {
                 Icon(
                     imageVector = MiuixIcons.Glass.Ram,
@@ -47,7 +44,7 @@ fun ProcessingPage(
                 )
             }
             GlassIconButton(
-                onClick = { mainPagerState.animateToPage(UIConstants.SETTINGS_PAGE_INDEX) },
+                onClick = { navigator.push(Route.Settings) },
             ) {
                 Icon(
                     imageVector = MiuixIcons.Glass.SettingsOutline,

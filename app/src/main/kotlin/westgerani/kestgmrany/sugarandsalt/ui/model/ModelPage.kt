@@ -60,9 +60,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
-import westgerani.kestgmrany.sugarandsalt.LocalMainPagerState
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.UIConstants
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
@@ -84,7 +82,6 @@ fun ModelPage(
     val navigator = LocalNavigator.current
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
-    val mainPagerState = LocalMainPagerState.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
@@ -162,7 +159,7 @@ fun ModelPage(
                     color = barColor,
                     navigationIcon = {
                         BackNavigationIcon(
-                            onClick = { mainPagerState.animateToPage(UIConstants.MAIN_PAGE_INDEX) },
+                            onClick = { navigator.pop() },
                         )
                     },
                     actions = {

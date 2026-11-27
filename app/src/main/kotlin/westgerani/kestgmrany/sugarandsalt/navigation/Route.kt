@@ -9,6 +9,12 @@ sealed interface Route : NavKey {
     data object Main : Route
 
     @Serializable
+    data object Models : Route
+
+    @Serializable
+    data object Settings : Route
+
+    @Serializable
     data class ModelDetail(val id: String) : Route
 
     @Serializable
