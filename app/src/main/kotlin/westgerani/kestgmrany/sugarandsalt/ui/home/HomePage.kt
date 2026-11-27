@@ -217,7 +217,7 @@ fun HomePage(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = MiuixIcons.ArrowUpDown,
+                                    imageVector = MiuixIcons.Basic.ArrowUpDown,
                                     contentDescription = "选择模型",
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(24.dp),
