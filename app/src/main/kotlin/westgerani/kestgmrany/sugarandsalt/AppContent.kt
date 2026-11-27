@@ -326,7 +326,7 @@ fun AppPager(
             pagerState = pagerState,
             flingBehavior = flingBehavior,
             mode = PagerInterceptionMode.CrossAxis,
-            enabled = true,
+            enabled = false,
         ),
         userScrollEnabled = false,
         pageNestedScrollConnection = PagerGestureNestedScrollConnection,
