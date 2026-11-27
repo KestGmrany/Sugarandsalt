@@ -10,6 +10,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,6 +43,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -85,6 +88,19 @@ private const val CardHorizontalPadding = 12
 
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
+private val ModelOptions = listOf(
+    "示例模型一",
+    "示例模型二",
+    "示例模型三",
+    "示例模型四",
+    "示例模型五",
+    "示例模型六",
+    "示例模型七",
+    "示例模型八",
+    "示例模型九",
+    "示例模型十",
+)
+
 @Composable
 fun HomePage(
     padding: PaddingValues,
@@ -101,7 +117,6 @@ fun HomePage(
         computedStateOf { lazyListState.canScrollBackward }
     }
 
-    val modelOptions = remember { listOf("示例模型一", "示例模型二", "示例模型三") }
     var selectedModel by remember { mutableIntStateOf(0) }
     var showModelMenu by remember { mutableStateOf(false) }
     val modelMenuAnchor = rememberGlassPopupAnchor()
@@ -164,12 +179,25 @@ fun HomePage(
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
+                        val titleInteraction = remember { MutableInteractionSource() }
+                        val titlePressed by titleInteraction.collectIsPressedAsState()
+                        val titleScale by animateFloatAsState(
+                            targetValue = if (titlePressed) 0.94f else 1f,
+                            animationSpec = tween(120),
+                        )
                         Row(
                             modifier = Modifier
+                                .graphicsLayer {
+                                    scaleX = titleScale
+                                    scaleY = titleScale
+                                }
                                 .glassPopupAnchorRow(modelMenuAnchor)
                                 .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
-                                .clickable { showModelMenu = true }
-                                .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                                .clickable(
+                                    interactionSource = titleInteraction,
+                                    indication = null,
+                                ) { showModelMenu = true }
+                                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
@@ -178,7 +206,7 @@ fun HomePage(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    text = modelOptions[selectedModel],
+                                    text = ModelOptions[selectedModel],
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -331,7 +359,7 @@ fun HomePage(
                 backdrop = backdrop,
                 anchor = modelMenuAnchor,
             ) {
-                modelOptions.forEachIndexed { index, name ->
+                ModelOptions.forEachIndexed { index, name ->
                     GlassPopupItem(
                         text = name,
                         selected = selectedModel == index,
