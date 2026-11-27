@@ -63,7 +63,7 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Sort
+import top.yukonga.miuix.kmp.icon.glass.ExpandMore
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -185,7 +185,7 @@ fun HomePage(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.Sort,
+                                    imageVector = MiuixIcons.Glass.ExpandMore,
                                     contentDescription = "选择模型",
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(24.dp),
