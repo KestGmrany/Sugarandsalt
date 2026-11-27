@@ -1,0 +1,79 @@
+package westgerani.kestgmrany.sugarandsalt
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
+
+@Stable
+@kotlinx.serialization.Serializable
+data class AppState(
+
+    val miuixUiVersion: Int = 0,
+    val colorMode: Int = 0,
+
+
+    val upscaleBackend: Int = 1,
+    val upscaleXnnpackThreads: Int = 1,
+    val upscaleNnapiFp16: Boolean = true,
+    val upscaleNnapiNchw: Boolean = false,
+    val upscaleIntraOpThreads: Int = 1,
+    val upscaleInterOpThreads: Int = 0,
+    val upscaleGraphOptLevel: Int = 3,
+    val upscaleExecutionMode: Int = 0,
+    val upscaleCpuMemArena: Boolean = true,
+    val upscaleMemoryPattern: Boolean = true,
+    val upscaleDeterministic: Boolean = false,
+    val upscaleTileSize: Int = 2,
+    val upscaleTileOverlap: Int = 2,
+    val upscaleNnapiCpuDisabled: Boolean = false,
+    val upscaleNnapiCpuOnly: Boolean = false,
+    val upscaleDisablePerSessionThreads: Boolean = false,
+    val upscaleDenormalAsZero: Boolean = false,
+    val upscaleIntraOpSpinning: Boolean = true,
+    val upscaleInterOpSpinning: Boolean = true,
+    val upscaleMlasBf16Gemm: Boolean = false,
+    val upscaleLogLevel: Int = 2,
+    val upscaleLogVerbosity: Int = 0,
+    val upscaleOptimizedModel: Boolean = false,
+    val upscaleProfiling: Boolean = false,
+    val upscaleVulkan: Boolean = true,
+    val upscaleNcnnThreads: Int = 1,
+    val upscaleNcnnGpuDevice: Int = -1,
+    val upscaleNcnnFp16Packed: Boolean = false,
+    val upscaleNcnnFp16Storage: Boolean = false,
+    val upscaleNcnnFp16Arithmetic: Boolean = false,
+    val upscaleNcnnPackingLayout: Boolean = true,
+    val upscaleNcnnBf16Storage: Boolean = false,
+    val upscaleNcnnBf16Packed: Boolean = false,
+    val upscaleNcnnInt8Inference: Boolean = false,
+    val upscaleNcnnInt8Storage: Boolean = false,
+    val upscaleNcnnInt8Packed: Boolean = false,
+    val upscaleNcnnInt8Arithmetic: Boolean = false,
+    val upscaleNcnnWinograd: Boolean = true,
+    val upscaleNcnnSgemm: Boolean = true,
+    val upscaleNcnnWinograd23: Boolean = true,
+    val upscaleNcnnWinograd43: Boolean = true,
+    val upscaleNcnnWinograd63: Boolean = true,
+    val upscaleNcnnOpenmpBlocktime: Int = 3,
+    val upscaleNcnnLocalPoolAllocator: Boolean = true,
+    val upscaleNcnnLightmode: Boolean = false,
+    val upscaleNcnnShaderLocalMemory: Boolean = true,
+    val upscaleNcnnCooperativeMatrix: Boolean = false,
+    val upscaleNcnnSubgroupOps: Boolean = false,
+    val upscaleNcnnWeightsInHostMemory: Boolean = false,
+    val upscaleNcnnMappedModelLoading: Boolean = false,
+    val upscaleNcnnA53A55Kernel: Boolean = false,
+    val upscaleNcnnTileSize: Int = 2,
+    val upscaleNcnnTileOverlap: Int = 2,
+    val navTransitionStyle: Int = 0,
+
+    val blurStyle: Int = 0,
+)
+
+val LocalAppState = compositionLocalOf<AppState> {
+    error("No AppState provided!")
+}
+
+val LocalUpdateAppState = staticCompositionLocalOf<((AppState) -> AppState) -> Unit> {
+    error("No AppState updater provided!")
+}

@@ -1,0 +1,138 @@
+package westgerani.kestgmrany.sugarandsalt.upscale
+
+import android.content.Context
+import android.net.Uri
+import java.io.File
+
+data class UpscaleModel(
+    val dir: File,
+    val manifest: ModelManifest,
+    val variant: ModelVariant,
+    val modelFile: File,
+    val weightsFile: File?,
+    val readme: String?,
+) {
+    val packageId: String get() = manifest.id
+
+    val variantKey: String get() = variant.id ?: modelFile.nameWithoutExtension
+
+    val id: String get() = "$packageId/$variantKey"
+
+    val name: String get() = variant.name ?: variantKey
+
+    val scale: Int get() = variant.scale ?: manifest.scale
+
+    val isNcnn: Boolean get() = manifest.engine.equals("ncnn", ignoreCase = true)
+
+    val sizeBytes: Long get() = modelFile.length() + (weightsFile?.length() ?: 0L)
+}
+
+data class UpscalePackage(
+    val dir: File,
+    val manifest: ModelManifest,
+    val models: List<UpscaleModel>,
+    val readme: String?,
+    val sizeBytes: Long,
+) {
+    val id: String get() = manifest.id
+
+    val name: String get() = manifest.name
+
+    val tags: List<String> get() = manifest.tags
+
+    val scales: List<Int> get() = models.map { it.scale }.distinct().sorted()
+}
+
+object ModelStore {
+
+    private const val PREFS_NAME = "upscale_models"
+    private const val KEY_SELECTED = "selected_model"
+    private const val MODELS_DIR = "models"
+
+    fun modelsRoot(context: Context): File =
+        File(context.filesDir, MODELS_DIR).apply { if (!exists()) mkdirs() }
+
+    fun listPackages(context: Context): List<UpscalePackage> =
+        modelsRoot(context)
+            .listFiles()
+            ?.filter { it.isDirectory && !it.name.startsWith(".") }
+            ?.mapNotNull { readPackage(it) }
+            ?.sortedBy { it.name.lowercase() }
+            .orEmpty()
+
+    fun readPackage(dir: File): UpscalePackage? {
+        val infoFile = File(dir, "info.json")
+        if (!infoFile.isFile) return null
+        val manifest = ModelManifestCodec.decode(infoFile.readText()) ?: return null
+        val variants = if (manifest.models.isNotEmpty()) {
+            manifest.models
+        } else {
+            listOf(ModelVariant(files = manifest.files))
+        }
+        val readme = ModelPackage.readme(dir)
+        val models = variants.mapNotNull { variant ->
+            val files = variant.files ?: manifest.files ?: return@mapNotNull null
+            val modelFile = File(dir, files.model).takeIf { it.isFile } ?: return@mapNotNull null
+            val weightsFile = files.weights?.let { name ->
+                File(dir, name).takeIf { it.isFile }
+            }
+            UpscaleModel(dir, manifest, variant, modelFile, weightsFile, readme)
+        }
+        if (models.isEmpty()) return null
+        val size = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        return UpscalePackage(dir, manifest, models, readme, size)
+    }
+
+    fun listModels(context: Context): List<UpscaleModel> =
+        listPackages(context).flatMap { it.models }
+
+    fun selectedId(context: Context): String? =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_SELECTED, null)
+
+    fun setSelectedId(context: Context, id: String?) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_SELECTED, id)
+            .apply()
+    }
+
+    fun selectedModel(context: Context): UpscaleModel? {
+        val id = selectedId(context) ?: return null
+        return listModels(context).firstOrNull { it.id == id }
+    }
+
+    fun findPackage(context: Context, packageId: String): UpscalePackage? =
+        listPackages(context).firstOrNull { it.id == packageId }
+
+    fun importModel(context: Context, uri: Uri): ModelImportResult {
+        val result = ModelPackage.import(context, uri)
+        if (result is ModelImportResult.Success) {
+            val first = readPackage(result.dir)?.models?.firstOrNull()
+            if (first != null) {
+                setSelectedId(context, first.id)
+            }
+        }
+        return result
+    }
+
+    fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {
+        val result = ModelPackage.importOnnxFiles(context, uris)
+        if (result is ModelImportResult.Success) {
+            readPackage(result.dir)?.models?.firstOrNull()?.let { setSelectedId(context, it.id) }
+        }
+        return result
+    }
+
+    fun deleteModel(context: Context, modelPackage: UpscalePackage): Boolean {
+        val deleted = modelPackage.dir.deleteRecursively()
+        if (deleted) {
+            val selected = selectedId(context)
+            if (selected != null && selected.startsWith("${modelPackage.id}/")) {
+                setSelectedId(context, null)
+            }
+        }
+        return deleted
+    }
+
+    fun reloadModel(modelPackage: UpscalePackage): UpscalePackage? = readPackage(modelPackage.dir)
+}
