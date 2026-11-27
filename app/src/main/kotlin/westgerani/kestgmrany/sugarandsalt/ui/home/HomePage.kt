@@ -62,7 +62,7 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ExpandMore
+import top.yukonga.miuix.kmp.icon.ArrowUpDown
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -177,7 +177,7 @@ fun HomePage(
                                     .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() },
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.ExpandMore,
+                                    imageVector = MiuixIcons.ArrowUpDown,
                                     contentDescription = "选择模型",
                                     modifier = Modifier
                                         .size(28.dp)
@@ -229,7 +229,7 @@ fun HomePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = CardHorizontalPadding.dp)
-                            .padding(top = 2.dp),
+                            .padding(top = 4.dp),
                     ) {
                         val availableWidth = maxWidth
                         val imageHeight = bitmap?.let { image ->
