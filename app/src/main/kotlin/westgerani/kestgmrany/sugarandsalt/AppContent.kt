@@ -135,7 +135,7 @@ private fun AppNavHost(
         effects = effects,
     ) {
         entry<Route.Main>(swipeDismiss = NavSwipeDirection.None) {
-            HomePage()
+            HomePage(padding = padding)
         }
         entry<Route.Models>(swipeDismiss = swipeBackDirection) {
             ModelPage(padding = padding)
