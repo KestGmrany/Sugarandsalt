@@ -40,29 +40,31 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.NotesFill
-import top.yukonga.miuix.kmp.icon.extended.Photos
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Tasks
 import top.yukonga.miuix.kmp.icon.glass.Add
+import top.yukonga.miuix.kmp.icon.glass.Album
+import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.glass.Info
+import top.yukonga.miuix.kmp.icon.glass.NotesFill
+import top.yukonga.miuix.kmp.icon.glass.Refresh
+import top.yukonga.miuix.kmp.icon.glass.Tasks
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.LocalMainPagerState
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.UIConstants
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
@@ -82,6 +84,7 @@ fun ModelPage(
     val navigator = LocalNavigator.current
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
+    val mainPagerState = LocalMainPagerState.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
@@ -157,11 +160,15 @@ fun ModelPage(
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
                     color = barColor,
+                    navigationIcon = {
+                        BackNavigationIcon(
+                            onClick = { mainPagerState.animateToPage(UIConstants.MAIN_PAGE_INDEX) },
+                        )
+                    },
                     actions = {
                         AdaptiveIconButton(
                             onClick = { packagePicker.launch(arrayOf("*/*")) },
-                            standardIcon = MiuixIcons.Add,
-                            glassIcon = MiuixIcons.Glass.Add,
+                            icon = MiuixIcons.Glass.Add,
                             contentDescription = "导入模型包",
                             enabled = !importing,
                         )
@@ -285,14 +292,14 @@ fun ModelPage(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         modelPackage.tags.firstOrNull()?.let { tag ->
-                                            ModelBadge(icon = MiuixIcons.Tasks, text = tag)
+                                            ModelBadge(icon = MiuixIcons.Glass.Tasks, text = tag)
                                         }
                                         ModelBadge(
-                                            icon = MiuixIcons.Photos,
+                                            icon = MiuixIcons.Glass.Album,
                                             text = "x" + modelPackage.scales.joinToString("/"),
                                         )
                                         ModelBadge(
-                                            icon = MiuixIcons.NotesFill,
+                                            icon = MiuixIcons.Glass.NotesFill,
                                             text = "${modelPackage.models.size} 个模型",
                                         )
                                     }
@@ -300,31 +307,23 @@ fun ModelPage(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        IconButton(
+                                        GlassIconButton(
                                             onClick = { navigator.push(Route.ModelDetail(modelPackage.id)) },
-                                            backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
-                                            cornerRadius = 18.dp,
-                                            minWidth = 36.dp,
-                                            minHeight = 36.dp,
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Info,
+                                                imageVector = MiuixIcons.Glass.Info,
                                                 contentDescription = "模型详情",
                                             )
                                         }
-                                        IconButton(
+                                        GlassIconButton(
                                             onClick = { refreshModel(modelPackage) },
-                                            backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
-                                            cornerRadius = 18.dp,
-                                            minWidth = 36.dp,
-                                            minHeight = 36.dp,
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Refresh,
+                                                imageVector = MiuixIcons.Glass.Refresh,
                                                 contentDescription = "刷新模型",
                                             )
                                         }
-                                        IconButton(
+                                        GlassIconButton(
                                             onClick = {
                                                 scope.launch {
                                                     withContext(Dispatchers.IO) {
@@ -333,13 +332,9 @@ fun ModelPage(
                                                     reload()
                                                 }
                                             },
-                                            backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
-                                            cornerRadius = 18.dp,
-                                            minWidth = 36.dp,
-                                            minHeight = 36.dp,
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Delete,
+                                                imageVector = MiuixIcons.Glass.Delete,
                                                 contentDescription = "删除模型",
                                             )
                                         }

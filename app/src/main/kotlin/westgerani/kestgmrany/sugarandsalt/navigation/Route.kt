@@ -18,9 +18,6 @@ sealed interface Route : NavKey {
     data object OnnxSettings : Route
 
     @Serializable
-    data class Tool(val id: String) : Route
-
-    @Serializable
     data object About : Route
 
     @Serializable

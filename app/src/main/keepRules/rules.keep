@@ -2,9 +2,6 @@
 -keep interface ai.onnxruntime.** { *; }
 -dontwarn ai.onnxruntime.**
 
--keep class westgerani.kestgmrany.sugarandsalt.spatial.SpatialInpaint { *; }
--keepclasseswithmembernames class westgerani.kestgmrany.sugarandsalt.spatial.** { native <methods>; }
-
 -keep class westgerani.kestgmrany.sugarandsalt.upscale.NcnnBridge { *; }
 -keepclasseswithmembernames class westgerani.kestgmrany.sugarandsalt.upscale.** { native <methods>; }
 

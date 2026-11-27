@@ -40,8 +40,6 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 val LocalTopAppBarBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
-val LocalTopAppBarTitleAlpha = staticCompositionLocalOf<() -> Float> { { 1f } }
-
 @Stable
 class AppPageInsets(
     val windowInsets: WindowInsets,
@@ -185,7 +183,6 @@ fun AdaptiveTopAppBar(
 ) {
     val contentInsetModifier = Modifier.appPageTopBarInsets()
     if (!showTopAppBar) return
-    val chromeTitleAlpha = LocalTopAppBarTitleAlpha.current
     val backdrop = LocalTopAppBarBackdrop.current
     val surfaceColor = MiuixTheme.colorScheme.surface
     val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
@@ -202,7 +199,7 @@ fun AdaptiveTopAppBar(
         progressiveBlur = true,
         scrollBehavior = scrollBehavior,
         visualContentOffset = visualContentOffset,
-        titleAlpha = { titleAlpha() * chromeTitleAlpha() },
+        titleAlpha = titleAlpha,
         backgroundAlpha = backgroundAlpha,
         defaultWindowInsetsPadding = false,
         bandBrush = bandBrush,

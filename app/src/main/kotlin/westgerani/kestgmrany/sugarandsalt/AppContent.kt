@@ -1,24 +1,19 @@
 package westgerani.kestgmrany.sugarandsalt
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
@@ -52,28 +47,12 @@ import kotlinx.coroutines.launch
 import westgerani.kestgmrany.sugarandsalt.navigation.CrossActivityTransition
 import westgerani.kestgmrany.sugarandsalt.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
-import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassNavigationBar
-import top.yukonga.miuix.kmp.glass.GlassNavigationItem
-import top.yukonga.miuix.kmp.glass.GlassNavigationRail
-import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
-import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
-import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.HomeOutline
-import top.yukonga.miuix.kmp.icon.glass.Processor
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import westgerani.kestgmrany.sugarandsalt.ui.model.ModelDetailPage
 import westgerani.kestgmrany.sugarandsalt.ui.model.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.processing.ProcessingPage
-import westgerani.kestgmrany.sugarandsalt.ui.processing.ToolDetailPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.AboutPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.NcnnSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxSettingsPage
@@ -96,18 +75,14 @@ import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
-import westgerani.kestgmrany.sugarandsalt.utils.LocalTopAppBarTitleAlpha
 import westgerani.kestgmrany.sugarandsalt.utils.rememberAppPageInsets
-import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
-import westgerani.kestgmrany.sugarandsalt.utils.shouldExpandNavigationRail
 import westgerani.kestgmrany.sugarandsalt.utils.shouldShowSplitPane
 
-private object UIConstants {
+internal object UIConstants {
     const val MAIN_PAGE_INDEX = 0
     const val MODEL_PAGE_INDEX = 1
+    const val SETTINGS_PAGE_INDEX = 2
     const val PAGE_COUNT = 3
-
-    val PAGE_TITLES = listOf("首页", "模型", "设置")
 }
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
@@ -129,42 +104,14 @@ fun AppContent(
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
 
-    val navigationItems = remember {
-        listOf(
-            NavigationItem(UIConstants.PAGE_TITLES[0], MiuixIcons.Glass.HomeOutline),
-            NavigationItem(UIConstants.PAGE_TITLES[1], MiuixIcons.Glass.Processor),
-            NavigationItem(UIConstants.PAGE_TITLES[2], MiuixIcons.Glass.SettingsOutline),
-        )
-    }
-
     MainScreenBackHandler(mainPagerState, navigator)
 
     val isWideScreen = shouldShowSplitPane()
 
-    val useGlassSidebar = isWideScreen
-    val expandRail = shouldExpandNavigationRail()
-    val glassRailState = rememberGlassNavigationRailState(initialExpanded = expandRail)
-    LaunchedEffect(expandRail) {
-        glassRailState.expanded = expandRail
-    }
-    val topAppBarTitleAlpha: () -> Float = remember(useGlassSidebar, glassRailState) {
-        if (useGlassSidebar) {
-            { glassRailState.progress }
-        } else {
-            { 1f }
-        }
-    }
-    val railBackdrop = if (useGlassSidebar) rememberBlurBackdrop() else null
     val pageInsets = rememberAppPageInsets(
         hostPadding = padding,
-        startAlreadyReserved = isWideScreen && !useGlassSidebar,
-        overlayStart = {
-            if (useGlassSidebar) {
-                (GlassNavigationRailDefaults.Margin + GlassNavigationRailDefaults.ExpandedWidth) * glassRailState.progress
-            } else {
-                0.dp
-            }
-        },
+        startAlreadyReserved = isWideScreen,
+        overlayStart = { 0.dp },
     )
 
     CompositionLocalProvider(
@@ -172,7 +119,6 @@ fun AppContent(
         LocalMainPagerState provides mainPagerState,
         LocalIsWideScreen provides isWideScreen,
         LocalAppPageInsets provides pageInsets,
-        LocalTopAppBarTitleAlpha provides topAppBarTitleAlpha,
     ) {
 
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
@@ -210,42 +156,20 @@ fun AppContent(
 
         val navTransition = if (isCrossActivityStyle) CrossActivityTransition else NavTransitions.MiuixDefault
 
-        Row(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .then(if (useGlassSidebar) Modifier.background(backdropColor) else Modifier)
-                    .then(if (isWideScreen) Modifier.clipToBounds() else Modifier),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(if (railBackdrop != null) Modifier.layerBackdrop(railBackdrop) else Modifier),
-                ) {
-                    AppNavHost(
-                        backStack = backStack,
-                        navigator = navigator,
-                        transition = navTransition,
-                        effects = effects,
-                        swipeBackDirection = swipeBackDirection,
-                        padding = padding,
-                        navigationItems = navigationItems,
-                        mainPagerState = mainPagerState,
-                    )
-                }
-                if (useGlassSidebar) {
-                    GlassNavigationRailHost(
-                        navigationItems = navigationItems,
-                        mainPagerState = mainPagerState,
-                        backdrop = railBackdrop,
-                        state = glassRailState,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .windowInsetsPadding(pageInsets.windowInsets),
-                    )
-                }
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (isWideScreen) Modifier.clipToBounds() else Modifier),
+        ) {
+            AppNavHost(
+                backStack = backStack,
+                navigator = navigator,
+                transition = navTransition,
+                effects = effects,
+                swipeBackDirection = swipeBackDirection,
+                padding = padding,
+                mainPagerState = mainPagerState,
+            )
         }
     }
 }
@@ -258,7 +182,6 @@ private fun AppNavHost(
     effects: NavDisplayEffects,
     swipeBackDirection: NavSwipeDirection,
     padding: PaddingValues,
-    navigationItems: List<NavigationItem>,
     mainPagerState: MainPagerState,
 ) {
     NavDisplay(
@@ -270,7 +193,6 @@ private fun AppNavHost(
         entry<Route.Main>(swipeDismiss = NavSwipeDirection.None) {
             Home(
                 padding = padding,
-                navigationItems = navigationItems,
                 mainPagerState = mainPagerState,
             )
         }
@@ -286,12 +208,6 @@ private fun AppNavHost(
         entry<Route.OnnxSettings>(swipeDismiss = swipeBackDirection) {
             OnnxSettingsPage(padding = padding)
         }
-        entry<Route.Tool>(swipeDismiss = swipeBackDirection) { route ->
-            ToolDetailPage(
-                toolId = route.id,
-                padding = padding,
-            )
-        }
         entry<Route.About>(swipeDismiss = swipeBackDirection) {
             AboutPage(padding = padding)
         }
@@ -302,34 +218,8 @@ private fun AppNavHost(
 }
 
 @Composable
-private fun GlassNavigationRailHost(
-    navigationItems: List<NavigationItem>,
-    mainPagerState: MainPagerState,
-    backdrop: LayerBackdrop?,
-    state: GlassNavigationRailState,
-    modifier: Modifier = Modifier,
-) {
-    val navigator = LocalNavigator.current
-    GlassNavigationRail(
-        items = remember(navigationItems) {
-            navigationItems.map { GlassNavigationItem(icon = it.icon, label = it.label) }
-        },
-        selectedIndex = mainPagerState.selectedPage,
-        onSelect = { index ->
-            navigator.popUntil { it is Route.Main }
-            mainPagerState.animateToPage(index)
-        },
-        backdrop = backdrop,
-        modifier = modifier,
-        state = state,
-        defaultWindowInsetsPadding = false,
-    )
-}
-
-@Composable
 private fun Home(
     padding: PaddingValues,
-    navigationItems: List<NavigationItem>,
     mainPagerState: MainPagerState,
 ) {
     val isWideScreen = LocalIsWideScreen.current
@@ -359,10 +249,8 @@ private fun Home(
             )
         } else {
             CompactScreenLayout(
-                navigationItems = navigationItems,
                 snackbarHostState = snackbarHostState,
                 padding = padding,
-                mainPagerState = mainPagerState,
                 pagerContent = pagerContent,
             )
         }
@@ -395,41 +283,17 @@ private fun WideScreenContent(
 
 @Composable
 private fun CompactScreenLayout(
-    navigationItems: List<NavigationItem>,
     snackbarHostState: SnackbarHostState,
     padding: PaddingValues,
-    mainPagerState: MainPagerState,
     pagerContent: @Composable (PaddingValues, Modifier) -> Unit,
 ) {
-    val appState = LocalAppState.current
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    val backdrop = if (appState.blurEnabled && isRuntimeShaderSupported()) {
-        rememberLayerBackdrop {
-            drawRect(surfaceColor)
-            drawContent()
-        }
-    } else {
-        null
-    }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        bottomBar = {
-            val glassItems = remember(navigationItems) {
-                navigationItems.map { GlassNavigationItem(icon = it.icon, label = it.label) }
-            }
-            GlassNavigationBar(
-                items = glassItems,
-                selectedIndex = mainPagerState.selectedPage,
-                onSelect = { mainPagerState.animateToPage(it) },
-                backdrop = backdrop,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            )
-        },
         snackbarHost = {
             SnackbarHost(state = snackbarHostState)
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) {
+        Box(modifier = Modifier.fillMaxSize()) {
             pagerContent(
                 innerPadding,
                 Modifier

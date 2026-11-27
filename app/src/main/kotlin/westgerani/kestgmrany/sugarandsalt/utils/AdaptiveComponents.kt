@@ -5,19 +5,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 
 @Composable
 fun AdaptiveIconButton(
     onClick: () -> Unit,
-    standardIcon: ImageVector,
-    glassIcon: ImageVector,
+    icon: ImageVector,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -27,7 +24,7 @@ fun AdaptiveIconButton(
         modifier = if (enabled) modifier else modifier.alpha(0.38f),
     ) {
         Icon(
-            imageVector = glassIcon,
+            imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(28.dp),
         )
@@ -55,24 +52,4 @@ fun AdaptiveDropdownPreference(
         enabled = enabled,
         summary = summary,
     )
-}
-
-@Composable
-fun AdaptiveBottomSheet(
-    show: Boolean,
-    onDismissRequest: () -> Unit,
-    title: String? = null,
-    insideMargin: DpSize,
-    backdrop: Backdrop? = null,
-    content: @Composable () -> Unit,
-) {
-    GlassBottomSheet(
-        onDismissRequest = onDismissRequest,
-        show = show,
-        backdrop = backdrop,
-        title = title,
-        insideMargin = insideMargin,
-    ) {
-        content()
-    }
 }

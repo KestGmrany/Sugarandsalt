@@ -16,13 +16,3 @@ fun shouldShowSplitPane(): Boolean {
         widthDp >= 840.dp || (widthDp >= 600.dp && ratio < 1.2f)
     }
 }
-
-@Composable
-fun shouldExpandNavigationRail(): Boolean {
-    val windowInfo = LocalWindowInfo.current
-    val density = LocalDensity.current
-    return with(density) {
-        val widthDp = windowInfo.containerSize.width.toDp()
-        widthDp >= 1200.dp
-    }
-}

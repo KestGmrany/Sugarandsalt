@@ -10,5 +10,3 @@ internal val UpscaleInterOpOptions = UpscalePresets.InterOpThreads.map { "$it �
 internal val UpscaleTileSizeOptions = UpscalePresets.TileSizes.map { "$it px" }
 internal val UpscaleTileOverlapOptions = UpscalePresets.TileOverlaps.map { "$it px" }
 internal val UpscaleOpenmpOptions = UpscalePresets.OpenmpBlocktime.map { "$it ms" }
-internal val UpscaleLogLevelOptions = listOf("Fatal", "Error", "Warning", "Info", "Verbose")
-internal val UpscaleLogVerbosityOptions = UpscalePresets.LogVerbosity.map { "等级 $it" }

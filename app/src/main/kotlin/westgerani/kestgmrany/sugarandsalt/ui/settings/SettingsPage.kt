@@ -28,8 +28,11 @@ import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.LocalMainPagerState
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.UIConstants
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
@@ -41,6 +44,7 @@ fun SettingsPage(
     padding: PaddingValues,
 ) {
     val isWideScreen = LocalIsWideScreen.current
+    val mainPagerState = LocalMainPagerState.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
@@ -55,6 +59,11 @@ fun SettingsPage(
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
                     color = barColor,
+                    navigationIcon = {
+                        BackNavigationIcon(
+                            onClick = { mainPagerState.animateToPage(UIConstants.MAIN_PAGE_INDEX) },
+                        )
+                    },
                 )
             }
         },
