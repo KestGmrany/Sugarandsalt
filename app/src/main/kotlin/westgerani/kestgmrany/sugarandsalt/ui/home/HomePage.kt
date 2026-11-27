@@ -3,6 +3,7 @@ package westgerani.kestgmrany.sugarandsalt.ui.home
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,9 +63,10 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
-private val CardCollapsedHeight = 200.dp
-private val CardExpandedHeight = 340.dp
-private val MorphDurationMillis = 320
+private val CardCollapsedHeight = 260.dp
+private val CardCornerRadius = 20.dp
+private const val MorphDurationMillis = 320
+private const val CardHorizontalPadding = 12
 
 @Composable
 fun HomePage(
@@ -82,7 +85,7 @@ fun HomePage(
     var revealed by remember { mutableStateOf(false) }
 
     val mediaPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
+        contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri != null) {
             revealed = false
@@ -90,30 +93,6 @@ fun HomePage(
             pickToken += 1
         }
     }
-
-    LaunchedEffect(pickToken) {
-        if (pickedUri != null) {
-            delay(MorphDurationMillis.toLong())
-            revealed = true
-        }
-    }
-
-    val cardHeight by animateDpAsState(
-        targetValue = if (pickedUri != null) CardExpandedHeight else CardCollapsedHeight,
-        animationSpec = tween(MorphDurationMillis),
-    )
-    val cardCornerRadius by animateDpAsState(
-        targetValue = if (pickedUri != null) 28.dp else 20.dp,
-        animationSpec = tween(MorphDurationMillis),
-    )
-    val placeholderAlpha by animateFloatAsState(
-        targetValue = if (revealed) 0f else 1f,
-        animationSpec = tween(200),
-    )
-    val imageAlpha by animateFloatAsState(
-        targetValue = if (revealed) 1f else 0f,
-        animationSpec = tween(220),
-    )
 
     val bitmap by produceState<ImageBitmap?>(null, pickedUri) {
         value = pickedUri?.let { uri ->
@@ -126,6 +105,22 @@ fun HomePage(
             }
         }
     }
+
+    LaunchedEffect(pickToken, bitmap) {
+        if (bitmap != null) {
+            delay(MorphDurationMillis.toLong())
+            revealed = true
+        }
+    }
+
+    val placeholderAlpha by animateFloatAsState(
+        targetValue = if (revealed) 0f else 1f,
+        animationSpec = tween(200),
+    )
+    val imageAlpha by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0f,
+        animationSpec = tween(220),
+    )
 
     Scaffold(
         topBar = {
@@ -179,43 +174,62 @@ fun HomePage(
                 contentPadding = contentPadding,
             ) {
                 item(key = "upload") {
-                    Card(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .height(cardHeight),
-                        cornerRadius = cardCornerRadius,
-                        insideMargin = PaddingValues(0.dp),
-                        onClick = { mediaPicker.launch(arrayOf("image/*")) },
+                            .padding(horizontal = CardHorizontalPadding.dp),
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(cardCornerRadius)),
-                            contentAlignment = Alignment.Center,
+                        val availableWidth = maxWidth
+                        val imageHeight = bitmap?.let { image ->
+                            availableWidth * (image.height.toFloat() / image.width.toFloat())
+                        }
+                        val cardHeight by animateDpAsState(
+                            targetValue = imageHeight ?: CardCollapsedHeight,
+                            animationSpec = tween(MorphDurationMillis),
+                        )
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(cardHeight),
+                            cornerRadius = CardCornerRadius,
+                            insideMargin = PaddingValues(0.dp),
+                            onClick = {
+                                mediaPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            },
                         ) {
-                            Column(
-                                modifier = Modifier.alpha(placeholderAlpha),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(CardCornerRadius)),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.ImageOutline,
-                                    contentDescription = null,
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(48.dp),
-                                )
-                                Text(
-                                    text = "轻触即可上传图片",
-                                    style = MiuixTheme.textStyles.footnote1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                            }
-                            bitmap?.let { image ->
-                                Image(
-                                    bitmap = image,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize().alpha(imageAlpha),
-                                    contentScale = ContentScale.Crop,
-                                )
+                                Column(
+                                    modifier = Modifier.alpha(placeholderAlpha),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Glass.ImageOutline,
+                                        contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(48.dp),
+                                    )
+                                    Text(
+                                        text = "轻触即可上传图片",
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                                bitmap?.let { image ->
+                                    Image(
+                                        bitmap = image,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize().alpha(imageAlpha),
+                                        contentScale = ContentScale.Fit,
+                                    )
+                                }
                             }
                         }
                     }
