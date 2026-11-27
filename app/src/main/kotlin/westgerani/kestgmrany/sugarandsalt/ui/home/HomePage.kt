@@ -223,11 +223,12 @@ fun HomePage(
         },
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+            ) {
             LazyColumn(
                 state = lazyListState,
                 overscrollEffect = null,
@@ -322,6 +323,7 @@ fun HomePage(
                         )
                     }
                 }
+            }
             }
             GlassDropdownPopup(
                 show = showModelMenu,
