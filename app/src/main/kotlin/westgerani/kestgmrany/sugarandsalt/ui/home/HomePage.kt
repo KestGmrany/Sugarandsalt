@@ -57,8 +57,11 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Sort
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
@@ -101,6 +104,7 @@ fun HomePage(
     val modelOptions = remember { listOf("示例模型一", "示例模型二", "示例模型三") }
     var selectedModel by remember { mutableIntStateOf(0) }
     var showModelMenu by remember { mutableStateOf(false) }
+    val modelMenuAnchor = rememberGlassPopupAnchor()
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
 
     var sampleOneIndex by remember { mutableIntStateOf(0) }
@@ -153,33 +157,40 @@ fun HomePage(
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
                     title = "",
-                    largeTitle = "砂糖と塩",
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
+                    expandable = false,
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
                         Row(
                             modifier = Modifier
+                                .glassPopupAnchorRow(modelMenuAnchor)
+                                .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
                                 .clickable { showModelMenu = true }
-                                .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() },
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text(
-                                text = modelOptions[selectedModel],
-                                style = MiuixTheme.textStyles.title4,
-                                color = MiuixTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Icon(
-                                imageVector = MiuixIcons.Glass.Sort,
-                                contentDescription = "选择模型",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp),
-                            )
+                            Row(
+                                modifier = Modifier.glassPopupAnchorValue(modelMenuAnchor),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = modelOptions[selectedModel],
+                                    style = MiuixTheme.textStyles.title4,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Sort,
+                                    contentDescription = "选择模型",
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
                         }
                     },
                     actions = {
@@ -313,11 +324,12 @@ fun HomePage(
                 }
             }
             }
-            GlassPopup(
+            GlassDropdownPopup(
                 show = showModelMenu,
                 onDismissRequest = { showModelMenu = false },
                 anchorBounds = modelMenuBounds,
                 backdrop = backdrop,
+                anchor = modelMenuAnchor,
             ) {
                 modelOptions.forEachIndexed { index, name ->
                     GlassPopupItem(
