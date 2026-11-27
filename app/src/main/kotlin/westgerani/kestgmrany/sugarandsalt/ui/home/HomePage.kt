@@ -50,7 +50,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ImageOutline
+import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -63,7 +63,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
-private val CardCollapsedHeight = 260.dp
+private val CardCollapsedHeight = 400.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val CardHorizontalPadding = 12
@@ -132,23 +132,27 @@ fun HomePage(
                     scrollBehavior = scrollBehavior,
                     color = barColor,
                     actions = {
-                        GlassIconButton(
-                            onClick = { navigator.push(Route.Models) },
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.Ram,
-                                contentDescription = "模型",
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                        GlassIconButton(
-                            onClick = { navigator.push(Route.Settings) },
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.SettingsOutline,
-                                contentDescription = "设置",
-                                modifier = Modifier.size(28.dp),
-                            )
+                            GlassIconButton(
+                                onClick = { navigator.push(Route.Models) },
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Ram,
+                                    contentDescription = "模型",
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                            GlassIconButton(
+                                onClick = { navigator.push(Route.Settings) },
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.SettingsOutline,
+                                    contentDescription = "设置",
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
                         }
                     },
                 )
@@ -211,7 +215,7 @@ fun HomePage(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Icon(
-                                        imageVector = MiuixIcons.Glass.ImageOutline,
+                                        imageVector = MiuixIcons.Glass.ImageFill,
                                         contentDescription = null,
                                         tint = MiuixTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(48.dp),
