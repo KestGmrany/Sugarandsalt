@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,13 +56,9 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Sort
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
@@ -104,7 +101,6 @@ fun HomePage(
     val modelOptions = remember { listOf("示例模型一", "示例模型二", "示例模型三") }
     var selectedModel by remember { mutableIntStateOf(0) }
     var showModelMenu by remember { mutableStateOf(false) }
-    val modelMenuAnchor = rememberGlassPopupAnchor()
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
 
     var sampleOneIndex by remember { mutableIntStateOf(0) }
@@ -165,7 +161,11 @@ fun HomePage(
                     color = barColor,
                     navigationIcon = {
                         Row(
+                            modifier = Modifier
+                                .clickable { showModelMenu = true }
+                                .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() },
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
                                 text = modelOptions[selectedModel],
@@ -174,24 +174,12 @@ fun HomePage(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            GlassIconButton(
-                                onClick = { showModelMenu = true },
-                                modifier = Modifier
-                                    .glassPopupAnchor(
-                                        anchor = modelMenuAnchor,
-                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                        floating = true,
-                                    )
-                                    .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() },
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.Sort,
-                                    contentDescription = "选择模型",
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .glassPopupAnchorContent(modelMenuAnchor),
-                                )
-                            }
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Sort,
+                                contentDescription = "选择模型",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
                     },
                     actions = {
@@ -325,12 +313,11 @@ fun HomePage(
                 }
             }
             }
-            GlassDropdownPopup(
+            GlassPopup(
                 show = showModelMenu,
                 onDismissRequest = { showModelMenu = false },
                 anchorBounds = modelMenuBounds,
                 backdrop = backdrop,
-                anchor = modelMenuAnchor,
             ) {
                 modelOptions.forEachIndexed { index, name ->
                     GlassPopupItem(
