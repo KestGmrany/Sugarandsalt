@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -77,6 +78,7 @@ import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
+import westgerani.kestgmrany.sugarandsalt.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
@@ -165,8 +167,17 @@ fun HomePage(
         }
     }
 
+    var hadImage by remember { mutableStateOf(false) }
+    LaunchedEffect(revealed) {
+        if (revealed) hadImage = true
+    }
+
     val placeholderAlpha by animateFloatAsState(
-        targetValue = if (revealed) 0f else 1f,
+        targetValue = if (revealed || hadImage) 0f else 1f,
+        animationSpec = tween(200),
+    )
+    val coverAlpha by animateFloatAsState(
+        targetValue = if (pickedUri != null && !revealed && hadImage) 1f else 0f,
         animationSpec = tween(200),
     )
     val imageAlpha by animateFloatAsState(
@@ -313,6 +324,12 @@ fun HomePage(
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     )
                                 }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .alpha(coverAlpha)
+                                        .background(MiuixTheme.colorScheme.surfaceContainer),
+                                )
                                 bitmap?.let { image ->
                                     Image(
                                         bitmap = image,
@@ -349,7 +366,8 @@ fun HomePage(
                 }
             }
             }
-            GlassDropdownPopup(
+            TopLayer {
+                GlassDropdownPopup(
                 show = showModelMenu,
                 onDismissRequest = { showModelMenu = false },
                 anchorBounds = modelMenuBounds,
@@ -367,6 +385,7 @@ fun HomePage(
                         },
                     )
                 }
+            }
             }
         }
     }
