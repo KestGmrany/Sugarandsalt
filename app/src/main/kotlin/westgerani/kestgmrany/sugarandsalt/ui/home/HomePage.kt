@@ -66,6 +66,7 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
 import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
@@ -167,17 +168,12 @@ fun HomePage(
         }
     }
 
-    var hadImage by remember { mutableStateOf(false) }
-    LaunchedEffect(revealed) {
-        if (revealed) hadImage = true
-    }
-
     val placeholderAlpha by animateFloatAsState(
-        targetValue = if (revealed || hadImage) 0f else 1f,
+        targetValue = if (pickedUri != null) 0f else 1f,
         animationSpec = tween(200),
     )
     val coverAlpha by animateFloatAsState(
-        targetValue = if (pickedUri != null && !revealed && hadImage) 1f else 0f,
+        targetValue = if (pickedUri != null && !revealed) 1f else 0f,
         animationSpec = tween(200),
     )
     val imageAlpha by animateFloatAsState(
@@ -221,7 +217,7 @@ fun HomePage(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = ModelOptions[selectedModel].icon,
+                                    imageVector = MiuixIcons.ArrowUpDown,
                                     contentDescription = "选择模型",
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(24.dp),
