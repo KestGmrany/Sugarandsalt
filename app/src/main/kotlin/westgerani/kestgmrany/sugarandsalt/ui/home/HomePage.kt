@@ -36,10 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -51,8 +54,15 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ExpandMore
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -60,6 +70,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
@@ -70,6 +81,8 @@ private val CardCollapsedHeight = 400.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val CardHorizontalPadding = 12
+
+private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
 @Composable
 fun HomePage(
@@ -86,6 +99,15 @@ fun HomePage(
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
     }
+
+    val modelOptions = remember { listOf("示例模型一", "示例模型二", "示例模型三") }
+    var selectedModel by remember { mutableIntStateOf(0) }
+    var showModelMenu by remember { mutableStateOf(false) }
+    val modelMenuAnchor = rememberGlassPopupAnchor()
+    var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
+
+    var sampleOneIndex by remember { mutableIntStateOf(0) }
+    var sampleTwoIndex by remember { mutableIntStateOf(1) }
 
     var pickedUri by remember { mutableStateOf<Uri?>(null) }
     var pickToken by remember { mutableIntStateOf(0) }
@@ -133,7 +155,8 @@ fun HomePage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "砂糖と塩",
+                    title = modelOptions[selectedModel],
+                    largeTitle = "砂糖と塩",
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,
@@ -143,6 +166,24 @@ fun HomePage(
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
+                            GlassIconButton(
+                                onClick = { showModelMenu = true },
+                                modifier = Modifier
+                                    .glassPopupAnchor(
+                                        anchor = modelMenuAnchor,
+                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                        floating = true,
+                                    )
+                                    .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() },
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.ExpandMore,
+                                    contentDescription = "选择模型",
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .glassPopupAnchorContent(modelMenuAnchor),
+                                )
+                            }
                             GlassIconButton(
                                 onClick = { navigator.push(Route.Models) },
                             ) {
@@ -187,7 +228,8 @@ fun HomePage(
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = CardHorizontalPadding.dp),
+                            .padding(horizontal = CardHorizontalPadding.dp)
+                            .padding(top = 2.dp),
                     ) {
                         val availableWidth = maxWidth
                         val imageHeight = bitmap?.let { image ->
@@ -243,6 +285,46 @@ fun HomePage(
                             }
                         }
                     }
+                }
+                item(key = "samples") {
+                    Card(
+                        modifier = Modifier
+                            .padding(horizontal = CardHorizontalPadding.dp)
+                            .padding(top = 12.dp, bottom = 12.dp),
+                    ) {
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = "示例 1",
+                            items = SampleOptions,
+                            selectedIndex = sampleOneIndex,
+                            onSelectedIndexChange = { sampleOneIndex = it },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = "示例 2",
+                            items = SampleOptions,
+                            selectedIndex = sampleTwoIndex,
+                            onSelectedIndexChange = { sampleTwoIndex = it },
+                        )
+                    }
+                }
+            }
+            GlassDropdownPopup(
+                show = showModelMenu,
+                onDismissRequest = { showModelMenu = false },
+                anchorBounds = modelMenuBounds,
+                backdrop = backdrop,
+                anchor = modelMenuAnchor,
+            ) {
+                modelOptions.forEachIndexed { index, name ->
+                    GlassPopupItem(
+                        text = name,
+                        selected = selectedModel == index,
+                        onClick = {
+                            selectedModel = index
+                            showModelMenu = false
+                        },
+                    )
                 }
             }
         }
