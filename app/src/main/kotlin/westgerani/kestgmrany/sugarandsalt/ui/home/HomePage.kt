@@ -61,7 +61,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
@@ -70,8 +72,10 @@ import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
 import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
+import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Ram
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
@@ -131,6 +135,10 @@ fun HomePage(
     var showModelMenu by remember { mutableStateOf(false) }
     val modelMenuAnchor = rememberGlassPopupAnchor()
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
+    var showMoreMenu by remember { mutableStateOf(false) }
+    var moreMenuBounds by remember { mutableStateOf(Rect.Zero) }
+    var showTunePopup by remember { mutableStateOf(false) }
+    var tunePopupBounds by remember { mutableStateOf(Rect.Zero) }
 
     var sampleOneIndex by remember { mutableIntStateOf(0) }
     var sampleTwoIndex by remember { mutableIntStateOf(1) }
@@ -207,7 +215,7 @@ fun HomePage(
                             Row(
                                 modifier = Modifier.glassPopupAnchorValue(modelMenuAnchor),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
                                 Text(
                                     text = ModelOptions[selectedModel].name,
@@ -230,20 +238,26 @@ fun HomePage(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             GlassIconButton(
-                                onClick = { navigator.push(Route.Models) },
+                                onClick = { showTunePopup = true },
+                                modifier = Modifier.onGloballyPositioned {
+                                    tunePopupBounds = it.boundsInWindow()
+                                },
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.Ram,
-                                    contentDescription = "模型",
+                                    imageVector = MiuixIcons.Glass.Tune,
+                                    contentDescription = "更多操作",
                                     modifier = Modifier.size(28.dp),
                                 )
                             }
                             GlassIconButton(
-                                onClick = { navigator.push(Route.Settings) },
+                                onClick = { showMoreMenu = true },
+                                modifier = Modifier.onGloballyPositioned {
+                                    moreMenuBounds = it.boundsInWindow()
+                                },
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.SettingsOutline,
-                                    contentDescription = "设置",
+                                    imageVector = MiuixIcons.Glass.More,
+                                    contentDescription = "菜单",
                                     modifier = Modifier.size(28.dp),
                                 )
                             }
@@ -363,6 +377,44 @@ fun HomePage(
             }
             }
             TopLayer {
+                GlassPopup(
+                    show = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    anchorBounds = moreMenuBounds,
+                    backdrop = backdrop,
+                ) {
+                    GlassPopupItem(
+                        text = "模型管理",
+                        icon = MiuixIcons.Glass.Ram,
+                        onClick = {
+                            showMoreMenu = false
+                            navigator.push(Route.Models)
+                        },
+                    )
+                    GlassPopupItem(
+                        text = "应用设置",
+                        icon = MiuixIcons.Glass.SettingsOutline,
+                        onClick = {
+                            showMoreMenu = false
+                            navigator.push(Route.Settings)
+                        },
+                    )
+                }
+                GlassSecondaryPopup(
+                    show = showTunePopup,
+                    onDismissRequest = { showTunePopup = false },
+                    anchorBounds = tunePopupBounds,
+                    backdrop = backdrop,
+                ) {
+                    GlassPopupItem(
+                        text = "示例项一",
+                        onClick = { showTunePopup = false },
+                    )
+                    GlassPopupItem(
+                        text = "示例项二",
+                        onClick = { showTunePopup = false },
+                    )
+                }
                 GlassDropdownPopup(
                 show = showModelMenu,
                 onDismissRequest = { showModelMenu = false },

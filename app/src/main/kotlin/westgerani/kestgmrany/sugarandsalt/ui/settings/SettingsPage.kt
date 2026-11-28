@@ -60,7 +60,7 @@ fun SettingsPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "设置",
+                    title = "应用设置",
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,

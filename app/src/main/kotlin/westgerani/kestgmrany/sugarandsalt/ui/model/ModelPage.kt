@@ -157,7 +157,7 @@ fun ModelPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "模型",
+                    title = "模型管理",
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
