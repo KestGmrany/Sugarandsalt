@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -90,6 +90,7 @@ import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Play
+import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
@@ -523,19 +524,35 @@ fun HomePage(
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        IconButton(
-                            onClick = {
-                                pickedUri = null
-                                sourceBitmap = null
-                                revealed = false
-                            },
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.Delete,
-                                contentDescription = "删除图片",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(28.dp),
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IconButton(
+                                onClick = {
+                                    pickedUri = null
+                                    sourceBitmap = null
+                                    revealed = false
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Delete,
+                                    contentDescription = "删除图片",
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    mediaPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Replace,
+                                    contentDescription = "更换图片",
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
                         }
                     }
                     IconButton(
@@ -550,15 +567,21 @@ fun HomePage(
                         },
                         enabled = !running,
                     ) {
-                        AnimatedContent(
-                            targetState = pickedUri == null,
-                        ) { noImage ->
-                            Icon(
-                                imageVector = if (noImage) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
-                                contentDescription = if (noImage) "上传图片" else "运行模型",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(28.dp),
-                            )
+                        Box(
+                            modifier = Modifier.size(28.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Crossfade(
+                                targetState = pickedUri == null,
+                                animationSpec = tween(180),
+                            ) { noImage ->
+                                Icon(
+                                    imageVector = if (noImage) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
+                                    contentDescription = if (noImage) "上传图片" else "运行模型",
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
                         }
                     }
                 }
