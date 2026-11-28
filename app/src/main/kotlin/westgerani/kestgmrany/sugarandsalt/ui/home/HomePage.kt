@@ -57,7 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -133,7 +132,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
 private val CardCollapsedHeight = 400.dp
-internal val CardCornerRadius = 20.dp
+private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val CardHorizontalPadding = 12
@@ -531,22 +530,14 @@ fun HomePage(
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
                                     .width(cardWidth)
-                                    .height(cardHeight)
-                                    .onGloballyPositioned { imageState.cardBounds = it.boundsInWindow() },
+                                    .height(cardHeight),
                                 cornerRadius = CardCornerRadius,
                                 insideMargin = PaddingValues(0.dp),
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .clip(RoundedCornerShape(CardCornerRadius))
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null,
-                                            enabled = imageState.uri != null && !running,
-                                        ) {
-                                            navigator.push(Route.ImageViewer)
-                                        },
+                                        .clip(RoundedCornerShape(CardCornerRadius)),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Box(
@@ -582,11 +573,7 @@ fun HomePage(
                                             Image(
                                                 bitmap = image,
                                                 contentDescription = null,
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .graphicsLayer {
-                                                        alpha = if (imageState.viewerOpen) 0f else imageAlpha
-                                                    },
+                                                modifier = Modifier.fillMaxSize().alpha(imageAlpha),
                                                 contentScale = ContentScale.Fit,
                                             )
                                         }

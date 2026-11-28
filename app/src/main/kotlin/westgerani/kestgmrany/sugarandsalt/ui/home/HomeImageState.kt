@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.geometry.Rect
 
 @Stable
 class HomeImageState {
@@ -16,8 +15,6 @@ class HomeImageState {
     var decodedUri by mutableStateOf<Uri?>(null)
     var revealed by mutableStateOf(false)
     var processed by mutableStateOf(false)
-    var cardBounds by mutableStateOf(Rect.Zero)
-    var viewerOpen by mutableStateOf(false)
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }
