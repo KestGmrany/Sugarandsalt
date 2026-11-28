@@ -10,11 +10,16 @@ import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -596,9 +601,18 @@ fun HomePage(
                             modifier = Modifier.size(28.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Crossfade(
+                            AnimatedContent(
                                 targetState = pickedUri == null,
-                                animationSpec = tween(220),
+                                transitionSpec = {
+                                    (
+                                        fadeIn(tween(220)) +
+                                            scaleIn(initialScale = 0.7f, animationSpec = tween(220))
+                                        ) togetherWith (
+                                        fadeOut(tween(140)) +
+                                            scaleOut(targetScale = 0.7f, animationSpec = tween(140))
+                                        )
+                                },
+                                contentAlignment = Alignment.Center,
                             ) { noImage ->
                                 Icon(
                                     imageVector = if (noImage) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
@@ -675,6 +689,7 @@ fun HomePage(
             backdrop = backdrop,
             title = "删除图片？",
             summary = "删除后需要重新上传才能继续处理。",
+            maxWidth = 320.dp,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GlassDialogButton(
@@ -703,6 +718,7 @@ fun HomePage(
             backdrop = backdrop,
             title = "保存图片？",
             summary = "将会保存到相册的 Sugarandsalt 文件夹。",
+            maxWidth = 320.dp,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GlassDialogButton(
