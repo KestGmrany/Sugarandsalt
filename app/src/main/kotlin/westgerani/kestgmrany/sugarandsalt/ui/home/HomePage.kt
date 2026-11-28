@@ -76,7 +76,12 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurBlendMode
+import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -103,11 +108,13 @@ import top.yukonga.miuix.kmp.icon.glass.Play
 import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Save
 import top.yukonga.miuix.kmp.icon.glass.Tune
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.ui.component.effect.BgEffectBackground
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
@@ -131,17 +138,29 @@ private enum class PendingDialog { Delete, Save }
 
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
-private val OutputFormats = listOf(
-    "PNG",
-    "JPG",
-    "JPEG",
-    "WebP",
-    "GIF",
-    "BMP",
-    "HEIC",
-    "TIFF",
-    "AVIF",
+private data class OutputFormat(
+    val label: String,
+    val mimeType: String,
+    val extension: String,
+    val compressFormat: Bitmap.CompressFormat,
 )
+
+private const val OutputQuality = 95
+
+private val OutputFormats = listOf(
+    OutputFormat("PNG", "image/png", "png", Bitmap.CompressFormat.PNG),
+    OutputFormat("JPG", "image/jpeg", "jpg", Bitmap.CompressFormat.JPEG),
+    OutputFormat("WebP", "image/webp", "webp", Bitmap.CompressFormat.WEBP_LOSSY),
+)
+
+private val BadgeBlurColors = BlurColors(
+    blendColors = listOf(
+        BlendColorEntry(Color.Gray.copy(alpha = 0.5f), BlurBlendMode.SrcOver),
+    ),
+    saturation = 0f,
+)
+
+private val BadgeShape = RoundedCornerShape(50)
 
 @Composable
 fun HomePage(
@@ -232,9 +251,9 @@ fun HomePage(
                     DropdownItem(
                         text = "输出格式",
                         selected = false,
-                        children = OutputFormats.mapIndexed { index, label ->
+                        children = OutputFormats.mapIndexed { index, format ->
                             DropdownItem(
-                                text = label,
+                                text = format.label,
                                 selected = tuneFormatIndex == index,
                                 onClick = { tuneFormatIndex = index },
                             )
@@ -256,6 +275,7 @@ fun HomePage(
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
+    var processed by remember { mutableStateOf(false) }
     var saveToken by remember { mutableIntStateOf(0) }
     var toolbarVisible by remember { mutableStateOf(true) }
     var pendingDialog by remember { mutableStateOf<PendingDialog?>(null) }
@@ -275,6 +295,7 @@ fun HomePage(
     ) { uri ->
         if (uri != null) {
             revealed = false
+            processed = false
             pickedUri = uri
             pickToken += 1
         }
@@ -318,6 +339,7 @@ fun HomePage(
         if (output != null) {
             sourceBitmap = output
             revealed = true
+            processed = true
         }
         running = false
     }
@@ -325,8 +347,9 @@ fun HomePage(
     LaunchedEffect(saveToken) {
         if (saveToken == 0) return@LaunchedEffect
         val bitmap = sourceBitmap ?: return@LaunchedEffect
+        val format = OutputFormats.getOrNull(tuneFormatIndex) ?: OutputFormats.first()
         withContext(Dispatchers.IO) {
-            runCatching { saveBitmapToGallery(context, bitmap) }
+            runCatching { saveBitmapToGallery(context, bitmap, format) }
         }
     }
 
@@ -342,6 +365,11 @@ fun HomePage(
         targetValue = if (revealed) 1f else 0f,
         animationSpec = if (revealed) tween(220) else snap(),
     )
+    val runOverlay by animateFloatAsState(
+        targetValue = if (running) 1f else 0f,
+        animationSpec = tween(420),
+    )
+    val badgeBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surfaceContainer)
 
     val displayBitmap = sourceBitmap?.asImageBitmap()
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
@@ -489,36 +517,87 @@ fun HomePage(
                                         .clip(RoundedCornerShape(CardCornerRadius)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Column(
-                                        modifier = Modifier.alpha(placeholderAlpha),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = MiuixIcons.Glass.ImageFill,
-                                            contentDescription = null,
-                                            tint = MiuixTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(48.dp),
-                                        )
-                                        Text(
-                                            text = "轻触即可上传图片",
-                                            style = MiuixTheme.textStyles.footnote1,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        )
-                                    }
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .alpha(coverAlpha)
-                                            .background(MiuixTheme.colorScheme.surfaceContainer),
-                                    )
-                                    displayBitmap?.let { image ->
-                                        Image(
-                                            bitmap = image,
-                                            contentDescription = null,
-                                            modifier = Modifier.fillMaxSize().alpha(imageAlpha),
-                                            contentScale = ContentScale.Fit,
+                                            .then(if (blurActive) Modifier.layerBackdrop(badgeBackdrop) else Modifier),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.alpha(placeholderAlpha),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = MiuixIcons.Glass.ImageFill,
+                                                contentDescription = null,
+                                                tint = MiuixTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(48.dp),
+                                            )
+                                            Text(
+                                                text = "轻触即可上传图片",
+                                                style = MiuixTheme.textStyles.footnote1,
+                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .alpha(coverAlpha)
+                                                .background(MiuixTheme.colorScheme.surfaceContainer),
                                         )
+                                        displayBitmap?.let { image ->
+                                            Image(
+                                                bitmap = image,
+                                                contentDescription = null,
+                                                modifier = Modifier.fillMaxSize().alpha(imageAlpha),
+                                                contentScale = ContentScale.Fit,
+                                            )
+                                        }
+                                    }
+                                    if (runOverlay > 0.01f) {
+                                        BgEffectBackground(
+                                            dynamicBackground = isRuntimeShaderSupported(),
+                                            isOs3Effect = true,
+                                            isFullSize = true,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .alpha(runOverlay),
+                                        ) {
+                                            Icon(
+                                                imageVector = MiuixIcons.Glass.AiScan,
+                                                contentDescription = "处理中",
+                                                tint = MiuixTheme.colorScheme.onSurface,
+                                                modifier = Modifier
+                                                    .align(Alignment.Center)
+                                                    .size(56.dp),
+                                            )
+                                        }
+                                    }
+                                    if (displayBitmap != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .padding(bottom = 12.dp)
+                                                .background(
+                                                    if (blurActive) Color.Transparent else Color.Gray.copy(alpha = 0.55f),
+                                                    BadgeShape,
+                                                )
+                                                .textureBlur(
+                                                    backdrop = badgeBackdrop,
+                                                    shape = BadgeShape,
+                                                    blurRadius = 16f,
+                                                    colors = BadgeBlurColors,
+                                                    enabled = blurActive,
+                                                )
+                                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                                        ) {
+                                            Text(
+                                                text = if (processed) "已处理" else "未处理",
+                                                style = MiuixTheme.textStyles.footnote1,
+                                                color = Color.White,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -736,6 +815,7 @@ fun HomePage(
                         pickedUri = null
                         sourceBitmap = null
                         revealed = false
+                        processed = false
                         running = false
                         runToken = 0
                     },
@@ -777,14 +857,17 @@ fun HomePage(
     }
 }
 
-private fun saveBitmapToGallery(context: Context, bitmap: Bitmap) {
+private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: OutputFormat) {
     val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, "sugarandsalt_${System.currentTimeMillis()}.png")
-        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(
+            MediaStore.Images.Media.DISPLAY_NAME,
+            "sugarandsalt_${System.currentTimeMillis()}.${format.extension}",
+        )
+        put(MediaStore.Images.Media.MIME_TYPE, format.mimeType)
         put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sugarandsalt")
     }
     val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return
     context.contentResolver.openOutputStream(uri)?.use { stream ->
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+        bitmap.compress(format.compressFormat, OutputQuality, stream)
     }
 }
