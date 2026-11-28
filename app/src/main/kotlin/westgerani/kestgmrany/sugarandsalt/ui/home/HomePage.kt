@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -55,6 +54,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -307,6 +307,7 @@ fun HomePage(
     )
 
     val displayBitmap = sourceBitmap?.asImageBitmap()
+    val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
 
     Scaffold(
         topBar = {
@@ -415,7 +416,8 @@ fun HomePage(
                         ) {
                             val availableWidth = maxWidth
                             val imageHeight = sourceBitmap?.let { image ->
-                                availableWidth * (image.height.toFloat() / image.width.toFloat())
+                                val natural = availableWidth * (image.height.toFloat() / image.width.toFloat())
+                                natural.coerceAtMost(maxCardHeight)
                             }
                             val cardHeight by animateDpAsState(
                                 targetValue = imageHeight ?: CardCollapsedHeight,
@@ -501,15 +503,13 @@ fun HomePage(
                     .padding(bottom = 24.dp),
             ) {
                 Column(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .animateContentSize(animationSpec = tween(220)),
+                    modifier = Modifier.padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AnimatedVisibility(
                         visible = pickedUri != null,
-                        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                        exit = fadeOut(tween(160)) + shrinkVertically(tween(220)),
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             IconButton(
