@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -577,11 +578,15 @@ fun HomePage(
                                                 .alpha(coverAlpha)
                                                 .background(MiuixTheme.colorScheme.surfaceContainer),
                                         )
-                                        displayBitmap?.takeIf { !imageState.viewerOpen }?.let { image ->
+                                        displayBitmap?.let { image ->
                                             Image(
                                                 bitmap = image,
                                                 contentDescription = null,
-                                                modifier = Modifier.fillMaxSize().alpha(imageAlpha),
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .graphicsLayer {
+                                                        alpha = if (imageState.viewerOpen) 0f else imageAlpha
+                                                    },
                                                 contentScale = ContentScale.Fit,
                                             )
                                         }
