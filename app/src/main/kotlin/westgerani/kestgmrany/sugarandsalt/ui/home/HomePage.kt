@@ -1,19 +1,16 @@
 package westgerani.kestgmrany.sugarandsalt.ui.home
 
+import android.content.ContentValues
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -72,6 +69,9 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassIconButton
@@ -93,6 +93,7 @@ import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Play
 import top.yukonga.miuix.kmp.icon.glass.Replace
+import top.yukonga.miuix.kmp.icon.glass.Save
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
@@ -242,6 +243,9 @@ fun HomePage(
     var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var running by remember { mutableStateOf(false) }
     var runToken by remember { mutableIntStateOf(0) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var saveToken by remember { mutableIntStateOf(0) }
 
     val mediaPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -293,6 +297,14 @@ fun HomePage(
             revealed = true
         }
         running = false
+    }
+
+    LaunchedEffect(saveToken) {
+        if (saveToken == 0) return@LaunchedEffect
+        val bitmap = sourceBitmap ?: return@LaunchedEffect
+        withContext(Dispatchers.IO) {
+            runCatching { saveBitmapToGallery(context, bitmap) }
+        }
     }
 
     val placeholderAlpha by animateFloatAsState(
@@ -516,47 +528,46 @@ fun HomePage(
                     .padding(bottom = 24.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .animateContentSize(animationSpec = tween(160, easing = FastOutSlowInEasing)),
+                    modifier = Modifier.padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AnimatedVisibility(
-                        visible = pickedUri != null,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally(),
+                    IconButton(
+                        onClick = { showDeleteDialog = true },
+                        enabled = pickedUri != null,
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IconButton(
-                                onClick = {
-                                    pickedUri = null
-                                    sourceBitmap = null
-                                    revealed = false
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.Delete,
-                                    contentDescription = "删除图片",
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    mediaPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                    )
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.Replace,
-                                    contentDescription = "更换图片",
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                        }
+                        Icon(
+                            imageVector = MiuixIcons.Glass.Delete,
+                            contentDescription = "删除图片",
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = { showSaveDialog = true },
+                        enabled = pickedUri != null,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.Save,
+                            contentDescription = "保存图片",
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            mediaPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
+                        enabled = pickedUri != null,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.Replace,
+                            contentDescription = "更换图片",
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp),
+                        )
                     }
                     IconButton(
                         onClick = {
@@ -590,6 +601,59 @@ fun HomePage(
                 }
             }
             TopLayer {
+                GlassDialog(
+                    show = showDeleteDialog,
+                    onDismissRequest = { showDeleteDialog = false },
+                    backdrop = backdrop,
+                    title = "删除图片？",
+                    summary = "删除后需要重新上传才能继续处理。",
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GlassDialogButton(
+                            onClick = { showDeleteDialog = false },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("取消", style = MiuixTheme.textStyles.button)
+                        }
+                        GlassDialogButton(
+                            onClick = {
+                                showDeleteDialog = false
+                                pickedUri = null
+                                sourceBitmap = null
+                                revealed = false
+                            },
+                            modifier = Modifier.weight(1f),
+                            role = GlassDialogButtonRole.Destructive,
+                        ) {
+                            Text("删除", style = MiuixTheme.textStyles.button)
+                        }
+                    }
+                }
+                GlassDialog(
+                    show = showSaveDialog,
+                    onDismissRequest = { showSaveDialog = false },
+                    backdrop = backdrop,
+                    title = "保存图片？",
+                    summary = "将会保存到相册的 Sugarandsalt 文件夹。",
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GlassDialogButton(
+                            onClick = { showSaveDialog = false },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("取消", style = MiuixTheme.textStyles.button)
+                        }
+                        GlassDialogButton(
+                            onClick = {
+                                showSaveDialog = false
+                                saveToken += 1
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("保存", style = MiuixTheme.textStyles.button)
+                        }
+                    }
+                }
                 GlassIconDropdownMenu(
                     show = showTunePopup,
                     onDismissRequest = { showTunePopup = false },
@@ -648,5 +712,17 @@ fun HomePage(
                 }
             }
         }
+    }
+}
+
+private fun saveBitmapToGallery(context: Context, bitmap: Bitmap) {
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "sugarandsalt_${System.currentTimeMillis()}.png")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sugarandsalt")
+    }
+    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return
+    context.contentResolver.openOutputStream(uri)?.use { stream ->
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
     }
 }
