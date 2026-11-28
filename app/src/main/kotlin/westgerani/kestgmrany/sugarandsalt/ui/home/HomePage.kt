@@ -288,7 +288,6 @@ fun HomePage(
 
     Scaffold(
         topBar = {
-            Box {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
                     title = "",
@@ -298,107 +297,75 @@ fun HomePage(
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
-                        navigationIcon = {
+                    navigationIcon = {
+                        Row(
+                            modifier = Modifier
+                                .glassPopupAnchorRow(modelMenuAnchor)
+                                .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { showModelMenu = true }
+                                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .glassPopupAnchorRow(modelMenuAnchor)
-                                    .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) { showModelMenu = true }
-                                    .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                                modifier = Modifier.glassPopupAnchorValue(modelMenuAnchor),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.glassPopupAnchorValue(modelMenuAnchor),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                                ) {
-                                    Text(
-                                        text = models.getOrNull(selectedModel)?.name ?: "未选择模型",
-                                        style = MiuixTheme.textStyles.title4,
-                                        color = MiuixTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Icon(
-                                        imageVector = MiuixIcons.Basic.ArrowUpDown,
-                                        contentDescription = "选择模型",
-                                    )
-                                }
-                            }
-                        },
-                        actions = {
-                            GlassIconButton(
-                                onClick = { showTunePopup = !showTunePopup },
-                                modifier = Modifier.glassPopupAnchor(
-                                    anchor = tunePopupAnchor,
-                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                    floating = true,
-                                ),
-                            ) {
+                                Text(
+                                    text = models.getOrNull(selectedModel)?.name ?: "未选择模型",
+                                    style = MiuixTheme.textStyles.title4,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.Tune,
-                                    contentDescription = "Tune",
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .glassPopupAnchorContent(tunePopupAnchor),
+                                    imageVector = MiuixIcons.Basic.ArrowUpDown,
+                                    contentDescription = "选择模型",
                                 )
                             }
-                            Spacer(Modifier.width(8.dp))
-                            GlassIconButton(
-                                onClick = { showMoreMenu = !showMoreMenu },
-                                modifier = Modifier.glassPopupAnchor(
-                                    anchor = moreMenuAnchor,
-                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                    floating = true,
-                                ),
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.More,
-                                    contentDescription = "More",
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .glassPopupAnchorContent(moreMenuAnchor),
-                                )
-                            }
-                        },
-                    )
-                GlassIconDropdownMenu(
-                    show = showTunePopup,
-                    onDismissRequest = { showTunePopup = false },
-                    anchor = tunePopupAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.Tune,
-                            contentDescription = "Tune",
-                            modifier = Modifier.size(28.dp),
-                        )
+                        }
                     },
-                    entries = tuneEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = false,
-                )
-                GlassIconDropdownMenu(
-                    show = showMoreMenu,
-                    onDismissRequest = { showMoreMenu = false },
-                    anchor = moreMenuAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.More,
-                            contentDescription = "More",
-                            modifier = Modifier.size(28.dp),
-                        )
+                    actions = {
+                        GlassIconButton(
+                            onClick = { showTunePopup = !showTunePopup },
+                            modifier = Modifier.glassPopupAnchor(
+                                anchor = tunePopupAnchor,
+                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                floating = true,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Tune,
+                                contentDescription = "Tune",
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .glassPopupAnchorContent(tunePopupAnchor),
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        GlassIconButton(
+                            onClick = { showMoreMenu = !showMoreMenu },
+                            modifier = Modifier.glassPopupAnchor(
+                                anchor = moreMenuAnchor,
+                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                floating = true,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.More,
+                                contentDescription = "More",
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .glassPopupAnchorContent(moreMenuAnchor),
+                            )
+                        }
                     },
-                    entries = moreEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = true,
                 )
             }
-                }
         },
-    ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -582,6 +549,36 @@ fun HomePage(
                 }
             }
             TopLayer {
+                GlassIconDropdownMenu(
+                    show = showTunePopup,
+                    onDismissRequest = { showTunePopup = false },
+                    anchor = tunePopupAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.Tune,
+                            contentDescription = "Tune",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = tuneEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = false,
+                )
+                GlassIconDropdownMenu(
+                    show = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    anchor = moreMenuAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.More,
+                            contentDescription = "More",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = moreEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
+                )
                 GlassDropdownPopup(
                     show = showModelMenu,
                     onDismissRequest = { showModelMenu = false },
