@@ -57,7 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -532,7 +531,6 @@ fun HomePage(
                                     .align(Alignment.TopCenter)
                                     .width(cardWidth)
                                     .height(cardHeight)
-                                    .graphicsLayer { alpha = if (imageState.viewerOpen) 0f else 1f }
                                     .onGloballyPositioned { imageState.cardBounds = it.boundsInWindow() },
                                 cornerRadius = CardCornerRadius,
                                 insideMargin = PaddingValues(0.dp),
@@ -579,7 +577,7 @@ fun HomePage(
                                                 .alpha(coverAlpha)
                                                 .background(MiuixTheme.colorScheme.surfaceContainer),
                                         )
-                                        displayBitmap?.let { image ->
+                                        displayBitmap?.takeIf { !imageState.viewerOpen }?.let { image ->
                                             Image(
                                                 bitmap = image,
                                                 contentDescription = null,
