@@ -417,17 +417,28 @@ fun HomePage(
                                 .padding(top = 4.dp),
                         ) {
                             val availableWidth = maxWidth
-                            val imageHeight = sourceBitmap?.let { image ->
-                                val natural = availableWidth * (image.height.toFloat() / image.width.toFloat())
-                                natural.coerceAtMost(maxCardHeight)
+                            val imageRatio = sourceBitmap?.let { image ->
+                                image.height.toFloat() / image.width.toFloat()
+                            }
+                            val naturalHeight = imageRatio?.let { availableWidth * it }
+                            val targetHeight = naturalHeight?.coerceAtMost(maxCardHeight) ?: CardCollapsedHeight
+                            val targetWidth = if (naturalHeight != null && naturalHeight > maxCardHeight && imageRatio != null) {
+                                maxCardHeight / imageRatio
+                            } else {
+                                availableWidth
                             }
                             val cardHeight by animateDpAsState(
-                                targetValue = imageHeight ?: CardCollapsedHeight,
+                                targetValue = targetHeight,
+                                animationSpec = tween(MorphDurationMillis),
+                            )
+                            val cardWidth by animateDpAsState(
+                                targetValue = targetWidth,
                                 animationSpec = tween(MorphDurationMillis),
                             )
                             Card(
                                 modifier = Modifier
-                                    .fillMaxWidth()
+                                    .align(Alignment.TopCenter)
+                                    .width(cardWidth)
                                     .height(cardHeight),
                                 cornerRadius = CardCornerRadius,
                                 insideMargin = PaddingValues(0.dp),
