@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -116,6 +117,18 @@ private const val CardHorizontalPadding = 12
 
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
+private val OutputFormats = listOf(
+    "PNG",
+    "JPG",
+    "JPEG",
+    "WebP",
+    "GIF",
+    "BMP",
+    "HEIC",
+    "TIFF",
+    "AVIF",
+)
+
 @Composable
 fun HomePage(
     padding: PaddingValues,
@@ -153,7 +166,7 @@ fun HomePage(
     val tunePopupAnchor = rememberGlassPopupAnchor()
 
     var tuneViewIndex by remember { mutableIntStateOf(0) }
-    var tuneFilterIndex by remember { mutableIntStateOf(0) }
+    var tuneFormatIndex by remember { mutableIntStateOf(0) }
 
     val moreEntries = remember(navigator) {
         listOf(
@@ -187,7 +200,7 @@ fun HomePage(
             pendingRoute = null
         }
     }
-    val tuneEntries = remember(tuneViewIndex, tuneFilterIndex) {
+    val tuneEntries = remember(tuneViewIndex, tuneFormatIndex) {
         listOf(
             DropdownEntry(
                 items = listOf(
@@ -203,13 +216,13 @@ fun HomePage(
                         },
                     ),
                     DropdownItem(
-                        text = "过滤条件",
+                        text = "输出格式",
                         selected = false,
-                        children = listOf("全部", "仅图片", "仅视频").mapIndexed { index, label ->
+                        children = OutputFormats.mapIndexed { index, label ->
                             DropdownItem(
                                 text = label,
-                                selected = tuneFilterIndex == index,
-                                onClick = { tuneFilterIndex = index },
+                                selected = tuneFormatIndex == index,
+                                onClick = { tuneFormatIndex = index },
                             )
                         },
                     ),
@@ -488,13 +501,15 @@ fun HomePage(
                     .padding(bottom = 24.dp),
             ) {
                 Column(
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier
+                        .padding(8.dp)
+                        .animateContentSize(animationSpec = tween(220)),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AnimatedVisibility(
                         visible = pickedUri != null,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically(),
+                        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                        exit = fadeOut(tween(160)) + shrinkVertically(tween(220)),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             IconButton(
