@@ -17,6 +17,7 @@ class HomeImageState {
     var revealed by mutableStateOf(false)
     var processed by mutableStateOf(false)
     var cardBounds by mutableStateOf(Rect.Zero)
+    var viewerOpen by mutableStateOf(false)
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }

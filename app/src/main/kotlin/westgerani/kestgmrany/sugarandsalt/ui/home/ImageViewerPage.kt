@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,11 @@ fun ImageViewerPage() {
     val scope = LocalNavTransitionScope.current
     val bitmap = imageState.bitmap?.asImageBitmap()
     var pageBounds by remember { mutableStateOf(Rect.Zero) }
+
+    DisposableEffect(Unit) {
+        imageState.viewerOpen = true
+        onDispose { imageState.viewerOpen = false }
+    }
 
     BoxWithConstraints(
         modifier = Modifier
