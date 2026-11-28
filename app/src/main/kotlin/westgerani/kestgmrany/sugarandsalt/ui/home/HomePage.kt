@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -133,7 +132,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
 private val CardCollapsedHeight = 400.dp
-private val CardCornerRadius = 20.dp
+internal val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val CardHorizontalPadding = 12
@@ -271,15 +270,12 @@ fun HomePage(
     var sampleOneIndex by remember { mutableIntStateOf(0) }
     var sampleTwoIndex by remember { mutableIntStateOf(1) }
 
-    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    val imageState = LocalHomeImageState.current
     var pickToken by remember { mutableIntStateOf(0) }
-    var revealed by remember { mutableStateOf(false) }
-    var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var running by remember { mutableStateOf(false) }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
-    var processed by remember { mutableStateOf(false) }
     var saveToken by remember { mutableIntStateOf(0) }
     var toolbarVisible by remember { mutableStateOf(true) }
     var pendingDialog by remember { mutableStateOf<PendingDialog?>(null) }
@@ -298,35 +294,41 @@ fun HomePage(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri != null) {
-            revealed = false
-            processed = false
-            pickedUri = uri
+            imageState.revealed = false
+            imageState.processed = false
+            imageState.uri = uri
             pickToken += 1
         }
     }
 
-    LaunchedEffect(pickedUri) {
-        sourceBitmap = pickedUri?.let { uri ->
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)
-                    }
-                }.getOrNull()
-            }
+    LaunchedEffect(imageState.uri) {
+        val uri = imageState.uri
+        if (uri == null) {
+            imageState.bitmap = null
+            imageState.decodedUri = null
+            return@LaunchedEffect
         }
+        if (imageState.decodedUri == uri) return@LaunchedEffect
+        imageState.bitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
+            }.getOrNull()
+        }
+        imageState.decodedUri = uri
     }
 
-    LaunchedEffect(pickToken, sourceBitmap) {
-        if (sourceBitmap != null) {
+    LaunchedEffect(pickToken, imageState.bitmap) {
+        if (imageState.bitmap != null) {
             delay(MorphDurationMillis.toLong())
-            revealed = true
+            imageState.revealed = true
         }
     }
 
     LaunchedEffect(runToken) {
         if (runToken == 0) return@LaunchedEffect
-        val source = sourceBitmap ?: return@LaunchedEffect
+        val source = imageState.bitmap ?: return@LaunchedEffect
         val model = models.getOrNull(selectedModel)?.models?.firstOrNull() ?: return@LaunchedEffect
         running = true
         val output = withContext(Dispatchers.IO) {
@@ -341,16 +343,16 @@ fun HomePage(
             }.getOrNull()
         }
         if (output != null) {
-            sourceBitmap = output
-            revealed = true
-            processed = true
+            imageState.bitmap = output
+            imageState.revealed = true
+            imageState.processed = true
         }
         running = false
     }
 
     LaunchedEffect(saveToken) {
         if (saveToken == 0) return@LaunchedEffect
-        val bitmap = sourceBitmap ?: return@LaunchedEffect
+        val bitmap = imageState.bitmap ?: return@LaunchedEffect
         val format = OutputFormats.getOrNull(tuneFormatIndex) ?: OutputFormats.first()
         withContext(Dispatchers.IO) {
             runCatching { saveBitmapToGallery(context, bitmap, format) }
@@ -358,16 +360,16 @@ fun HomePage(
     }
 
     val placeholderAlpha by animateFloatAsState(
-        targetValue = if (pickedUri != null) 0f else 1f,
+        targetValue = if (imageState.uri != null) 0f else 1f,
         animationSpec = tween(200),
     )
     val coverAlpha by animateFloatAsState(
-        targetValue = if (pickedUri != null) 1f else 0f,
-        animationSpec = if (pickedUri != null) snap() else tween(220),
+        targetValue = if (imageState.uri != null) 1f else 0f,
+        animationSpec = if (imageState.uri != null) snap() else tween(220),
     )
     val imageAlpha by animateFloatAsState(
-        targetValue = if (revealed) 1f else 0f,
-        animationSpec = if (revealed) tween(220) else snap(),
+        targetValue = if (imageState.revealed) 1f else 0f,
+        animationSpec = if (imageState.revealed) tween(220) else snap(),
     )
     val runOverlay by animateFloatAsState(
         targetValue = if (running) 1f else 0f,
@@ -392,7 +394,7 @@ fun HomePage(
         }
     }
 
-    val displayBitmap = sourceBitmap?.asImageBitmap()
+    val displayBitmap = imageState.bitmap?.asImageBitmap()
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
 
     Scaffold(
@@ -501,7 +503,7 @@ fun HomePage(
                                 .padding(top = 4.dp),
                         ) {
                             val availableWidth = maxWidth
-                            val ratio = sourceBitmap?.let { image ->
+                            val ratio = imageState.bitmap?.let { image ->
                                 image.height.toFloat() / image.width.toFloat()
                             }
                             val naturalHeight = ratio?.let { availableWidth * it }
@@ -528,14 +530,22 @@ fun HomePage(
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
                                     .width(cardWidth)
-                                    .height(cardHeight),
+                                    .height(cardHeight)
+                                    .onGloballyPositioned { imageState.cardBounds = it.boundsInWindow() },
                                 cornerRadius = CardCornerRadius,
                                 insideMargin = PaddingValues(0.dp),
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .clip(RoundedCornerShape(CardCornerRadius)),
+                                        .clip(RoundedCornerShape(CardCornerRadius))
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            enabled = imageState.uri != null && !running,
+                                        ) {
+                                            navigator.push(Route.ImageViewer)
+                                        },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Box(
@@ -636,7 +646,7 @@ fun HomePage(
                                                 .padding(horizontal = 12.dp, vertical = 5.dp),
                                         ) {
                                             Text(
-                                                text = if (processed) "已处理" else "未处理",
+                                                text = if (imageState.processed) "已处理" else "未处理",
                                                 style = MiuixTheme.textStyles.footnote1,
                                                 color = Color.White,
                                             )
@@ -693,7 +703,7 @@ fun HomePage(
                                 pendingDialog = PendingDialog.Delete
                                 toolbarVisible = false
                             },
-                            enabled = pickedUri != null && !running,
+                            enabled = imageState.uri != null && !running,
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Delete,
@@ -701,7 +711,7 @@ fun HomePage(
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .alpha(if (pickedUri != null && !running) 1f else 0.38f),
+                                    .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
                             )
                         }
                         IconButton(
@@ -709,7 +719,7 @@ fun HomePage(
                                 pendingDialog = PendingDialog.Save
                                 toolbarVisible = false
                             },
-                            enabled = pickedUri != null && !running,
+                            enabled = imageState.uri != null && !running,
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Save,
@@ -717,7 +727,7 @@ fun HomePage(
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .alpha(if (pickedUri != null && !running) 1f else 0.38f),
+                                    .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
                             )
                         }
                         IconButton(
@@ -726,7 +736,7 @@ fun HomePage(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                 )
                             },
-                            enabled = pickedUri != null && !running,
+                            enabled = imageState.uri != null && !running,
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Replace,
@@ -734,13 +744,13 @@ fun HomePage(
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .alpha(if (pickedUri != null && !running) 1f else 0.38f),
+                                    .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
                             )
                         }
                         IconButton(
                             onClick = {
                                 when {
-                                    pickedUri == null -> mediaPicker.launch(
+                                    imageState.uri == null -> mediaPicker.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                     )
                                     running -> {
@@ -757,7 +767,7 @@ fun HomePage(
                             ) {
                                 AnimatedContent(
                                     targetState = when {
-                                        pickedUri == null -> ToolbarAction.Add
+                                        imageState.uri == null -> ToolbarAction.Add
                                         running -> ToolbarAction.Pause
                                         else -> ToolbarAction.Play
                                     },
@@ -869,10 +879,10 @@ fun HomePage(
                 GlassDialogButton(
                     onClick = {
                         showDeleteDialog = false
-                        pickedUri = null
-                        sourceBitmap = null
-                        revealed = false
-                        processed = false
+                        imageState.uri = null
+                        imageState.bitmap = null
+                        imageState.revealed = false
+                        imageState.processed = false
                         running = false
                         runToken = 0
                     },

@@ -33,6 +33,10 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.ui.home.HomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.home.ImageViewerPage
+import westgerani.kestgmrany.sugarandsalt.ui.home.ImageViewerTransition
+import westgerani.kestgmrany.sugarandsalt.ui.home.LocalHomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.LocalTopLayer
@@ -53,6 +57,7 @@ fun AppContent(
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
+    val homeImageState = remember { HomeImageState() }
 
     val isWideScreen = shouldShowSplitPane()
 
@@ -68,6 +73,7 @@ fun AppContent(
         LocalIsWideScreen provides isWideScreen,
         LocalAppPageInsets provides pageInsets,
         LocalTopLayer provides topLayerState,
+        LocalHomeImageState provides homeImageState,
     ) {
 
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
@@ -166,6 +172,12 @@ private fun AppNavHost(
         }
         entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
             ThemeSettingsPage(padding = padding)
+        }
+        entry<Route.ImageViewer>(
+            swipeDismiss = swipeBackDirection,
+            transition = ImageViewerTransition,
+        ) {
+            ImageViewerPage()
         }
     }
 }
