@@ -112,6 +112,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 private val CardCollapsedHeight = 400.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
+private const val MenuDismissMillis = 240
 private const val CardHorizontalPadding = 12
 
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
@@ -148,36 +149,45 @@ fun HomePage(
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
+    var pendingRoute by remember { mutableStateOf<Route?>(null) }
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
 
     var tuneViewIndex by remember { mutableIntStateOf(0) }
     var tuneFilterIndex by remember { mutableIntStateOf(0) }
 
-    val moreEntries = remember(navigator) {
-        listOf(
-            DropdownEntry(
-                items = listOf(
-                    DropdownItem(
-                        text = "模型管理",
-                        selected = false,
-                        onClick = {
-                            showMoreMenu = false
-                            navigator.push(Route.Models)
-                        },
-                    ),
-                    DropdownItem(
-                        text = "应用设置",
-                        selected = false,
-                        onClick = {
-                            showMoreMenu = false
-                            navigator.push(Route.Settings)
-                        },
-                    ),
+    val moreEntries = listOf(
+        DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = "模型管理",
+                    selected = false,
+                    onClick = {
+                        showMoreMenu = false
+                        pendingRoute = Route.Models
+                    },
+                ),
+                DropdownItem(
+                    text = "应用设置",
+                    selected = false,
+                    onClick = {
+                        showMoreMenu = false
+                        pendingRoute = Route.Settings
+                    },
                 ),
             ),
-        )
+        ),
+    )
+
+    LaunchedEffect(pendingRoute, showMoreMenu) {
+        val route = pendingRoute ?: return@LaunchedEffect
+        if (!showMoreMenu) {
+            delay(220)
+            navigator.push(route)
+            pendingRoute = null
+        }
     }
+
     val tuneEntries = remember(tuneViewIndex, tuneFilterIndex) {
         listOf(
             DropdownEntry(
@@ -366,6 +376,7 @@ fun HomePage(
                 )
             }
         },
+    ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
