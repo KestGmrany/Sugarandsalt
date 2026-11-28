@@ -24,7 +24,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import top.yukonga.miuix.kmp.nav.transition.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -67,7 +67,7 @@ fun ImageViewerPage() {
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) { navigator.pop() }
-                .graphicsLayer { alpha = (1f + scope.relativeDepth).coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = (1f + (scope?.relativeDepth ?: 0f)).coerceIn(0f, 1f) }
                 .background(MiuixTheme.colorScheme.background),
         )
         if (bitmap != null) {
@@ -82,7 +82,7 @@ fun ImageViewerPage() {
                         height = with(density) { imageHeight.toDp() },
                     )
                     .graphicsLayer {
-                        val progress = (1f + scope.relativeDepth).coerceIn(0f, 1f)
+                        val progress = (1f + (scope?.relativeDepth ?: 0f)).coerceIn(0f, 1f)
                         val start = imageState.cardBounds
                         val hasStart = start.width > 0f && start.height > 0f
                         val startWidth = if (hasStart) start.width else imageWidth
