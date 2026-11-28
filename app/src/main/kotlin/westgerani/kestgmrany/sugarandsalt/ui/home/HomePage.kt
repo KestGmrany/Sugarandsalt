@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +62,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
@@ -279,16 +282,15 @@ fun HomePage(
 
     Scaffold(
         topBar = {
-            Box {
-                BlurredBar(backdrop, blurActive) {
-                    AdaptiveTopAppBar(
-                        title = "",
-                        showTopAppBar = true,
-                        isWideScreen = isWideScreen,
-                        expandable = false,
-                        scrollBehavior = scrollBehavior,
-                        isContentScrolled = contentUnderTopBar,
-                        color = barColor,
+            BlurredBar(backdrop, blurActive) {
+                AdaptiveTopAppBar(
+                    title = "",
+                    showTopAppBar = true,
+                    isWideScreen = isWideScreen,
+                    expandable = false,
+                    scrollBehavior = scrollBehavior,
+                    isContentScrolled = contentUnderTopBar,
+                    color = barColor,
                         navigationIcon = {
                             Row(
                                 modifier = Modifier
@@ -321,38 +323,37 @@ fun HomePage(
                             }
                         },
                         actions = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
+                            TooltipBox(text = "Options") {
                                 GlassIconButton(
-                                    onClick = { showTunePopup = true },
-                                    modifier = Modifier
-                                        .glassPopupAnchor(
-                                            anchor = tunePopupAnchor,
-                                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                            floating = contentUnderTopBar,
-                                        ),
+                                    onClick = { showTunePopup = !showTunePopup },
+                                    modifier = Modifier.glassPopupAnchor(
+                                        anchor = tunePopupAnchor,
+                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                        floating = true,
+                                    ),
                                 ) {
                                     Icon(
                                         imageVector = MiuixIcons.Glass.Tune,
-                                        contentDescription = "更多操作",
+                                        contentDescription = "Tune",
                                         modifier = Modifier
                                             .size(28.dp)
                                             .glassPopupAnchorContent(tunePopupAnchor),
                                     )
                                 }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            TooltipBox(text = "More") {
                                 GlassIconButton(
-                                    onClick = { showMoreMenu = true },
-                                    modifier = Modifier
-                                        .glassPopupAnchor(
-                                            anchor = moreMenuAnchor,
-                                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                            floating = contentUnderTopBar,
-                                        ),
+                                    onClick = { showMoreMenu = !showMoreMenu },
+                                    modifier = Modifier.glassPopupAnchor(
+                                        anchor = moreMenuAnchor,
+                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                        floating = true,
+                                    ),
                                 ) {
                                     Icon(
                                         imageVector = MiuixIcons.Glass.More,
-                                        contentDescription = "菜单",
+                                        contentDescription = "More",
                                         modifier = Modifier
                                             .size(28.dp)
                                             .glassPopupAnchorContent(moreMenuAnchor),
@@ -362,37 +363,6 @@ fun HomePage(
                         },
                     )
                 }
-                GlassIconDropdownMenu(
-                    show = showTunePopup,
-                    onDismissRequest = { showTunePopup = false },
-                    anchor = tunePopupAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.Tune,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    },
-                    entries = tuneEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = true,
-                )
-                GlassIconDropdownMenu(
-                    show = showMoreMenu,
-                    onDismissRequest = { showMoreMenu = false },
-                    anchor = moreMenuAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.More,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    },
-                    entries = moreEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = true,
-                )
-            }
         },
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
@@ -433,13 +403,6 @@ fun HomePage(
                                     .height(cardHeight),
                                 cornerRadius = CardCornerRadius,
                                 insideMargin = PaddingValues(0.dp),
-                                onClick = {
-                                    if (pickedUri == null) {
-                                        mediaPicker.launch(
-                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                        )
-                                    }
-                                },
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -509,7 +472,9 @@ fun HomePage(
             GlassFloatingToolbar(
                 backdrop = backdrop,
                 cornerRadius = 20.dp,
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 24.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(8.dp),
@@ -553,6 +518,36 @@ fun HomePage(
                 }
             }
             TopLayer {
+                GlassIconDropdownMenu(
+                    show = showTunePopup,
+                    onDismissRequest = { showTunePopup = false },
+                    anchor = tunePopupAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.Tune,
+                            contentDescription = "Tune",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = tuneEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
+                )
+                GlassIconDropdownMenu(
+                    show = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    anchor = moreMenuAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.More,
+                            contentDescription = "More",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = moreEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
+                )
                 GlassDropdownPopup(
                     show = showModelMenu,
                     onDismissRequest = { showModelMenu = false },
