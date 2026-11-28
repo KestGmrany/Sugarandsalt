@@ -6,6 +6,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -282,6 +288,7 @@ fun HomePage(
 
     Scaffold(
         topBar = {
+            Box {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
                     title = "",
@@ -362,6 +369,37 @@ fun HomePage(
                             }
                         },
                     )
+                GlassIconDropdownMenu(
+                    show = showTunePopup,
+                    onDismissRequest = { showTunePopup = false },
+                    anchor = tunePopupAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.Tune,
+                            contentDescription = "Tune",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = tuneEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = false,
+                )
+                GlassIconDropdownMenu(
+                    show = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    anchor = moreMenuAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.More,
+                            contentDescription = "More",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = moreEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
+                )
+            }
                 }
         },
     ) { innerPadding ->
@@ -480,26 +518,11 @@ fun HomePage(
                     modifier = Modifier.padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    IconButton(
-                        onClick = {
-                            if (pickedUri == null) {
-                                mediaPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            } else {
-                                runToken += 1
-                            }
-                        },
-                        enabled = !running,
+                    AnimatedVisibility(
+                        visible = pickedUri != null,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
                     ) {
-                        Icon(
-                            imageVector = if (pickedUri == null) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
-                            contentDescription = if (pickedUri == null) "上传图片" else "运行模型",
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                    if (pickedUri != null) {
                         IconButton(
                             onClick = {
                                 pickedUri = null
@@ -515,39 +538,32 @@ fun HomePage(
                             )
                         }
                     }
+                    IconButton(
+                        onClick = {
+                            if (pickedUri == null) {
+                                mediaPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            } else {
+                                runToken += 1
+                            }
+                        },
+                        enabled = !running,
+                    ) {
+                        AnimatedContent(
+                            targetState = pickedUri == null,
+                        ) { noImage ->
+                            Icon(
+                                imageVector = if (noImage) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
+                                contentDescription = if (noImage) "上传图片" else "运行模型",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
                 }
             }
             TopLayer {
-                GlassIconDropdownMenu(
-                    show = showTunePopup,
-                    onDismissRequest = { showTunePopup = false },
-                    anchor = tunePopupAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.Tune,
-                            contentDescription = "Tune",
-                            modifier = Modifier.size(28.dp),
-                        )
-                    },
-                    entries = tuneEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = true,
-                )
-                GlassIconDropdownMenu(
-                    show = showMoreMenu,
-                    onDismissRequest = { showMoreMenu = false },
-                    anchor = moreMenuAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.More,
-                            contentDescription = "More",
-                            modifier = Modifier.size(28.dp),
-                        )
-                    },
-                    entries = moreEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = true,
-                )
                 GlassDropdownPopup(
                     show = showModelMenu,
                     onDismissRequest = { showModelMenu = false },
