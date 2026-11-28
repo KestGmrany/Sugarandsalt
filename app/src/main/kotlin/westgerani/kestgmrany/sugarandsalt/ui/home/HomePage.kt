@@ -112,7 +112,6 @@ import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Save
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -173,7 +172,6 @@ fun HomePage(
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
-    val navScope = LocalNavTransitionScope.current
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
@@ -534,13 +532,7 @@ fun HomePage(
                                     .align(Alignment.TopCenter)
                                     .width(cardWidth)
                                     .height(cardHeight)
-                                    .graphicsLayer {
-                                        alpha = if (imageState.viewerOpen) {
-                                            (1f - navScope.relativeDepth).coerceIn(0f, 1f)
-                                        } else {
-                                            1f
-                                        }
-                                    }
+                                    .graphicsLayer { alpha = if (imageState.viewerOpen) 0f else 1f }
                                     .onGloballyPositioned { imageState.cardBounds = it.boundsInWindow() },
                                 cornerRadius = CardCornerRadius,
                                 insideMargin = PaddingValues(0.dp),
