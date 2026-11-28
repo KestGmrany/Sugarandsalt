@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -19,6 +20,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -121,7 +124,10 @@ import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 private val CardCollapsedHeight = 400.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
+private const val ToolbarShiftMillis = 220
 private const val CardHorizontalPadding = 12
+
+private enum class PendingDialog { Delete, Save }
 
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
@@ -251,6 +257,18 @@ fun HomePage(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveToken by remember { mutableIntStateOf(0) }
+    var toolbarVisible by remember { mutableStateOf(true) }
+    var pendingDialog by remember { mutableStateOf<PendingDialog?>(null) }
+
+    LaunchedEffect(pendingDialog) {
+        val target = pendingDialog ?: return@LaunchedEffect
+        delay(ToolbarShiftMillis.toLong())
+        when (target) {
+            PendingDialog.Delete -> showDeleteDialog = true
+            PendingDialog.Save -> showSaveDialog = true
+        }
+        pendingDialog = null
+    }
 
     val mediaPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -444,7 +462,7 @@ fun HomePage(
                                 capped -> maxCardHeight
                                 else -> naturalHeight
                             }
-                            val targetWidth = if (capped && ratio != null) {
+                            val targetWidth = if (capped) {
                                 maxCardHeight / ratio
                             } else {
                                 availableWidth
@@ -530,96 +548,109 @@ fun HomePage(
                     }
                 }
             }
-            GlassFloatingToolbar(
-                backdrop = backdrop,
-                cornerRadius = 24.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 24.dp),
+            AnimatedVisibility(
+                visible = toolbarVisible,
+                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeIn(tween(ToolbarShiftMillis)),
+                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeOut(tween(ToolbarShiftMillis)),
+                modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                Row(
-                    modifier = Modifier.padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                GlassFloatingToolbar(
+                    backdrop = backdrop,
+                    cornerRadius = 24.dp,
+                    modifier = Modifier.padding(bottom = 24.dp),
                 ) {
-                    IconButton(
-                        onClick = { showDeleteDialog = true },
-                        enabled = pickedUri != null,
+                    Row(
+                        modifier = Modifier.padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.Delete,
-                            contentDescription = "删除图片",
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .alpha(if (pickedUri != null) 1f else 0.38f),
-                        )
-                    }
-                    IconButton(
-                        onClick = { showSaveDialog = true },
-                        enabled = pickedUri != null,
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.Save,
-                            contentDescription = "保存图片",
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .alpha(if (pickedUri != null) 1f else 0.38f),
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            mediaPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        IconButton(
+                            onClick = {
+                                pendingDialog = PendingDialog.Delete
+                                toolbarVisible = false
+                            },
+                            enabled = pickedUri != null,
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Delete,
+                                contentDescription = "删除图片",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .alpha(if (pickedUri != null) 1f else 0.38f),
                             )
-                        },
-                        enabled = pickedUri != null,
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.Replace,
-                            contentDescription = "更换图片",
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .alpha(if (pickedUri != null) 1f else 0.38f),
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            if (pickedUri == null) {
+                        }
+                        IconButton(
+                            onClick = {
+                                pendingDialog = PendingDialog.Save
+                                toolbarVisible = false
+                            },
+                            enabled = pickedUri != null,
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Save,
+                                contentDescription = "保存图片",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .alpha(if (pickedUri != null) 1f else 0.38f),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
                                 mediaPicker.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                 )
-                            } else {
-                                runToken += 1
-                            }
-                        },
-                        enabled = !running,
-                    ) {
-                        Box(
-                            modifier = Modifier.size(28.dp),
-                            contentAlignment = Alignment.Center,
+                            },
+                            enabled = pickedUri != null,
                         ) {
-                            AnimatedContent(
-                                targetState = pickedUri == null,
-                                transitionSpec = {
-                                    (
-                                        fadeIn(tween(220)) +
-                                            scaleIn(initialScale = 0.7f, animationSpec = tween(220))
-                                        ) togetherWith (
-                                        fadeOut(tween(140)) +
-                                            scaleOut(targetScale = 0.7f, animationSpec = tween(140))
-                                        )
-                                },
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Replace,
+                                contentDescription = "更换图片",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .alpha(if (pickedUri != null) 1f else 0.38f),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (pickedUri == null) {
+                                    mediaPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                } else {
+                                    runToken += 1
+                                }
+                            },
+                            enabled = pickedUri == null || !running,
+                        ) {
+                            Box(
+                                modifier = Modifier.size(28.dp),
                                 contentAlignment = Alignment.Center,
-                            ) { noImage ->
-                                Icon(
-                                    imageVector = if (noImage) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
-                                    contentDescription = if (noImage) "上传图片" else "运行模型",
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(28.dp),
-                                )
+                            ) {
+                                AnimatedContent(
+                                    targetState = pickedUri == null,
+                                    transitionSpec = {
+                                        (
+                                            fadeIn(tween(220)) +
+                                                scaleIn(initialScale = 0.7f, animationSpec = tween(220))
+                                            ) togetherWith (
+                                            fadeOut(tween(140)) +
+                                                scaleOut(targetScale = 0.7f, animationSpec = tween(140))
+                                            )
+                                    },
+                                    contentAlignment = Alignment.Center,
+                                ) { noImage ->
+                                    Icon(
+                                        imageVector = if (noImage) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
+                                        contentDescription = if (noImage) "上传图片" else "运行模型",
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(28.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -689,7 +720,8 @@ fun HomePage(
             backdrop = backdrop,
             title = "删除图片？",
             summary = "删除后需要重新上传才能继续处理。",
-            maxWidth = 320.dp,
+            maxWidth = 340.dp,
+            onDismissFinished = { toolbarVisible = true },
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GlassDialogButton(
@@ -704,6 +736,8 @@ fun HomePage(
                         pickedUri = null
                         sourceBitmap = null
                         revealed = false
+                        running = false
+                        runToken = 0
                     },
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Destructive,
@@ -718,7 +752,8 @@ fun HomePage(
             backdrop = backdrop,
             title = "保存图片？",
             summary = "将会保存到相册的 Sugarandsalt 文件夹。",
-            maxWidth = 320.dp,
+            maxWidth = 340.dp,
+            onDismissFinished = { toolbarVisible = true },
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GlassDialogButton(
@@ -734,7 +769,7 @@ fun HomePage(
                     },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("保存", style = MiuixTheme.textStyles.button)
+                    Text("保存", style = MiuixTheme.textStyles.button, color = MiuixTheme.colorScheme.primary)
                 }
             }
         }
