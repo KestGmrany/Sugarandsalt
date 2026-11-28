@@ -7,6 +7,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,6 +65,9 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
@@ -73,8 +77,6 @@ import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.More
-import top.yukonga.miuix.kmp.icon.glass.Ram
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -136,8 +138,10 @@ fun HomePage(
     val modelMenuAnchor = rememberGlassPopupAnchor()
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    val moreMenuAnchor = rememberGlassPopupAnchor()
     var moreMenuBounds by remember { mutableStateOf(Rect.Zero) }
     var showTunePopup by remember { mutableStateOf(false) }
+    val tunePopupAnchor = rememberGlassPopupAnchor()
     var tunePopupBounds by remember { mutableStateOf(Rect.Zero) }
 
     var sampleOneIndex by remember { mutableIntStateOf(0) }
@@ -182,7 +186,7 @@ fun HomePage(
     )
     val coverAlpha by animateFloatAsState(
         targetValue = if (pickedUri != null && !revealed) 1f else 0f,
-        animationSpec = tween(200),
+        animationSpec = if (pickedUri != null && !revealed) snap() else tween(220),
     )
     val imageAlpha by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
@@ -227,8 +231,6 @@ fun HomePage(
                                 Icon(
                                     imageVector = MiuixIcons.Basic.ArrowUpDown,
                                     contentDescription = "选择模型",
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(24.dp),
                                 )
                             }
                         }
@@ -239,26 +241,42 @@ fun HomePage(
                         ) {
                             GlassIconButton(
                                 onClick = { showTunePopup = true },
-                                modifier = Modifier.onGloballyPositioned {
-                                    tunePopupBounds = it.boundsInWindow()
-                                },
+                                modifier = Modifier
+                                    .glassPopupAnchor(
+                                        anchor = tunePopupAnchor,
+                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                        floating = contentUnderTopBar,
+                                    )
+                                    .onGloballyPositioned {
+                                        tunePopupBounds = it.boundsInWindow()
+                                    },
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Glass.Tune,
                                     contentDescription = "更多操作",
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .glassPopupAnchorContent(tunePopupAnchor),
                                 )
                             }
                             GlassIconButton(
                                 onClick = { showMoreMenu = true },
-                                modifier = Modifier.onGloballyPositioned {
-                                    moreMenuBounds = it.boundsInWindow()
-                                },
+                                modifier = Modifier
+                                    .glassPopupAnchor(
+                                        anchor = moreMenuAnchor,
+                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                        floating = contentUnderTopBar,
+                                    )
+                                    .onGloballyPositioned {
+                                        moreMenuBounds = it.boundsInWindow()
+                                    },
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Glass.More,
                                     contentDescription = "菜单",
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .glassPopupAnchorContent(moreMenuAnchor),
                                 )
                             }
                         }
@@ -385,7 +403,6 @@ fun HomePage(
                 ) {
                     GlassPopupItem(
                         text = "模型管理",
-                        icon = MiuixIcons.Glass.Ram,
                         onClick = {
                             showMoreMenu = false
                             navigator.push(Route.Models)
@@ -393,7 +410,6 @@ fun HomePage(
                     )
                     GlassPopupItem(
                         text = "应用设置",
-                        icon = MiuixIcons.Glass.SettingsOutline,
                         onClick = {
                             showMoreMenu = false
                             navigator.push(Route.Settings)
@@ -405,6 +421,7 @@ fun HomePage(
                     onDismissRequest = { showTunePopup = false },
                     anchorBounds = tunePopupBounds,
                     backdrop = backdrop,
+                    materialAnchor = tunePopupAnchor,
                 ) {
                     GlassPopupItem(
                         text = "示例项一",
