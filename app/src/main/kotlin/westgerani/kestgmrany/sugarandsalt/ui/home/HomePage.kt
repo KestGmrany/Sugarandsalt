@@ -1,5 +1,6 @@
 package westgerani.kestgmrany.sugarandsalt.ui.home
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,7 +34,6 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,9 +42,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -58,13 +56,15 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
-import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
@@ -74,15 +74,24 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
+import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Cutout
+import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Play
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
+import westgerani.kestgmrany.sugarandsalt.upscale.toNcnnOptions
+import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -98,32 +107,13 @@ private const val CardHorizontalPadding = 12
 
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
-private val ModelIcons = listOf(MiuixIcons.Glass.AiScan, MiuixIcons.Glass.Cutout)
-
-private val ModelOptions = listOf(
-    "示例模型一",
-    "示例模型二",
-    "示例模型三",
-    "示例模型四",
-    "示例模型五",
-    "示例模型六",
-    "示例模型七",
-    "示例模型八",
-    "示例模型九",
-    "示例模型十",
-).map { name -> SampleModel(name, ModelIcons.random()) }
-
-private data class SampleModel(
-    val name: String,
-    val icon: ImageVector,
-)
-
 @Composable
 fun HomePage(
     padding: PaddingValues,
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
@@ -134,7 +124,16 @@ fun HomePage(
         computedStateOf { lazyListState.canScrollBackward }
     }
 
+    var models by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
     var selectedModel by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        models = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
+    }
+    LaunchedEffect(models) {
+        if (selectedModel > models.lastIndex) selectedModel = 0
+    }
+
     var showModelMenu by remember { mutableStateOf(false) }
     val modelMenuAnchor = rememberGlassPopupAnchor()
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
@@ -142,6 +141,9 @@ fun HomePage(
     val moreMenuAnchor = rememberGlassPopupAnchor()
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
+
+    var tuneViewIndex by remember { mutableIntStateOf(0) }
+    var tuneFilterIndex by remember { mutableIntStateOf(0) }
 
     val moreEntries = remember(navigator) {
         listOf(
@@ -167,19 +169,31 @@ fun HomePage(
             ),
         )
     }
-    val tuneEntries = remember {
+    val tuneEntries = remember(tuneViewIndex, tuneFilterIndex) {
         listOf(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = "示例项一",
+                        text = "显示方式",
                         selected = false,
-                        onClick = { showTunePopup = false },
+                        children = listOf("标准", "紧凑").mapIndexed { index, label ->
+                            DropdownItem(
+                                text = label,
+                                selected = tuneViewIndex == index,
+                                onClick = { tuneViewIndex = index },
+                            )
+                        },
                     ),
                     DropdownItem(
-                        text = "示例项二",
+                        text = "过滤条件",
                         selected = false,
-                        onClick = { showTunePopup = false },
+                        children = listOf("全部", "仅图片", "仅视频").mapIndexed { index, label ->
+                            DropdownItem(
+                                text = label,
+                                selected = tuneFilterIndex == index,
+                                onClick = { tuneFilterIndex = index },
+                            )
+                        },
                     ),
                 ),
             ),
@@ -192,6 +206,9 @@ fun HomePage(
     var pickedUri by remember { mutableStateOf<Uri?>(null) }
     var pickToken by remember { mutableIntStateOf(0) }
     var revealed by remember { mutableStateOf(false) }
+    var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var running by remember { mutableStateOf(false) }
+    var runToken by remember { mutableIntStateOf(0) }
 
     val mediaPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -203,23 +220,46 @@ fun HomePage(
         }
     }
 
-    val bitmap by produceState<ImageBitmap?>(null, pickedUri) {
-        value = pickedUri?.let { uri ->
+    LaunchedEffect(pickedUri) {
+        sourceBitmap = pickedUri?.let { uri ->
             withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                        BitmapFactory.decodeStream(stream)
                     }
                 }.getOrNull()
             }
         }
     }
 
-    LaunchedEffect(pickToken, bitmap) {
-        if (bitmap != null) {
+    LaunchedEffect(pickToken, sourceBitmap) {
+        if (sourceBitmap != null) {
             delay(MorphDurationMillis.toLong())
             revealed = true
         }
+    }
+
+    LaunchedEffect(runToken) {
+        if (runToken == 0) return@LaunchedEffect
+        val source = sourceBitmap ?: return@LaunchedEffect
+        val model = models.getOrNull(selectedModel)?.models?.firstOrNull() ?: return@LaunchedEffect
+        running = true
+        val output = withContext(Dispatchers.IO) {
+            runCatching {
+                val upscaler = UpscalerFactory.create(
+                    model = model,
+                    ncnnOptions = appState.toNcnnOptions(),
+                    onnxConfig = appState.toUpscaleConfig(),
+                    workDir = context.cacheDir,
+                )
+                upscaler.use { it.upscale(source) }
+            }.getOrNull()
+        }
+        if (output != null) {
+            sourceBitmap = output
+            revealed = true
+        }
+        running = false
     }
 
     val placeholderAlpha by animateFloatAsState(
@@ -227,210 +267,101 @@ fun HomePage(
         animationSpec = tween(200),
     )
     val coverAlpha by animateFloatAsState(
-        targetValue = if (pickedUri != null && !revealed) 1f else 0f,
-        animationSpec = if (pickedUri != null && !revealed) snap() else tween(220),
+        targetValue = if (pickedUri != null) 1f else 0f,
+        animationSpec = if (pickedUri != null) snap() else tween(220),
     )
     val imageAlpha by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = tween(220),
+        animationSpec = if (revealed) tween(220) else snap(),
     )
+
+    val displayBitmap = sourceBitmap?.asImageBitmap()
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop, blurActive) {
-                AdaptiveTopAppBar(
-                    title = "",
-                    showTopAppBar = true,
-                    isWideScreen = isWideScreen,
-                    expandable = false,
-                    scrollBehavior = scrollBehavior,
-                    isContentScrolled = contentUnderTopBar,
-                    color = barColor,
-                    navigationIcon = {
-                        Row(
-                            modifier = Modifier
-                                .glassPopupAnchorRow(modelMenuAnchor)
-                                .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) { showModelMenu = true }
-                                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+            Box {
+                BlurredBar(backdrop, blurActive) {
+                    AdaptiveTopAppBar(
+                        title = "",
+                        showTopAppBar = true,
+                        isWideScreen = isWideScreen,
+                        expandable = false,
+                        scrollBehavior = scrollBehavior,
+                        isContentScrolled = contentUnderTopBar,
+                        color = barColor,
+                        navigationIcon = {
                             Row(
-                                modifier = Modifier.glassPopupAnchorValue(modelMenuAnchor),
+                                modifier = Modifier
+                                    .glassPopupAnchorRow(modelMenuAnchor)
+                                    .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { showModelMenu = true }
+                                    .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
-                                Text(
-                                    text = ModelOptions[selectedModel].name,
-                                    style = MiuixTheme.textStyles.title4,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Icon(
-                                    imageVector = MiuixIcons.Basic.ArrowUpDown,
-                                    contentDescription = "选择模型",
-                                )
+                                Row(
+                                    modifier = Modifier.glassPopupAnchorValue(modelMenuAnchor),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                ) {
+                                    Text(
+                                        text = models.getOrNull(selectedModel)?.name ?: "未选择模型",
+                                        style = MiuixTheme.textStyles.title4,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Icon(
+                                        imageVector = MiuixIcons.Basic.ArrowUpDown,
+                                        contentDescription = "选择模型",
+                                    )
+                                }
                             }
-                        }
-                    },
-                    actions = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            GlassIconButton(
-                                onClick = { showTunePopup = true },
-                                modifier = Modifier
-                                    .glassPopupAnchor(
-                                        anchor = tunePopupAnchor,
-                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                        floating = contentUnderTopBar,
-                                    ),
+                        },
+                        actions = {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.Tune,
-                                    contentDescription = "更多操作",
+                                GlassIconButton(
+                                    onClick = { showTunePopup = true },
                                     modifier = Modifier
-                                        .size(28.dp)
-                                        .glassPopupAnchorContent(tunePopupAnchor),
-                                )
-                            }
-                            GlassIconButton(
-                                onClick = { showMoreMenu = true },
-                                modifier = Modifier
-                                    .glassPopupAnchor(
-                                        anchor = moreMenuAnchor,
-                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                        floating = contentUnderTopBar,
-                                    ),
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.More,
-                                    contentDescription = "菜单",
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .glassPopupAnchorContent(moreMenuAnchor),
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-        },
-    ) { innerPadding ->
-        val contentPadding = pageContentPadding(innerPadding, padding)
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-            ) {
-            LazyColumn(
-                state = lazyListState,
-                overscrollEffect = null,
-                modifier = Modifier.pageScrollModifiers(
-                    true,
-                    true,
-                    scrollBehavior,
-                ),
-                contentPadding = contentPadding,
-            ) {
-                item(key = "upload") {
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = CardHorizontalPadding.dp)
-                            .padding(top = 4.dp),
-                    ) {
-                        val availableWidth = maxWidth
-                        val imageHeight = bitmap?.let { image ->
-                            availableWidth * (image.height.toFloat() / image.width.toFloat())
-                        }
-                        val cardHeight by animateDpAsState(
-                            targetValue = imageHeight ?: CardCollapsedHeight,
-                            animationSpec = tween(MorphDurationMillis),
-                        )
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(cardHeight),
-                            cornerRadius = CardCornerRadius,
-                            insideMargin = PaddingValues(0.dp),
-                            onClick = {
-                                mediaPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            },
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(CardCornerRadius)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Column(
-                                    modifier = Modifier.alpha(placeholderAlpha),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        .glassPopupAnchor(
+                                            anchor = tunePopupAnchor,
+                                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                            floating = contentUnderTopBar,
+                                        ),
                                 ) {
                                     Icon(
-                                        imageVector = MiuixIcons.Glass.ImageFill,
-                                        contentDescription = null,
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(48.dp),
-                                    )
-                                    Text(
-                                        text = "轻触即可上传图片",
-                                        style = MiuixTheme.textStyles.footnote1,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        imageVector = MiuixIcons.Glass.Tune,
+                                        contentDescription = "更多操作",
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .glassPopupAnchorContent(tunePopupAnchor),
                                     )
                                 }
-                                Box(
+                                GlassIconButton(
+                                    onClick = { showMoreMenu = true },
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .alpha(coverAlpha)
-                                        .background(MiuixTheme.colorScheme.surfaceContainer),
-                                )
-                                bitmap?.let { image ->
-                                    Image(
-                                        bitmap = image,
-                                        contentDescription = null,
-                                        modifier = Modifier.fillMaxSize().alpha(imageAlpha),
-                                        contentScale = ContentScale.Fit,
+                                        .glassPopupAnchor(
+                                            anchor = moreMenuAnchor,
+                                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                            floating = contentUnderTopBar,
+                                        ),
+                                ) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Glass.More,
+                                        contentDescription = "菜单",
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .glassPopupAnchorContent(moreMenuAnchor),
                                     )
                                 }
                             }
-                        }
-                    }
+                        },
+                    )
                 }
-                item(key = "samples") {
-                    Card(
-                        modifier = Modifier
-                            .padding(horizontal = CardHorizontalPadding.dp)
-                            .padding(top = 12.dp, bottom = 12.dp),
-                    ) {
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = "示例 1",
-                            items = SampleOptions,
-                            selectedIndex = sampleOneIndex,
-                            onSelectedIndexChange = { sampleOneIndex = it },
-                        )
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = "示例 2",
-                            items = SampleOptions,
-                            selectedIndex = sampleTwoIndex,
-                            onSelectedIndexChange = { sampleTwoIndex = it },
-                        )
-                    }
-                }
-            }
-            }
-            TopLayer {
                 GlassIconDropdownMenu(
                     show = showTunePopup,
                     onDismissRequest = { showTunePopup = false },
@@ -461,25 +392,193 @@ fun HomePage(
                     backdrop = backdrop,
                     collapseOnSelection = true,
                 )
-                GlassDropdownPopup(
-                show = showModelMenu,
-                onDismissRequest = { showModelMenu = false },
-                anchorBounds = modelMenuBounds,
-                backdrop = backdrop,
-                anchor = modelMenuAnchor,
+            }
+        },
+    ) { innerPadding ->
+        val contentPadding = pageContentPadding(innerPadding, padding)
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
-                ModelOptions.forEachIndexed { index, model ->
-                    GlassPopupItem(
-                        text = model.name,
-                        icon = model.icon,
-                        selected = selectedModel == index,
-                        onClick = {
-                            selectedModel = index
-                            showModelMenu = false
-                        },
-                    )
+                LazyColumn(
+                    state = lazyListState,
+                    overscrollEffect = null,
+                    modifier = Modifier.pageScrollModifiers(
+                        true,
+                        true,
+                        scrollBehavior,
+                    ),
+                    contentPadding = contentPadding,
+                ) {
+                    item(key = "upload") {
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = CardHorizontalPadding.dp)
+                                .padding(top = 4.dp),
+                        ) {
+                            val availableWidth = maxWidth
+                            val imageHeight = sourceBitmap?.let { image ->
+                                availableWidth * (image.height.toFloat() / image.width.toFloat())
+                            }
+                            val cardHeight by animateDpAsState(
+                                targetValue = imageHeight ?: CardCollapsedHeight,
+                                animationSpec = tween(MorphDurationMillis),
+                            )
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(cardHeight),
+                                cornerRadius = CardCornerRadius,
+                                insideMargin = PaddingValues(0.dp),
+                                onClick = {
+                                    if (pickedUri == null) {
+                                        mediaPicker.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                    }
+                                },
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(CardCornerRadius)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.alpha(placeholderAlpha),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = MiuixIcons.Glass.ImageFill,
+                                            contentDescription = null,
+                                            tint = MiuixTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(48.dp),
+                                        )
+                                        Text(
+                                            text = "轻触即可上传图片",
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .alpha(coverAlpha)
+                                            .background(MiuixTheme.colorScheme.surfaceContainer),
+                                    )
+                                    displayBitmap?.let { image ->
+                                        Image(
+                                            bitmap = image,
+                                            contentDescription = null,
+                                            modifier = Modifier.fillMaxSize().alpha(imageAlpha),
+                                            contentScale = ContentScale.Fit,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item(key = "samples") {
+                        Card(
+                            modifier = Modifier
+                                .padding(horizontal = CardHorizontalPadding.dp)
+                                .padding(top = 12.dp, bottom = 12.dp),
+                        ) {
+                            AdaptiveDropdownPreference(
+                                backdrop = backdrop,
+                                title = "示例 1",
+                                items = SampleOptions,
+                                selectedIndex = sampleOneIndex,
+                                onSelectedIndexChange = { sampleOneIndex = it },
+                            )
+                            AdaptiveDropdownPreference(
+                                backdrop = backdrop,
+                                title = "示例 2",
+                                items = SampleOptions,
+                                selectedIndex = sampleTwoIndex,
+                                onSelectedIndexChange = { sampleTwoIndex = it },
+                            )
+                        }
+                    }
                 }
             }
+            GlassFloatingToolbar(
+                backdrop = backdrop,
+                cornerRadius = 20.dp,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            ) {
+                Column(
+                    modifier = Modifier.padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (pickedUri == null) {
+                                mediaPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            } else {
+                                runToken += 1
+                            }
+                        },
+                        enabled = !running,
+                    ) {
+                        Icon(
+                            imageVector = if (pickedUri == null) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
+                            contentDescription = if (pickedUri == null) "上传图片" else "运行模型",
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    if (pickedUri != null) {
+                        IconButton(
+                            onClick = {
+                                pickedUri = null
+                                sourceBitmap = null
+                                revealed = false
+                            },
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Delete,
+                                contentDescription = "删除图片",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            TopLayer {
+                GlassDropdownPopup(
+                    show = showModelMenu,
+                    onDismissRequest = { showModelMenu = false },
+                    anchorBounds = modelMenuBounds,
+                    backdrop = backdrop,
+                    anchor = modelMenuAnchor,
+                ) {
+                    if (models.isEmpty()) {
+                        GlassPopupItem(
+                            text = "还没有导入模型",
+                            onClick = { showModelMenu = false },
+                        )
+                    } else {
+                        models.forEachIndexed { index, model ->
+                            GlassPopupItem(
+                                text = model.name,
+                                icon = if (index % 2 == 0) MiuixIcons.Glass.AiScan else MiuixIcons.Glass.Cutout,
+                                selected = selectedModel == index,
+                                onClick = {
+                                    selectedModel = index
+                                    showModelMenu = false
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
