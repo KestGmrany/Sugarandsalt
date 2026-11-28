@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -79,6 +80,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
+import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
@@ -104,6 +106,7 @@ import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
 import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Pause
 import top.yukonga.miuix.kmp.icon.glass.Play
 import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Save
@@ -115,6 +118,7 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.effect.BgEffectBackground
+import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
@@ -136,6 +140,8 @@ private const val CardHorizontalPadding = 12
 
 private enum class PendingDialog { Delete, Save }
 
+private enum class ToolbarAction { Add, Play, Pause }
+
 private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
 private data class OutputFormat(
@@ -149,8 +155,6 @@ private const val OutputQuality = 95
 
 private val OutputFormats = listOf(
     OutputFormat("PNG", "image/png", "png", Bitmap.CompressFormat.PNG),
-    OutputFormat("JPG", "image/jpeg", "jpg", Bitmap.CompressFormat.JPEG),
-    OutputFormat("WebP", "image/webp", "webp", Bitmap.CompressFormat.WEBP_LOSSY),
 )
 
 private val BadgeBlurColors = BlurColors(
@@ -370,6 +374,23 @@ fun HomePage(
         animationSpec = tween(420),
     )
     val badgeBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surfaceContainer)
+    val runBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val isInDark = isInDarkTheme()
+    val runLogoBlend = remember(isInDark) {
+        if (isInDark) {
+            listOf(
+                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
+                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
+            )
+        } else {
+            listOf(
+                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
+                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab),
+            )
+        }
+    }
 
     val displayBitmap = sourceBitmap?.asImageBitmap()
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
@@ -556,25 +577,47 @@ fun HomePage(
                                         }
                                     }
                                     if (runOverlay > 0.01f) {
-                                        BgEffectBackground(
-                                            dynamicBackground = isRuntimeShaderSupported(),
-                                            isOs3Effect = true,
-                                            isFullSize = true,
+                                        Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
                                                 .alpha(runOverlay),
                                         ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .then(if (blurActive) Modifier.layerBackdrop(runBackdrop) else Modifier),
+                                            ) {
+                                                BgEffectBackground(
+                                                    dynamicBackground = isRuntimeShaderSupported(),
+                                                    isOs3Effect = true,
+                                                    isFullSize = true,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                ) {}
+                                            }
                                             Icon(
                                                 imageVector = MiuixIcons.Glass.AiScan,
                                                 contentDescription = "处理中",
-                                                tint = MiuixTheme.colorScheme.onSurface,
+                                                tint = MiuixTheme.colorScheme.onBackground,
                                                 modifier = Modifier
                                                     .align(Alignment.Center)
-                                                    .size(56.dp),
+                                                    .size(56.dp)
+                                                    .then(
+                                                        if (blurActive) {
+                                                            Modifier.textureBlur(
+                                                                backdrop = runBackdrop,
+                                                                shape = RoundedCornerShape(16.dp),
+                                                                blurRadius = 150f,
+                                                                colors = BlurDefaults.blurColors(blendColors = runLogoBlend),
+                                                                contentBlendMode = ComposeBlendMode.DstIn,
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    ),
                                             )
                                         }
                                     }
-                                    if (displayBitmap != null) {
+                                    if (displayBitmap != null && !running) {
                                         Box(
                                             modifier = Modifier
                                                 .align(Alignment.BottomCenter)
@@ -650,7 +693,7 @@ fun HomePage(
                                 pendingDialog = PendingDialog.Delete
                                 toolbarVisible = false
                             },
-                            enabled = pickedUri != null,
+                            enabled = pickedUri != null && !running,
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Delete,
@@ -658,7 +701,7 @@ fun HomePage(
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .alpha(if (pickedUri != null) 1f else 0.38f),
+                                    .alpha(if (pickedUri != null && !running) 1f else 0.38f),
                             )
                         }
                         IconButton(
@@ -666,7 +709,7 @@ fun HomePage(
                                 pendingDialog = PendingDialog.Save
                                 toolbarVisible = false
                             },
-                            enabled = pickedUri != null,
+                            enabled = pickedUri != null && !running,
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Save,
@@ -674,7 +717,7 @@ fun HomePage(
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .alpha(if (pickedUri != null) 1f else 0.38f),
+                                    .alpha(if (pickedUri != null && !running) 1f else 0.38f),
                             )
                         }
                         IconButton(
@@ -683,7 +726,7 @@ fun HomePage(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                 )
                             },
-                            enabled = pickedUri != null,
+                            enabled = pickedUri != null && !running,
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Replace,
@@ -691,27 +734,33 @@ fun HomePage(
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .alpha(if (pickedUri != null) 1f else 0.38f),
+                                    .alpha(if (pickedUri != null && !running) 1f else 0.38f),
                             )
                         }
                         IconButton(
                             onClick = {
-                                if (pickedUri == null) {
-                                    mediaPicker.launch(
+                                when {
+                                    pickedUri == null -> mediaPicker.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                     )
-                                } else {
-                                    runToken += 1
+                                    running -> {
+                                        runToken = 0
+                                        running = false
+                                    }
+                                    else -> runToken += 1
                                 }
                             },
-                            enabled = pickedUri == null || !running,
                         ) {
                             Box(
                                 modifier = Modifier.size(28.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 AnimatedContent(
-                                    targetState = pickedUri == null,
+                                    targetState = when {
+                                        pickedUri == null -> ToolbarAction.Add
+                                        running -> ToolbarAction.Pause
+                                        else -> ToolbarAction.Play
+                                    },
                                     transitionSpec = {
                                         (
                                             fadeIn(tween(220)) +
@@ -722,10 +771,18 @@ fun HomePage(
                                             )
                                     },
                                     contentAlignment = Alignment.Center,
-                                ) { noImage ->
+                                ) { action ->
                                     Icon(
-                                        imageVector = if (noImage) MiuixIcons.Glass.Add else MiuixIcons.Glass.Play,
-                                        contentDescription = if (noImage) "上传图片" else "运行模型",
+                                        imageVector = when (action) {
+                                            ToolbarAction.Add -> MiuixIcons.Glass.Add
+                                            ToolbarAction.Play -> MiuixIcons.Glass.Play
+                                            ToolbarAction.Pause -> MiuixIcons.Glass.Pause
+                                        },
+                                        contentDescription = when (action) {
+                                            ToolbarAction.Add -> "上传图片"
+                                            ToolbarAction.Play -> "运行模型"
+                                            ToolbarAction.Pause -> "停止运行"
+                                        },
                                         tint = MiuixTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(28.dp),
                                     )
