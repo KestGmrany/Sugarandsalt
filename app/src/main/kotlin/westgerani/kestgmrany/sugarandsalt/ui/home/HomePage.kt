@@ -556,7 +556,7 @@ fun HomePage(
                                                 modifier = Modifier.size(48.dp),
                                             )
                                             Text(
-                                                text = "轻触即可上传图片",
+                                                text = "请先上传图片",
                                                 style = MiuixTheme.textStyles.footnote1,
                                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                             )
