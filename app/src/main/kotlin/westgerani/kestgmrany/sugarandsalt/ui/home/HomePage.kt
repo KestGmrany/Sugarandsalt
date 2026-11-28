@@ -68,7 +68,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
@@ -331,42 +330,38 @@ fun HomePage(
                             }
                         },
                         actions = {
-                            TooltipBox(text = "Options") {
-                                GlassIconButton(
-                                    onClick = { showTunePopup = !showTunePopup },
-                                    modifier = Modifier.glassPopupAnchor(
-                                        anchor = tunePopupAnchor,
-                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                        floating = true,
-                                    ),
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Glass.Tune,
-                                        contentDescription = "Tune",
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .glassPopupAnchorContent(tunePopupAnchor),
-                                    )
-                                }
+                            GlassIconButton(
+                                onClick = { showTunePopup = !showTunePopup },
+                                modifier = Modifier.glassPopupAnchor(
+                                    anchor = tunePopupAnchor,
+                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                    floating = true,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Tune,
+                                    contentDescription = "Tune",
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .glassPopupAnchorContent(tunePopupAnchor),
+                                )
                             }
                             Spacer(Modifier.width(8.dp))
-                            TooltipBox(text = "More") {
-                                GlassIconButton(
-                                    onClick = { showMoreMenu = !showMoreMenu },
-                                    modifier = Modifier.glassPopupAnchor(
-                                        anchor = moreMenuAnchor,
-                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                        floating = true,
-                                    ),
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Glass.More,
-                                        contentDescription = "More",
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .glassPopupAnchorContent(moreMenuAnchor),
-                                    )
-                                }
+                            GlassIconButton(
+                                onClick = { showMoreMenu = !showMoreMenu },
+                                modifier = Modifier.glassPopupAnchor(
+                                    anchor = moreMenuAnchor,
+                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                    floating = true,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.More,
+                                    contentDescription = "More",
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .glassPopupAnchorContent(moreMenuAnchor),
+                                )
                             }
                         },
                     )
