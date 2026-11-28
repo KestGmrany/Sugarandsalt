@@ -55,16 +55,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
-import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -139,10 +140,51 @@ fun HomePage(
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
-    var moreMenuBounds by remember { mutableStateOf(Rect.Zero) }
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
-    var tunePopupBounds by remember { mutableStateOf(Rect.Zero) }
+
+    val moreEntries = remember(navigator) {
+        listOf(
+            DropdownEntry(
+                items = listOf(
+                    DropdownItem(
+                        text = "模型管理",
+                        selected = false,
+                        onClick = {
+                            showMoreMenu = false
+                            navigator.push(Route.Models)
+                        },
+                    ),
+                    DropdownItem(
+                        text = "应用设置",
+                        selected = false,
+                        onClick = {
+                            showMoreMenu = false
+                            navigator.push(Route.Settings)
+                        },
+                    ),
+                ),
+            ),
+        )
+    }
+    val tuneEntries = remember {
+        listOf(
+            DropdownEntry(
+                items = listOf(
+                    DropdownItem(
+                        text = "示例项一",
+                        selected = false,
+                        onClick = { showTunePopup = false },
+                    ),
+                    DropdownItem(
+                        text = "示例项二",
+                        selected = false,
+                        onClick = { showTunePopup = false },
+                    ),
+                ),
+            ),
+        )
+    }
 
     var sampleOneIndex by remember { mutableIntStateOf(0) }
     var sampleTwoIndex by remember { mutableIntStateOf(1) }
@@ -246,10 +288,7 @@ fun HomePage(
                                         anchor = tunePopupAnchor,
                                         cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
                                         floating = contentUnderTopBar,
-                                    )
-                                    .onGloballyPositioned {
-                                        tunePopupBounds = it.boundsInWindow()
-                                    },
+                                    ),
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Glass.Tune,
@@ -266,10 +305,7 @@ fun HomePage(
                                         anchor = moreMenuAnchor,
                                         cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
                                         floating = contentUnderTopBar,
-                                    )
-                                    .onGloballyPositioned {
-                                        moreMenuBounds = it.boundsInWindow()
-                                    },
+                                    ),
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Glass.More,
@@ -395,43 +431,36 @@ fun HomePage(
             }
             }
             TopLayer {
-                GlassPopup(
-                    show = showMoreMenu,
-                    onDismissRequest = { showMoreMenu = false },
-                    anchorBounds = moreMenuBounds,
-                    backdrop = backdrop,
-                ) {
-                    GlassPopupItem(
-                        text = "模型管理",
-                        onClick = {
-                            showMoreMenu = false
-                            navigator.push(Route.Models)
-                        },
-                    )
-                    GlassPopupItem(
-                        text = "应用设置",
-                        onClick = {
-                            showMoreMenu = false
-                            navigator.push(Route.Settings)
-                        },
-                    )
-                }
-                GlassSecondaryPopup(
+                GlassIconDropdownMenu(
                     show = showTunePopup,
                     onDismissRequest = { showTunePopup = false },
-                    anchorBounds = tunePopupBounds,
+                    anchor = tunePopupAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.Tune,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = tuneEntries,
                     backdrop = backdrop,
-                    materialAnchor = tunePopupAnchor,
-                ) {
-                    GlassPopupItem(
-                        text = "示例项一",
-                        onClick = { showTunePopup = false },
-                    )
-                    GlassPopupItem(
-                        text = "示例项二",
-                        onClick = { showTunePopup = false },
-                    )
-                }
+                    collapseOnSelection = true,
+                )
+                GlassIconDropdownMenu(
+                    show = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    anchor = moreMenuAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.More,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = moreEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
+                )
                 GlassDropdownPopup(
                 show = showModelMenu,
                 onDismissRequest = { showModelMenu = false },
