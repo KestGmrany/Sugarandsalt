@@ -429,13 +429,18 @@ fun HomePage(
                                 .padding(top = 4.dp),
                         ) {
                             val availableWidth = maxWidth
-                            val imageRatio = sourceBitmap?.let { image ->
+                            val ratio = sourceBitmap?.let { image ->
                                 image.height.toFloat() / image.width.toFloat()
                             }
-                            val naturalHeight = imageRatio?.let { availableWidth * it }
-                            val targetHeight = naturalHeight?.coerceAtMost(maxCardHeight) ?: CardCollapsedHeight
-                            val targetWidth = if (naturalHeight != null && naturalHeight > maxCardHeight && imageRatio != null) {
-                                maxCardHeight / imageRatio
+                            val naturalHeight = ratio?.let { availableWidth * it }
+                            val capped = naturalHeight != null && naturalHeight > maxCardHeight
+                            val targetHeight = when {
+                                naturalHeight == null -> CardCollapsedHeight
+                                capped -> maxCardHeight
+                                else -> naturalHeight
+                            }
+                            val targetWidth = if (capped && ratio != null) {
+                                maxCardHeight / ratio
                             } else {
                                 availableWidth
                             }
@@ -540,7 +545,9 @@ fun HomePage(
                             imageVector = MiuixIcons.Glass.Delete,
                             contentDescription = "删除图片",
                             tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier
+                                .size(28.dp)
+                                .alpha(if (pickedUri != null) 1f else 0.38f),
                         )
                     }
                     IconButton(
@@ -551,7 +558,9 @@ fun HomePage(
                             imageVector = MiuixIcons.Glass.Save,
                             contentDescription = "保存图片",
                             tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier
+                                .size(28.dp)
+                                .alpha(if (pickedUri != null) 1f else 0.38f),
                         )
                     }
                     IconButton(
@@ -566,7 +575,9 @@ fun HomePage(
                             imageVector = MiuixIcons.Glass.Replace,
                             contentDescription = "更换图片",
                             tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier
+                                .size(28.dp)
+                                .alpha(if (pickedUri != null) 1f else 0.38f),
                         )
                     }
                     IconButton(
@@ -601,59 +612,6 @@ fun HomePage(
                 }
             }
             TopLayer {
-                GlassDialog(
-                    show = showDeleteDialog,
-                    onDismissRequest = { showDeleteDialog = false },
-                    backdrop = backdrop,
-                    title = "删除图片？",
-                    summary = "删除后需要重新上传才能继续处理。",
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassDialogButton(
-                            onClick = { showDeleteDialog = false },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("取消", style = MiuixTheme.textStyles.button)
-                        }
-                        GlassDialogButton(
-                            onClick = {
-                                showDeleteDialog = false
-                                pickedUri = null
-                                sourceBitmap = null
-                                revealed = false
-                            },
-                            modifier = Modifier.weight(1f),
-                            role = GlassDialogButtonRole.Destructive,
-                        ) {
-                            Text("删除", style = MiuixTheme.textStyles.button)
-                        }
-                    }
-                }
-                GlassDialog(
-                    show = showSaveDialog,
-                    onDismissRequest = { showSaveDialog = false },
-                    backdrop = backdrop,
-                    title = "保存图片？",
-                    summary = "将会保存到相册的 Sugarandsalt 文件夹。",
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassDialogButton(
-                            onClick = { showSaveDialog = false },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("取消", style = MiuixTheme.textStyles.button)
-                        }
-                        GlassDialogButton(
-                            onClick = {
-                                showSaveDialog = false
-                                saveToken += 1
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("保存", style = MiuixTheme.textStyles.button)
-                        }
-                    }
-                }
                 GlassIconDropdownMenu(
                     show = showTunePopup,
                     onDismissRequest = { showTunePopup = false },
@@ -711,6 +669,59 @@ fun HomePage(
                     }
                 }
             }
+        GlassDialog(
+            show = showDeleteDialog,
+            onDismissRequest = { showDeleteDialog = false },
+            backdrop = backdrop,
+            title = "删除图片？",
+            summary = "删除后需要重新上传才能继续处理。",
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassDialogButton(
+                    onClick = { showDeleteDialog = false },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("取消", style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        pickedUri = null
+                        sourceBitmap = null
+                        revealed = false
+                    },
+                    modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Destructive,
+                ) {
+                    Text("删除", style = MiuixTheme.textStyles.button)
+                }
+            }
+        }
+        GlassDialog(
+            show = showSaveDialog,
+            onDismissRequest = { showSaveDialog = false },
+            backdrop = backdrop,
+            title = "保存图片？",
+            summary = "将会保存到相册的 Sugarandsalt 文件夹。",
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassDialogButton(
+                    onClick = { showSaveDialog = false },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("取消", style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        showSaveDialog = false
+                        saveToken += 1
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("保存", style = MiuixTheme.textStyles.button)
+                }
+            }
+        }
         }
     }
 }
