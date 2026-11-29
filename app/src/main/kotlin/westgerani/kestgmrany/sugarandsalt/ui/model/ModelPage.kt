@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,20 +42,19 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.Album
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.Info
 import top.yukonga.miuix.kmp.icon.glass.NotesFill
-import top.yukonga.miuix.kmp.icon.glass.Refresh
 import top.yukonga.miuix.kmp.icon.glass.Tasks
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -239,7 +239,6 @@ fun ModelPage(
                         ModelCard(
                             model = model,
                             onDetails = {},
-                            onRefresh = {},
                             onDelete = {},
                         )
                     }
@@ -319,20 +318,48 @@ private data class ModelCardData(
     val tag: String,
     val scales: String,
     val variants: Int,
+    val description: String,
 )
 
 private val PreviewModels = listOf(
-    ModelCardData("Real-ESRGAN x4plus", "NCNN", "通用", "4", 1),
-    ModelCardData("Real-CUGAN pro", "NCNN", "动漫", "2/3/4", 3),
-    ModelCardData("SwinIR M", "ONNX Runtime", "照片", "4", 1),
-    ModelCardData("Waifu2x CUnet", "NCNN", "线稿", "2", 2),
+    ModelCardData(
+        name = "Real-ESRGAN x4plus",
+        engine = "NCNN",
+        tag = "通用",
+        scales = "4",
+        variants = 1,
+        description = "这里先随便写点什么占位，用来看看两行介绍的密度和换行效果，正式文案以后再补上。",
+    ),
+    ModelCardData(
+        name = "Real-CUGAN pro",
+        engine = "NCNN",
+        tag = "动漫",
+        scales = "2/3/4",
+        variants = 3,
+        description = "三个变体共用一套权重结构，这一行故意写长一点，看看超出两行时会不会被省略号截断。",
+    ),
+    ModelCardData(
+        name = "SwinIR M",
+        engine = "ONNX Runtime",
+        tag = "照片",
+        scales = "4",
+        variants = 1,
+        description = "短介绍。",
+    ),
+    ModelCardData(
+        name = "Waifu2x CUnet",
+        engine = "NCNN",
+        tag = "线稿",
+        scales = "2",
+        variants = 2,
+        description = "占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字",
+    ),
 )
 
 @Composable
 private fun ModelCard(
     model: ModelCardData,
     onDetails: () -> Unit,
-    onRefresh: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Card(
@@ -340,22 +367,30 @@ private fun ModelCard(
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = model.name,
+                    modifier = Modifier.weight(1f),
+                    style = MiuixTheme.textStyles.title4,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                ModelTag(text = model.engine)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = model.name,
-                modifier = Modifier.weight(1f),
-                style = MiuixTheme.textStyles.title4,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
+                text = model.description,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            ModelTag(text = model.engine)
         }
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -379,24 +414,22 @@ private fun ModelCard(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                GlassIconButton(onClick = onDetails) {
+                IconButton(onClick = onDetails) {
                     Icon(
                         imageVector = MiuixIcons.Glass.Info,
                         contentDescription = "模型详情",
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
-                GlassIconButton(onClick = onRefresh) {
-                    Icon(
-                        imageVector = MiuixIcons.Glass.Refresh,
-                        contentDescription = "刷新模型",
-                    )
-                }
-                GlassIconButton(onClick = onDelete) {
+                IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = MiuixIcons.Glass.Delete,
                         contentDescription = "删除模型",
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
