@@ -180,7 +180,7 @@ fun HomePage(
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val navScope = LocalNavTransitionScope.current
-    val imageToolsState = LocalImageToolsState.current
+    val portfolioState = LocalPortfolioState.current
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
@@ -207,6 +207,8 @@ fun HomePage(
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
+    var showImageMenu by remember { mutableStateOf(false) }
+    val imageMenuAnchor = rememberGlassPopupAnchor()
     var pendingRoute by remember { mutableStateOf<Route?>(null) }
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
@@ -238,13 +240,37 @@ fun HomePage(
             ),
         )
     }
-    LaunchedEffect(pendingRoute, showMoreMenu) {
+    LaunchedEffect(pendingRoute, showMoreMenu, showImageMenu) {
         val route = pendingRoute ?: return@LaunchedEffect
-        if (!showMoreMenu) {
+        if (!showMoreMenu && !showImageMenu) {
             delay(220)
             navigator.push(route)
             pendingRoute = null
         }
+    }
+    val imageEntries = remember(navigator) {
+        listOf(
+            DropdownEntry(
+                items = listOf(
+                    DropdownItem(
+                        text = "图片详情",
+                        selected = false,
+                        onClick = {
+                            showImageMenu = false
+                            pendingRoute = Route.ImageDetail
+                        },
+                    ),
+                    DropdownItem(
+                        text = "图片对比",
+                        selected = false,
+                        onClick = {
+                            showImageMenu = false
+                            pendingRoute = Route.ImageCompare
+                        },
+                    ),
+                ),
+            ),
+        )
     }
     val tuneEntries = remember(tuneViewIndex, tuneFormatIndex) {
         listOf(
@@ -430,7 +456,7 @@ fun HomePage(
     Scaffold(
         modifier = Modifier.graphicsLayer {
             val depth = navScope.relativeDepth.coerceIn(0f, 1f)
-            val scale = if (imageToolsState.open) 1f - 0.06f * depth else 1f
+            val scale = if (portfolioState.open) 1f - 0.06f * depth else 1f
             scaleX = scale
             scaleY = scale
         },
@@ -845,16 +871,16 @@ fun HomePage(
                 modifier = Modifier.align(Alignment.BottomStart),
             ) {
                 GlassIconButton(
-                    onClick = { navigator.push(Route.ImageTools) },
+                    onClick = { navigator.push(Route.Portfolio) },
                     backdrop = backdrop,
                     size = sideButtonSize,
                     modifier = Modifier
                         .padding(start = sideButtonInset, bottom = sideButtonBottomPadding)
                         .navTransitionSource(
-                            Route.ImageTools,
+                            Route.Portfolio,
                             cornerRadius = sideButtonSize / 2,
                             containerColor = GlassTopAppBarDefaults.buttonFill(),
-                            sourceKey = "imageTools",
+                            sourceKey = "portfolio",
                         ),
                 ) {
                     Icon(
@@ -874,16 +900,24 @@ fun HomePage(
                 modifier = Modifier.align(Alignment.BottomEnd),
             ) {
                 GlassIconButton(
-                    onClick = {},
+                    onClick = { showImageMenu = !showImageMenu },
                     backdrop = backdrop,
                     size = sideButtonSize,
-                    modifier = Modifier.padding(end = sideButtonInset, bottom = sideButtonBottomPadding),
+                    modifier = Modifier
+                        .padding(end = sideButtonInset, bottom = sideButtonBottomPadding)
+                        .glassPopupAnchor(
+                            anchor = imageMenuAnchor,
+                            cornerRadius = sideButtonSize / 2,
+                            floating = true,
+                        ),
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
                         contentDescription = "分屏",
                         tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier
+                            .size(28.dp)
+                            .glassPopupAnchorContent(imageMenuAnchor),
                     )
                 }
             }
@@ -915,6 +949,21 @@ fun HomePage(
                         )
                     },
                     entries = moreEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
+                )
+                GlassIconDropdownMenu(
+                    show = showImageMenu,
+                    onDismissRequest = { showImageMenu = false },
+                    anchor = imageMenuAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
+                            contentDescription = "分屏",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = imageEntries,
                     backdrop = backdrop,
                     collapseOnSelection = true,
                 )

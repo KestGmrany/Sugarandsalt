@@ -30,5 +30,11 @@ sealed interface Route : NavKey {
     data object ThemeSettings : Route
 
     @Serializable
-    data object ImageTools : Route
+    data object Portfolio : Route
+
+    @Serializable
+    data object ImageDetail : Route
+
+    @Serializable
+    data object ImageCompare : Route
 }

@@ -34,10 +34,12 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.ui.home.HomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.home.ImageToolsPage
-import westgerani.kestgmrany.sugarandsalt.ui.home.ImageToolsState
+import westgerani.kestgmrany.sugarandsalt.ui.home.ImageComparePage
+import westgerani.kestgmrany.sugarandsalt.ui.home.ImageDetailPage
 import westgerani.kestgmrany.sugarandsalt.ui.home.LocalHomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.home.LocalImageToolsState
+import westgerani.kestgmrany.sugarandsalt.ui.home.LocalPortfolioState
+import westgerani.kestgmrany.sugarandsalt.ui.home.PortfolioPage
+import westgerani.kestgmrany.sugarandsalt.ui.home.PortfolioState
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.LocalTopLayer
@@ -58,7 +60,7 @@ fun AppContent(
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
-    val imageToolsState = remember { ImageToolsState() }
+    val portfolioState = remember { PortfolioState() }
     val homeImageState = remember { HomeImageState() }
 
     val isWideScreen = shouldShowSplitPane()
@@ -76,7 +78,7 @@ fun AppContent(
         LocalAppPageInsets provides pageInsets,
         LocalTopLayer provides topLayerState,
         LocalHomeImageState provides homeImageState,
-        LocalImageToolsState provides imageToolsState,
+        LocalPortfolioState provides portfolioState,
     ) {
 
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
@@ -143,7 +145,7 @@ private fun AppNavHost(
     swipeBackDirection: NavSwipeDirection,
     padding: PaddingValues,
 ) {
-    val imageToolsTransition = NavTransitions.expansion(containerColor = MiuixTheme.colorScheme.surface)
+    val portfolioTransition = NavTransitions.expansion(containerColor = MiuixTheme.colorScheme.surface)
 
     NavDisplay(
         backStack = backStack,
@@ -178,11 +180,17 @@ private fun AppNavHost(
         entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
             ThemeSettingsPage(padding = padding)
         }
-        entry<Route.ImageTools>(
+        entry<Route.Portfolio>(
             swipeDismiss = swipeBackDirection,
-            transition = imageToolsTransition,
+            transition = portfolioTransition,
         ) {
-            ImageToolsPage(padding = padding)
+            PortfolioPage(padding = padding)
+        }
+        entry<Route.ImageDetail>(swipeDismiss = swipeBackDirection) {
+            ImageDetailPage(padding = padding)
+        }
+        entry<Route.ImageCompare>(swipeDismiss = swipeBackDirection) {
+            ImageComparePage(padding = padding)
         }
     }
 }

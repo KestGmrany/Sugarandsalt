@@ -7,8 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 @Stable
-class ImageToolsState {
+class PortfolioState {
     var open by mutableStateOf(false)
 }
 
-val LocalImageToolsState = staticCompositionLocalOf { ImageToolsState() }
+val LocalPortfolioState = staticCompositionLocalOf { PortfolioState() }
