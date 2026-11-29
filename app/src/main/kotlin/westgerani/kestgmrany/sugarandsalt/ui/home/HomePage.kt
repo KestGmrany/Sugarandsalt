@@ -141,6 +141,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
 private val CardCollapsedHeight = 400.dp
+private val SideButtonSlot = 64.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
@@ -472,8 +473,8 @@ fun HomePage(
     val sideButtonSize = with(LocalDensity.current) {
         val outside = GlassFloatingToolbarDefaults.OutSidePadding
         val vertical = (outside.calculateTopPadding() + outside.calculateBottomPadding()).toPx()
-        if (toolbarHeight > vertical) (toolbarHeight - vertical).toDp() else 64.dp
-    }
+        if (toolbarHeight > vertical) (toolbarHeight - vertical).toDp() else SideButtonSlot
+    }.coerceAtMost(SideButtonSlot)
 
     Scaffold(
         modifier = Modifier.graphicsLayer {
@@ -769,23 +770,28 @@ fun HomePage(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlassIconButton(
-                        onClick = { navigator.push(Route.Portfolio) },
-                        backdrop = backdrop,
-                        size = sideButtonSize,
-                        modifier = Modifier.navTransitionSource(
-                            Route.Portfolio,
-                            cornerRadius = sideButtonSize / 2,
-                            containerColor = GlassTopAppBarDefaults.buttonFill(),
-                            sourceKey = "portfolio",
-                        ),
+                    Box(
+                        modifier = Modifier.size(SideButtonSlot),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.ImageIcon,
-                            contentDescription = "图片",
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp),
-                        )
+                        GlassIconButton(
+                            onClick = { navigator.push(Route.Portfolio) },
+                            backdrop = backdrop,
+                            size = sideButtonSize,
+                            modifier = Modifier.navTransitionSource(
+                                Route.Portfolio,
+                                cornerRadius = sideButtonSize / 2,
+                                containerColor = GlassTopAppBarDefaults.buttonFill(),
+                                sourceKey = "portfolio",
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.ImageIcon,
+                                contentDescription = "图片",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
                     GlassFloatingToolbar(
                         backdrop = backdrop,
@@ -900,26 +906,31 @@ fun HomePage(
                             }
                         }
                     }
-                    GlassIconButton(
-                        onClick = { if (hasImage) showImageMenu = !showImageMenu },
-                        backdrop = backdrop,
-                        size = sideButtonSize,
-                        surfaceAlpha = if (hasImage) 1f else 0.38f,
-                        modifier = Modifier.glassPopupAnchor(
-                            anchor = imageMenuAnchor,
-                            cornerRadius = sideButtonSize / 2,
-                            floating = true,
-                        ),
+                    Box(
+                        modifier = Modifier.size(SideButtonSlot),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
-                            contentDescription = "分屏",
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .alpha(if (hasImage) 1f else 0.38f)
-                                .glassPopupAnchorContent(imageMenuAnchor),
-                        )
+                        GlassIconButton(
+                            onClick = { if (hasImage) showImageMenu = !showImageMenu },
+                            backdrop = backdrop,
+                            size = sideButtonSize,
+                            surfaceAlpha = if (hasImage) 1f else 0.38f,
+                            modifier = Modifier.glassPopupAnchor(
+                                anchor = imageMenuAnchor,
+                                cornerRadius = sideButtonSize / 2,
+                                floating = true,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
+                                contentDescription = "分屏",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .alpha(if (hasImage) 1f else 0.38f)
+                                    .glassPopupAnchorContent(imageMenuAnchor),
+                            )
+                        }
                     }
                 }
             }
