@@ -72,10 +72,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -523,6 +525,21 @@ fun HomePage(
     }
 
     val isInDark = isInDarkTheme()
+    val processingDye = remember(isInDark) {
+        if (isInDark) {
+            listOf(
+                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
+                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
+            )
+        } else {
+            listOf(
+                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
+                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab),
+            )
+        }
+    }
     val sceneBitmap = imageState.bitmap
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -577,6 +594,11 @@ fun HomePage(
     } ?: "未选择模型"
     val canRun = !hasImage || running || hasModel
     val canSave = hasImage && !running && imageState.processed
+    val processingAlpha by animateFloatAsState(
+        targetValue = if (running) 0f else 1f,
+        animationSpec = tween(ImageFadeMillis),
+        label = "processingFade",
+    )
 
     Scaffold(
         modifier = Modifier.graphicsLayer {
@@ -736,8 +758,79 @@ fun HomePage(
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .graphicsLayer { alpha = sceneAlpha.value },
+                                    .graphicsLayer { alpha = sceneAlpha.value * processingAlpha },
                             )
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = running,
+                        enter = fadeIn(tween(ImageFadeMillis)),
+                        exit = fadeOut(tween(ImageFadeMillis)),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        BgEffectBackground(
+                            dynamicBackground = isRuntimeShaderSupported(),
+                            isOs3Effect = true,
+                            isFullSize = true,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (mattingModel) {
+                                        MiuixIcons.Glass.Cutout
+                                    } else {
+                                        MiuixIcons.Glass.AiScan
+                                    },
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onBackground,
+                                    modifier = Modifier
+                                        .size(96.dp)
+                                        .then(
+                                            if (backdrop != null) {
+                                                Modifier.textureBlur(
+                                                    backdrop = backdrop,
+                                                    shape = RoundedCornerShape(16.dp),
+                                                    blurRadius = 150f,
+                                                    noiseCoefficient = BlurDefaults.NoiseCoefficient,
+                                                    colors = BlurDefaults.blurColors(
+                                                        blendColors = processingDye,
+                                                    ),
+                                                    contentBlendMode = ComposeBlendMode.DstIn,
+                                                )
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                )
+                                Text(
+                                    text = "正在处理",
+                                    color = MiuixTheme.colorScheme.onBackground,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 24.sp,
+                                    modifier = Modifier
+                                        .padding(top = 12.dp)
+                                        .then(
+                                            if (backdrop != null) {
+                                                Modifier.textureBlur(
+                                                    backdrop = backdrop,
+                                                    shape = RoundedCornerShape(16.dp),
+                                                    blurRadius = 150f,
+                                                    noiseCoefficient = BlurDefaults.NoiseCoefficient,
+                                                    colors = BlurDefaults.blurColors(
+                                                        blendColors = processingDye,
+                                                    ),
+                                                    contentBlendMode = ComposeBlendMode.DstIn,
+                                                )
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                )
+                            }
                         }
                     }
                 }
@@ -761,7 +854,7 @@ fun HomePage(
                     ) {
                         GlassTipIconButton(
                             onClick = { navigator.push(Route.Portfolio) },
-                            tooltip = "图片库",
+                            tooltip = "精选作品",
                             backdrop = backdrop,
                             size = SideButtonSize,
                             modifier = Modifier.navTransitionSource(
