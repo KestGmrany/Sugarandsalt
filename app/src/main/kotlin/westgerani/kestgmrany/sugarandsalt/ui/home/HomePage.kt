@@ -25,10 +25,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +42,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -67,7 +61,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -78,7 +71,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
@@ -90,11 +82,9 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
@@ -108,7 +98,6 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
@@ -155,6 +144,8 @@ import westgerani.kestgmrany.sugarandsalt.upscale.toNcnnOptions
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
+import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
+import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
@@ -730,7 +721,8 @@ fun HomePage(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            IconButton(
+                            TooltipIconButton(
+                                tooltip = "删除图片",
                                 onClick = {
                                     pendingDialog = PendingDialog.Delete
                                     toolbarVisible = false
@@ -746,7 +738,8 @@ fun HomePage(
                                         .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
                                 )
                             }
-                            IconButton(
+                            TooltipIconButton(
+                                tooltip = "保存图片",
                                 onClick = {
                                     pendingDialog = PendingDialog.Save
                                     toolbarVisible = false
@@ -762,7 +755,8 @@ fun HomePage(
                                         .alpha(if (canSave) 1f else 0.38f),
                                 )
                             }
-                            IconButton(
+                            TooltipIconButton(
+                                tooltip = "更换图片",
                                 onClick = {
                                     mediaPicker.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -779,7 +773,8 @@ fun HomePage(
                                         .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
                                 )
                             }
-                            IconButton(
+                            TooltipIconButton(
+                                tooltip = if (running) "暂停" else "开始处理",
                                 onClick = {
                                     when {
                                         imageState.uri == null -> mediaPicker.launch(
@@ -1096,48 +1091,6 @@ fun HomePage(
                 }
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun GlassTipIconButton(
-    onClick: () -> Unit,
-    tooltip: String,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
-    content: @Composable () -> Unit,
-) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressTint = GlassTopAppBarDefaults.buttonPressedOverlay()
-    TooltipBox(text = tooltip) {
-        Box(
-            modifier = Modifier.pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    pressed = true
-                    waitForUpOrCancellation()
-                    pressed = false
-                }
-            },
-        ) {
-            GlassIconButton(
-                onClick = onClick,
-                backdrop = backdrop,
-                size = size,
-                modifier = modifier,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .background(if (pressed) pressTint else Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    content()
-                }
-            }
         }
     }
 }

@@ -8,10 +8,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
 
 @Composable
 fun BackNavigationIcon(
@@ -19,8 +19,9 @@ fun BackNavigationIcon(
     modifier: Modifier = Modifier,
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    GlassIconButton(
+    GlassTipIconButton(
         onClick = onClick,
+        tooltip = "返回",
         modifier = modifier,
     ) {
         Icon(

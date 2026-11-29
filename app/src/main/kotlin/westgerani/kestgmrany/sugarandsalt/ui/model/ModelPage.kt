@@ -43,7 +43,6 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -71,6 +70,7 @@ import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
+import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
@@ -309,7 +309,8 @@ private fun ModelCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                IconButton(
+                TooltipIconButton(
+                    tooltip = "模型详情",
                     onClick = onDetails,
                     backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                     cornerRadius = 20.dp,
@@ -321,7 +322,8 @@ private fun ModelCard(
                         modifier = Modifier.size(24.dp),
                     )
                 }
-                IconButton(
+                TooltipIconButton(
+                    tooltip = "删除模型",
                     onClick = onDelete,
                     backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                     cornerRadius = 20.dp,
