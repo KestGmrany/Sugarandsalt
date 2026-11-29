@@ -52,11 +52,11 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Photos
 import top.yukonga.miuix.kmp.icon.glass.Add
+import top.yukonga.miuix.kmp.icon.glass.Ai
 import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.Info
-import top.yukonga.miuix.kmp.icon.glass.NotesFill
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -334,7 +334,7 @@ private val PreviewModels = listOf(
         task = ModelTask.Upscale,
         scales = "4",
         variants = 1,
-        description = "这里先随便写点什么占位，用来看看两行介绍的密度和换行效果，正式文案以后再补上。",
+        description = "这个模型用 GAN 结构做四倍超分，适合把老照片和游戏截图放大；遇到压缩痕迹很重的图容易把噪点一起放大，建议先降噪再处理，另外人物脸部的纹理提升很明显但偶尔会偏锐。",
     ),
     ModelCardData(
         name = "Real-CUGAN pro",
@@ -421,11 +421,11 @@ private fun ModelCard(
                 if (model.task == ModelTask.Upscale) {
                     ModelBadge(icon = MiuixIcons.Photos, text = "x" + model.scales)
                 }
-                ModelBadge(icon = MiuixIcons.Glass.NotesFill, text = "${model.variants} 个模型")
+                ModelBadge(icon = MiuixIcons.Glass.Ai, text = "${model.variants} 个模型")
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 IconButton(
                     onClick = onDetails,
