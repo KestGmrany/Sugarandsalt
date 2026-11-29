@@ -9,8 +9,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -44,12 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -276,22 +272,8 @@ private fun AboutContent(
                         alpha = 1 - iconProgress
                         scaleX = (1 - (iconProgress * 0.05f)) * heroScale
                         scaleY = (1 - (iconProgress * 0.05f)) * heroScale
-                    }
-                    .background(Color.White),
-            ) {
-                Image(
-                    modifier = Modifier.fillMaxSize(),
-                    painter = painterResource(R.mipmap.ic_launcher_background),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                )
-                Image(
-                    modifier = Modifier.fillMaxSize(),
-                    painter = painterResource(R.mipmap.ic_launcher_foreground),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                )
-            }
+                    },
+            )
             Text(
                 modifier = Modifier.padding(top = 12.dp, bottom = 5.dp)
                     .graphicsLayer {
@@ -442,7 +424,7 @@ private fun AboutContent(
                                 title = "开源许可证",
                                 endActions = {
                                     Text(
-                                        text = "MIT License",
+                                        text = "Apache-2.0",
                                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                     )
