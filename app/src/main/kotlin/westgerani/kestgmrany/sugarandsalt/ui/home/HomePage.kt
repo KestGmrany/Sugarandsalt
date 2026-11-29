@@ -114,6 +114,7 @@ import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Save
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -400,11 +401,23 @@ fun HomePage(
     val displayBitmap = imageState.bitmap?.asImageBitmap()
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
     var toolbarBounds by remember { mutableStateOf(Rect.Zero) }
+    var contentBounds by remember { mutableStateOf(Rect.Zero) }
     val sideButtonBottomPadding = with(LocalDensity.current) {
         if (toolbarBounds.height > 0f) {
             (24.dp.toPx() + (toolbarBounds.height - GlassTopAppBarDefaults.ButtonSize.toPx()) / 2f).toDp()
         } else {
             34.dp
+        }
+    }
+    val sideButtonInset = with(LocalDensity.current) {
+        if (toolbarBounds.width > 0f && contentBounds.width > 0f) {
+            val gap = 12.dp.toPx()
+            val buttonSize = GlassTopAppBarDefaults.ButtonSize.toPx()
+            val left = toolbarBounds.left - contentBounds.left - buttonSize - gap
+            val right = contentBounds.right - toolbarBounds.right - buttonSize - gap
+            minOf(left, right).coerceAtLeast(12.dp.toPx()).toDp()
+        } else {
+            12.dp
         }
     }
 
@@ -490,7 +503,11 @@ fun HomePage(
         },
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { contentBounds = it.boundsInWindow() },
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -816,9 +833,16 @@ fun HomePage(
                 modifier = Modifier.align(Alignment.BottomStart),
             ) {
                 GlassIconButton(
-                    onClick = {},
+                    onClick = { navigator.push(Route.ImageTools) },
                     backdrop = backdrop,
-                    modifier = Modifier.padding(start = 12.dp, bottom = sideButtonBottomPadding),
+                    modifier = Modifier
+                        .padding(start = sideButtonInset, bottom = sideButtonBottomPadding)
+                        .navTransitionSource(
+                            Route.ImageTools,
+                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                            containerColor = GlassTopAppBarDefaults.buttonFill(),
+                            sourceKey = "imageTools",
+                        ),
                 ) {
                     Icon(
                         imageVector = MiuixIcons.ImageIcon,
@@ -839,7 +863,7 @@ fun HomePage(
                 GlassIconButton(
                     onClick = {},
                     backdrop = backdrop,
-                    modifier = Modifier.padding(end = 12.dp, bottom = sideButtonBottomPadding),
+                    modifier = Modifier.padding(end = sideButtonInset, bottom = sideButtonBottomPadding),
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
