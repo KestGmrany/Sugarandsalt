@@ -212,22 +212,24 @@ fun HomePage(
 
     var models by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
     var modelsLoaded by remember { mutableStateOf(false) }
+    var modelsRefresh by remember { mutableIntStateOf(0) }
     var selectedModel by remember { mutableIntStateOf(0) }
     var selectedVariant by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(modelsRefresh) {
+        val keepId = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.id
         val loaded = withContext(Dispatchers.IO) {
-            ModelStore.listPackages(context) to ModelStore.selectedId(context)
+            ModelStore.listPackages(context) to (keepId ?: ModelStore.selectedId(context))
         }
         models = loaded.first
         modelsLoaded = true
-        val savedId = loaded.second
-        if (savedId != null) {
+        val targetId = loaded.second
+        if (targetId != null) {
             val packageIndex = models.indexOfFirst { modelPackage ->
-                modelPackage.models.any { it.id == savedId }
+                modelPackage.models.any { it.id == targetId }
             }
             if (packageIndex >= 0) {
-                val variantIndex = models[packageIndex].models.indexOfFirst { it.id == savedId }
+                val variantIndex = models[packageIndex].models.indexOfFirst { it.id == targetId }
                 selectedModel = packageIndex
                 if (variantIndex >= 0) selectedVariant = variantIndex
             }
@@ -245,6 +247,13 @@ fun HomePage(
     }
 
     var showModelMenu by remember { mutableStateOf(false) }
+    val modelMenuOnTop by remember(navScope) { computedStateOf { navScope.relativeDepth == 0f } }
+    LaunchedEffect(modelMenuOnTop) {
+        if (modelMenuOnTop && modelsLoaded) modelsRefresh++
+    }
+    LaunchedEffect(showModelMenu) {
+        if (showModelMenu) modelsRefresh++
+    }
     val modelMenuAnchor = rememberGlassPopupAnchor()
     var modelMenuPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var modelMenuOpen by remember { mutableStateOf(false) }
@@ -919,7 +928,6 @@ fun HomePage(
                                 )
                             }
                         },
-                        stacked = modelMenuOpen,
                         onMeasured = { size ->
                             modelMenuWidth = with(modelMenuDensity) { size.width.toDp() }
                         },
