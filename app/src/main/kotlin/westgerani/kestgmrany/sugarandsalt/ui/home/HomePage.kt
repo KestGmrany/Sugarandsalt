@@ -25,6 +25,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -157,6 +160,8 @@ private val SideButtonSize = 56.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
+private const val ImageFadeMillis = 180
+private const val ImageMorphMillis = 220
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -518,7 +523,54 @@ fun HomePage(
     }
 
     val isInDark = isInDarkTheme()
-    val displayBitmap = imageState.bitmap?.asImageBitmap()
+    val sceneBitmap = imageState.bitmap
+    val sceneSource = imageState.decodedUri?.toString()
+    var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var shownSource by remember { mutableStateOf<String?>(null) }
+    val sceneAlpha = remember { Animatable(0f) }
+    val sceneScale = remember { Animatable(1f) }
+    val sceneRatio = remember { Animatable(1f) }
+    val scenePlaceholder = remember { Animatable(0f) }
+
+    LaunchedEffect(sceneBitmap, sceneSource) {
+        val target = sceneBitmap
+        val shown = shownBitmap
+        if (target == null) {
+            if (shown != null) {
+                sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
+                sceneScale.animateTo(0.96f, tween(ImageFadeMillis))
+            }
+            shownBitmap = null
+            shownSource = null
+            sceneScale.snapTo(1f)
+            return@LaunchedEffect
+        }
+        val ratio = target.width.toFloat() / target.height
+        if (shown == null) {
+            shownBitmap = target
+            shownSource = sceneSource
+            sceneRatio.snapTo(ratio)
+            sceneAlpha.snapTo(0f)
+            sceneScale.snapTo(0.96f)
+            sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
+            sceneScale.animateTo(1f, tween(ImageFadeMillis))
+            return@LaunchedEffect
+        }
+        sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
+        if (sceneSource != shownSource) {
+            scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
+            shownBitmap = target
+            shownSource = sceneSource
+            sceneRatio.animateTo(ratio, tween(ImageMorphMillis))
+            sceneScale.snapTo(1f)
+            sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
+            scenePlaceholder.animateTo(0f, tween(ImageFadeMillis))
+        } else {
+            shownBitmap = target
+            sceneRatio.animateTo(ratio, tween(ImageMorphMillis))
+            sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
+        }
+    }
     val hasImage = imageState.uri != null
     val hasModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) != null
     val currentModelTitle = models.getOrNull(selectedModel)?.let { modelPackage ->
@@ -649,7 +701,11 @@ fun HomePage(
                         .padding(contentPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (displayBitmap == null) {
+                    AnimatedVisibility(
+                        visible = shownBitmap == null,
+                        enter = fadeIn(tween(ImageFadeMillis)) + scaleIn(tween(ImageFadeMillis), initialScale = 0.96f),
+                        exit = fadeOut(tween(ImageFadeMillis)) + scaleOut(tween(ImageFadeMillis), targetScale = 0.96f),
+                    ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -666,13 +722,33 @@ fun HomePage(
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
-                    } else {
-                        Image(
-                            bitmap = displayBitmap,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    }
+                    shownBitmap?.let { bitmap ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(sceneRatio.value)
+                                .graphicsLayer {
+                                    scaleX = sceneScale.value
+                                    scaleY = sceneScale.value
+                                },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MiuixTheme.colorScheme.surfaceContainer)
+                                    .graphicsLayer { alpha = scenePlaceholder.value },
+                            )
+                            Image(
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = sceneAlpha.value },
+                            )
+                        }
                     }
                 }
             }
@@ -842,7 +918,7 @@ fun HomePage(
                     ) {
                         GlassTipIconButton(
                             onClick = { if (hasImage) showImageMenu = !showImageMenu },
-                            tooltip = "分屏对比",
+                            tooltip = "图片差异",
                             backdrop = backdrop,
                             size = SideButtonSize,
                             modifier = Modifier.glassPopupAnchor(

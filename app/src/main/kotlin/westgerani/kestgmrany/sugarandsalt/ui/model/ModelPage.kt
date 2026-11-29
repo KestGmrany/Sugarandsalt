@@ -200,11 +200,13 @@ fun ModelPage(
                 ) {
                     packages.forEach { modelPackage ->
                         item(key = modelPackage.id) {
-                            ModelCard(
-                                model = modelPackage.toCardData(),
-                                onDetails = { navigator.push(Route.ModelDetail(modelPackage.id)) },
-                                onDelete = { delete(modelPackage) },
-                            )
+                            Box(modifier = Modifier.animateItem()) {
+                                ModelCard(
+                                    model = modelPackage.toCardData(),
+                                    onDetails = { navigator.push(Route.ModelDetail(modelPackage.id)) },
+                                    onDelete = { delete(modelPackage) },
+                                )
+                            }
                         }
                     }
                     item { Spacer(modifier = Modifier.height(12.dp)) }
