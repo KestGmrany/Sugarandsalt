@@ -17,10 +17,20 @@ data class ModelManifest(
     val tiling: ModelTilingSpec = ModelTilingSpec(),
     val files: ModelFiles? = null,
     val models: List<ModelVariant> = emptyList(),
+    val matting: MattingSpec? = null,
     val author: ModelAuthor? = null,
     val repository: String? = null,
     val license: String? = null,
     val params: List<ModelParamSpec> = emptyList(),
+)
+
+@Serializable
+data class MattingSpec(
+    val size: Int = 0,
+    val mean: List<Float> = listOf(0.485f, 0.456f, 0.406f),
+    val std: List<Float> = listOf(0.229f, 0.224f, 0.225f),
+    val output: Int = 0,
+    val invert: Boolean = false,
 )
 
 @Serializable

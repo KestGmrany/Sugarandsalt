@@ -24,6 +24,8 @@ data class UpscaleModel(
 
     val isNcnn: Boolean get() = manifest.engine.equals("ncnn", ignoreCase = true)
 
+    val isMatting: Boolean get() = manifest.task.equals("matting", ignoreCase = true)
+
     val sizeBytes: Long get() = modelFile.length() + (weightsFile?.length() ?: 0L)
 }
 
@@ -106,7 +108,7 @@ object ModelStore {
 
     fun importModel(context: Context, uri: Uri): ModelImportResult {
         val result = ModelPackage.import(context, uri)
-        if (result is ModelImportResult.Success && !isMatting(result.manifest)) {
+        if (result is ModelImportResult.Success) {
             val first = readPackage(result.dir)?.models?.firstOrNull()
             if (first != null) {
                 setSelectedId(context, first.id)
@@ -117,14 +119,11 @@ object ModelStore {
 
     fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {
         val result = ModelPackage.importOnnxFiles(context, uris)
-        if (result is ModelImportResult.Success && !isMatting(result.manifest)) {
+        if (result is ModelImportResult.Success) {
             readPackage(result.dir)?.models?.firstOrNull()?.let { setSelectedId(context, it.id) }
         }
         return result
     }
-
-    private fun isMatting(manifest: ModelManifest): Boolean =
-        manifest.task.equals("matting", ignoreCase = true)
 
     fun deleteModel(context: Context, modelPackage: UpscalePackage): Boolean {
         val deleted = modelPackage.dir.deleteRecursively()

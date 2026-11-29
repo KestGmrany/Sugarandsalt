@@ -109,6 +109,7 @@ import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.extended.Photos
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.AiScan
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
@@ -201,19 +202,21 @@ fun HomePage(
 
     var models by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
     var selectedModel by remember { mutableIntStateOf(0) }
+    var selectedVariant by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        models = withContext(Dispatchers.IO) {
-            ModelStore.listPackages(context).filter { !it.manifest.task.equals("matting", ignoreCase = true) }
-        }
+        models = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
     }
     LaunchedEffect(models) {
         if (selectedModel > models.lastIndex) selectedModel = 0
+        val lastVariant = models.getOrNull(selectedModel)?.models?.lastIndex ?: 0
+        if (selectedVariant > lastVariant) selectedVariant = 0
     }
 
     var showModelMenu by remember { mutableStateOf(false) }
     val modelMenuAnchor = rememberGlassPopupAnchor()
     var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
+    var modelMenuPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
     var showImageMenu by remember { mutableStateOf(false) }
@@ -401,7 +404,7 @@ fun HomePage(
     LaunchedEffect(runToken) {
         if (runToken == 0) return@LaunchedEffect
         val source = imageState.bitmap ?: return@LaunchedEffect
-        val model = models.getOrNull(selectedModel)?.models?.firstOrNull() ?: return@LaunchedEffect
+        val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
         val output = withContext(Dispatchers.IO) {
             runCatching {
@@ -436,7 +439,7 @@ fun HomePage(
     val displayBitmap = imageState.bitmap?.asImageBitmap()
     var toolbarHeight by remember { mutableIntStateOf(0) }
     val hasImage = imageState.uri != null
-    val hasModel = models.getOrNull(selectedModel)?.models?.firstOrNull() != null
+    val hasModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) != null
     val canRun = !hasImage || running || hasModel
     val canSave = hasImage && !running && imageState.processed
     val sideButtonSize = with(LocalDensity.current) {
@@ -470,7 +473,10 @@ fun HomePage(
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
-                                ) { showModelMenu = true }
+                                ) {
+                                    modelMenuPackage = null
+                                    showModelMenu = true
+                                }
                                 .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -480,7 +486,14 @@ fun HomePage(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
                                 Text(
-                                    text = models.getOrNull(selectedModel)?.name ?: "未选择模型",
+                                    text = models.getOrNull(selectedModel)?.let { modelPackage ->
+                                        val variant = modelPackage.models.getOrNull(selectedVariant)
+                                        if (modelPackage.models.size > 1 && variant != null) {
+                                            "${modelPackage.name} · ${variant.name}"
+                                        } else {
+                                            modelPackage.name
+                                        }
+                                    } ?: "未选择模型",
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -804,25 +817,57 @@ fun HomePage(
                 )
                 GlassDropdownPopup(
                     show = showModelMenu,
-                    onDismissRequest = { showModelMenu = false },
+                    onDismissRequest = {
+                        showModelMenu = false
+                        modelMenuPackage = null
+                    },
                     anchorBounds = modelMenuBounds,
                     backdrop = backdrop,
                     anchor = modelMenuAnchor,
                 ) {
+                    val activePackage = modelMenuPackage
                     if (models.isEmpty()) {
                         GlassPopupItem(
                             text = "还没有导入模型",
                             onClick = { showModelMenu = false },
                         )
-                    } else {
-                        models.forEachIndexed { index, model ->
+                    } else if (activePackage == null) {
+                        models.forEachIndexed { index, modelPackage ->
                             GlassPopupItem(
-                                text = model.name,
-                                icon = if (index % 2 == 0) MiuixIcons.Glass.AiScan else MiuixIcons.Glass.Cutout,
+                                text = modelPackage.name,
+                                icon = if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
+                                    MiuixIcons.Glass.Cutout
+                                } else {
+                                    MiuixIcons.Glass.AiScan
+                                },
                                 selected = selectedModel == index,
                                 onClick = {
-                                    selectedModel = index
+                                    if (modelPackage.models.size > 1) {
+                                        modelMenuPackage = modelPackage
+                                    } else {
+                                        selectedModel = index
+                                        selectedVariant = 0
+                                        showModelMenu = false
+                                    }
+                                },
+                            )
+                        }
+                    } else {
+                        val activeIndex = models.indexOfFirst { it.id == activePackage.id }
+                        GlassPopupItem(
+                            text = "返回",
+                            icon = MiuixIcons.Glass.ChevronBackward,
+                            onClick = { modelMenuPackage = null },
+                        )
+                        activePackage.models.forEachIndexed { index, variant ->
+                            GlassPopupItem(
+                                text = variant.name,
+                                selected = selectedModel == activeIndex && selectedVariant == index,
+                                onClick = {
+                                    selectedModel = activeIndex
+                                    selectedVariant = index
                                     showModelMenu = false
+                                    modelMenuPackage = null
                                 },
                             )
                         }

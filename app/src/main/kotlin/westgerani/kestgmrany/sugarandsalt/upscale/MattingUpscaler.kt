@@ -1,0 +1,144 @@
+package westgerani.kestgmrany.sugarandsalt.upscale
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.graphics.Bitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.nio.FloatBuffer
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+class MattingUpscaler(
+    modelPath: String,
+    private val spec: MattingSpec = MattingSpec(),
+) : Upscaler {
+
+    private val environment: OrtEnvironment = OrtEnvironment.getEnvironment()
+    private val sessionOptions: OrtSession.SessionOptions = OrtSession.SessionOptions().apply {
+        setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+        setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+        setInterOpNumThreads(1)
+    }
+    private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
+    private val inputName: String = session.inputNames.firstOrNull() ?: error("模型没有输入节点")
+
+    override val scale: Int = 1
+
+    override suspend fun upscale(source: Bitmap, onProgress: (Float) -> Unit): Bitmap =
+        withContext(Dispatchers.Default) {
+            val bitmap = if (source.config == Bitmap.Config.ARGB_8888) {
+                source
+            } else {
+                source.copy(Bitmap.Config.ARGB_8888, false)
+            }
+            val width = bitmap.width
+            val height = bitmap.height
+            val side = if (spec.size > 0) spec.size else max(width, height).coerceIn(64, 1024)
+            val scaled = if (width == side && height == side) {
+                bitmap
+            } else {
+                Bitmap.createScaledBitmap(bitmap, side, side, true)
+            }
+            val pixels = IntArray(side * side)
+            scaled.getPixels(pixels, 0, side, 0, 0, side, side)
+            if (scaled !== bitmap) scaled.recycle()
+            onProgress(0.15f)
+
+            val plane = side * side
+            val data = FloatArray(plane * 3)
+            val mean = triple(spec.mean, 0f)
+            val std = triple(spec.std, 1f)
+            for (index in 0 until plane) {
+                val color = pixels[index]
+                val red = ((color shr 16) and 0xFF) / 255f
+                val green = ((color shr 8) and 0xFF) / 255f
+                val blue = (color and 0xFF) / 255f
+                data[index] = (red - mean[0]) / std[0]
+                data[plane + index] = (green - mean[1]) / std[1]
+                data[plane * 2 + index] = (blue - mean[2]) / std[2]
+            }
+            onProgress(0.3f)
+
+            var mask = FloatArray(0)
+            OnnxTensor.createTensor(
+                environment,
+                FloatBuffer.wrap(data),
+                longArrayOf(1, 3, side.toLong(), side.toLong()),
+            ).use { tensor ->
+                session.run(mapOf(inputName to tensor)).use { result ->
+                    val value = runCatching { result.get(spec.output.coerceAtLeast(0)).value }.getOrNull()
+                        ?: runCatching { result.get(0).value }.getOrNull()
+                    val size = maskSize(value)
+                    if (size > 0) {
+                        mask = FloatArray(size)
+                        fillMask(value, mask, 0)
+                    }
+                }
+            }
+            onProgress(0.7f)
+            if (mask.isEmpty()) return@withContext bitmap
+
+            val maskSide = sqrt(mask.size.toFloat()).roundToInt().coerceAtLeast(1)
+            var minValue = Float.MAX_VALUE
+            var maxValue = -Float.MAX_VALUE
+            mask.forEach { value ->
+                if (value < minValue) minValue = value
+                if (value > maxValue) maxValue = value
+            }
+            val span = (maxValue - minValue).takeIf { it > 1e-6f } ?: 1f
+
+            val output = IntArray(width * height)
+            bitmap.getPixels(output, 0, width, 0, 0, width, height)
+            for (y in 0 until height) {
+                val maskY = (y * maskSide / height).coerceIn(0, maskSide - 1)
+                for (x in 0 until width) {
+                    val maskX = (x * maskSide / width).coerceIn(0, maskSide - 1)
+                    var alpha = (mask[maskY * maskSide + maskX] - minValue) / span
+                    if (spec.invert) alpha = 1f - alpha
+                    val value = (alpha.coerceIn(0f, 1f) * 255f).roundToInt()
+                    val color = output[y * width + x]
+                    output[y * width + x] = (color and 0x00FFFFFF) or (value shl 24)
+                }
+            }
+            val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            result.setPixels(output, 0, width, 0, 0, width, height)
+            onProgress(1f)
+            result
+        }
+
+    override fun close() {
+        runCatching { session.close() }
+        runCatching { sessionOptions.close() }
+    }
+
+    private fun triple(values: List<Float>, fallback: Float): FloatArray = FloatArray(3) { index ->
+        val value = values.getOrNull(index) ?: fallback
+        if (fallback == 1f && value == 0f) 1f else value
+    }
+
+    private fun maskSize(value: Any?): Int = when (value) {
+        is FloatArray -> value.size
+        is Array<*> -> {
+            var total = 0
+            value.forEach { total += maskSize(it) }
+            total
+        }
+        else -> 0
+    }
+
+    private fun fillMask(value: Any?, target: FloatArray, offset: Int): Int = when (value) {
+        is FloatArray -> {
+            value.copyInto(target, offset)
+            value.size
+        }
+        is Array<*> -> {
+            var written = 0
+            value.forEach { written += fillMask(it, target, offset + written) }
+            written
+        }
+        else -> 0
+    }
+}
