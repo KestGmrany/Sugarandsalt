@@ -14,8 +14,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -766,8 +768,7 @@ fun HomePage(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(sceneRatio.value)
-                                .clip(RoundedCornerShape(16.dp)),
+                                .aspectRatio(sceneRatio.value),
                         ) {
                             AnimatedVisibility(
                                 visible = running,
@@ -1217,7 +1218,24 @@ private fun ProcessingScene(
 ) {
     val backdrop = rememberLayerBackdrop()
     val shaderSupported = isRuntimeShaderSupported()
-    Box(modifier = Modifier.fillMaxSize()) {
+    val spread = remember { Animatable(0f) }
+    val spreadShift = with(LocalDensity.current) { 56.dp.toPx() }
+
+    LaunchedEffect(Unit) {
+        spread.snapTo(1f)
+        spread.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val progress = spread.value
+                scaleX = 1f + 0.16f * progress
+                scaleY = 1f + 0.16f * progress
+                alpha = 1f - 0.55f * progress
+            },
+    ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -1241,6 +1259,12 @@ private fun ProcessingScene(
                 tint = MiuixTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .size(72.dp)
+                    .graphicsLayer {
+                        val progress = spread.value
+                        translationY = -spreadShift * progress
+                        scaleX = 1f + 0.24f * progress
+                        scaleY = 1f + 0.24f * progress
+                    }
                     .then(
                         if (shaderSupported) {
                             Modifier.textureBlur(
@@ -1263,6 +1287,12 @@ private fun ProcessingScene(
                 fontSize = 20.sp,
                 modifier = Modifier
                     .padding(top = 10.dp)
+                    .graphicsLayer {
+                        val progress = spread.value
+                        translationY = spreadShift * progress
+                        scaleX = 1f + 0.24f * progress
+                        scaleY = 1f + 0.24f * progress
+                    }
                     .then(
                         if (shaderSupported) {
                             Modifier.textureBlur(
