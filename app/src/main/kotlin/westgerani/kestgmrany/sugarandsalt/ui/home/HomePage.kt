@@ -300,12 +300,14 @@ fun HomePage(
             ),
         )
     }
+    val mattingModel = models.getOrNull(selectedModel)?.isMatting == true
     val selectedFormat = OutputFormats.getOrNull(appState.outputFormat) ?: OutputFormats.first()
-    val effectiveFormat = if (appState.followSourceFormat) {
+    val sourceFormat = if (appState.followSourceFormat) {
         OutputFormats.firstOrNull { it.mimeType == imageState.mimeType } ?: OutputFormats.first()
     } else {
         selectedFormat
     }
+    val effectiveFormat = if (mattingModel) OutputFormats.first() else sourceFormat
     val qualityEnabled = effectiveFormat.compressFormat != Bitmap.CompressFormat.PNG
     fun taskIcon(modelPackage: UpscalePackage): ImageVector =
         if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
@@ -337,6 +339,7 @@ fun HomePage(
         appState.outputQuality,
         appState.followSourceFormat,
         effectiveFormat,
+        mattingModel,
     ) {
         listOf(
             DropdownEntry(
@@ -359,12 +362,16 @@ fun HomePage(
                     DropdownItem(
                         text = "输出格式",
                         selected = false,
-                        enabled = !appState.followSourceFormat,
+                        enabled = !appState.followSourceFormat && !mattingModel,
                         children = OutputFormats.mapIndexed { index, format ->
                             DropdownItem(
                                 text = format.label,
-                                selected = appState.outputFormat == index,
-                                enabled = !appState.followSourceFormat,
+                                selected = if (mattingModel) {
+                                    format.compressFormat == Bitmap.CompressFormat.PNG
+                                } else {
+                                    appState.outputFormat == index
+                                },
+                                enabled = !appState.followSourceFormat && !mattingModel,
                                 onClick = {
                                     updateAppState { state -> state.copy(outputFormat = index) }
                                 },
@@ -378,6 +385,7 @@ fun HomePage(
                     DropdownItem(
                         text = "跟随原格式",
                         selected = appState.followSourceFormat,
+                        enabled = !mattingModel,
                         onClick = {
                             updateAppState { state -> state.copy(followSourceFormat = !state.followSourceFormat) }
                         },
