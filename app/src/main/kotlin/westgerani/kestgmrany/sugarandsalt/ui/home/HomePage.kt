@@ -133,7 +133,6 @@ import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toNcnnOptions
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
-import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.TopLayer
@@ -151,8 +150,6 @@ private const val CardHorizontalPadding = 12
 private enum class PendingDialog { Delete, Save }
 
 private enum class ToolbarAction { Add, Play, Pause }
-
-private val SampleOptions = listOf("示例选项一", "示例选项二", "示例选项三")
 
 private data class OutputFormat(
     val label: String,
@@ -339,9 +336,6 @@ fun HomePage(
         )
     }
 
-    var sampleOneIndex by remember { mutableIntStateOf(0) }
-    var sampleTwoIndex by remember { mutableIntStateOf(1) }
-
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var runToken by remember { mutableIntStateOf(0) }
@@ -469,11 +463,12 @@ fun HomePage(
     }
 
     val displayBitmap = imageState.bitmap?.asImageBitmap()
-    val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
     var toolbarHeight by remember { mutableIntStateOf(0) }
+    var listViewportHeight by remember { mutableIntStateOf(0) }
     val hasImage = imageState.uri != null
     val hasModel = models.getOrNull(selectedModel)?.models?.firstOrNull() != null
     val canRun = !hasImage || running || hasModel
+    val canSave = hasImage && !running && imageState.processed
     val sideButtonSize = with(LocalDensity.current) {
         val outside = GlassFloatingToolbarDefaults.OutSidePadding
         val vertical = (outside.calculateTopPadding() + outside.calculateBottomPadding()).toPx()
@@ -567,7 +562,21 @@ fun HomePage(
             }
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPadding(innerPadding, padding)
+        val contentPadding = pageContentPadding(
+            innerPadding = innerPadding,
+            outerPadding = padding,
+            extraBottom = sideButtonSize + 36.dp,
+        )
+        val maxCardHeight = with(LocalDensity.current) {
+            val viewport = if (listViewportHeight > 0) {
+                listViewportHeight.toDp()
+            } else {
+                LocalConfiguration.current.screenHeightDp.dp
+            }
+            val aboveToolbar = (viewport - contentPadding.calculateTopPadding() - sideButtonSize - 36.dp)
+                .coerceAtLeast(160.dp)
+            minOf(viewport * 0.6f, aboveToolbar)
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -577,11 +586,13 @@ fun HomePage(
                 LazyColumn(
                     state = lazyListState,
                     overscrollEffect = null,
-                    modifier = Modifier.pageScrollModifiers(
-                        true,
-                        true,
-                        scrollBehavior,
-                    ),
+                    modifier = Modifier
+                        .pageScrollModifiers(
+                            true,
+                            true,
+                            scrollBehavior,
+                        )
+                        .onGloballyPositioned { listViewportHeight = it.size.height },
                     contentPadding = contentPadding,
                 ) {
                     item(key = "upload") {
@@ -737,28 +748,6 @@ fun HomePage(
                             }
                         }
                     }
-                    item(key = "samples") {
-                        Card(
-                            modifier = Modifier
-                                .padding(horizontal = CardHorizontalPadding.dp)
-                                .padding(top = 12.dp, bottom = 12.dp),
-                        ) {
-                            AdaptiveDropdownPreference(
-                                backdrop = backdrop,
-                                title = "示例 1",
-                                items = SampleOptions,
-                                selectedIndex = sampleOneIndex,
-                                onSelectedIndexChange = { sampleOneIndex = it },
-                            )
-                            AdaptiveDropdownPreference(
-                                backdrop = backdrop,
-                                title = "示例 2",
-                                items = SampleOptions,
-                                selectedIndex = sampleTwoIndex,
-                                onSelectedIndexChange = { sampleTwoIndex = it },
-                            )
-                        }
-                    }
                 }
             }
             AnimatedVisibility(
@@ -828,7 +817,7 @@ fun HomePage(
                                     pendingDialog = PendingDialog.Save
                                     toolbarVisible = false
                                 },
-                                enabled = imageState.uri != null && !running,
+                                enabled = canSave,
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Glass.Save,
@@ -836,7 +825,7 @@ fun HomePage(
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
+                                        .alpha(if (canSave) 1f else 0.38f),
                                 )
                             }
                             IconButton(
