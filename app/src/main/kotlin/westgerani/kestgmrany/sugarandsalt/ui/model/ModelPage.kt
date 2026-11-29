@@ -394,8 +394,6 @@ private fun ModelCard(
                 text = model.description,
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         HorizontalDivider(
