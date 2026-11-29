@@ -146,6 +146,7 @@ private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val CardHorizontalPadding = 12
+private val CardVerticalGap = 12.dp
 
 private enum class PendingDialog { Delete, Save }
 
@@ -562,10 +563,11 @@ fun HomePage(
             }
         },
     ) { innerPadding ->
+        val outsideBottom = GlassFloatingToolbarDefaults.OutSidePadding.calculateBottomPadding()
         val contentPadding = pageContentPadding(
             innerPadding = innerPadding,
             outerPadding = padding,
-            extraBottom = sideButtonSize + 36.dp,
+            extraBottom = 24.dp + outsideBottom + sideButtonSize + CardVerticalGap,
         )
         val maxCardHeight = with(LocalDensity.current) {
             val viewport = if (listViewportHeight > 0) {
@@ -573,8 +575,10 @@ fun HomePage(
             } else {
                 LocalConfiguration.current.screenHeightDp.dp
             }
-            (viewport - contentPadding.calculateTopPadding() - sideButtonSize - 36.dp)
-                .coerceAtLeast(160.dp)
+            (
+                viewport - contentPadding.calculateTopPadding() - CardVerticalGap - 24.dp -
+                    outsideBottom - sideButtonSize - CardVerticalGap
+                ).coerceAtLeast(160.dp)
         }
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -599,7 +603,7 @@ fun HomePage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = CardHorizontalPadding.dp)
-                                .padding(top = 4.dp),
+                                .padding(top = CardVerticalGap),
                         ) {
                             val availableWidth = maxWidth
                             val ratio = imageState.bitmap?.let { image ->
