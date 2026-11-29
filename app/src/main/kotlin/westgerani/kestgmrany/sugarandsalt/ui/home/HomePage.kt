@@ -869,7 +869,10 @@ fun HomePage(
                 ) {
                     GlassTransformPopup(
                         show = showModelMenu,
-                        onDismissRequest = { showModelMenu = false },
+                        onDismissRequest = {
+                            showModelMenu = false
+                            modelMenuOpen = false
+                        },
                         anchor = modelMenuAnchor,
                         backdrop = backdrop,
                         anchorContent = {
@@ -912,7 +915,6 @@ fun HomePage(
                                     } else {
                                         null
                                     },
-                                    selected = selectedModel == index,
                                     showArrow = variants.size > 1,
                                     arrowRotation = {
                                         if (modelMenuPackage?.id == modelPackage.id) {
@@ -943,7 +945,7 @@ fun HomePage(
                 }
                 if (modelMenuPackage != null) {
                     GlassSecondaryPopup(
-                        show = modelMenuOpen,
+                        show = showModelMenu && modelMenuOpen,
                         onDismissRequest = { modelMenuOpen = false },
                         anchorBounds = modelMenuRowBounds,
                         backdrop = modelMenuSecondaryBackdrop,
