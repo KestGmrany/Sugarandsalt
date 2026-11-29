@@ -56,15 +56,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
@@ -74,6 +81,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -83,6 +91,7 @@ import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
@@ -93,7 +102,11 @@ import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
@@ -208,6 +221,12 @@ fun HomePage(
 
     var showModelMenu by remember { mutableStateOf(false) }
     val modelMenuAnchor = rememberGlassPopupAnchor()
+    var modelMenuPackage by remember { mutableStateOf<UpscalePackage?>(null) }
+    var modelMenuOpen by remember { mutableStateOf(false) }
+    var modelMenuRowBounds by remember { mutableStateOf(Rect.Zero) }
+    var modelMenuWidth by remember { mutableStateOf(0.dp) }
+    val modelMenuDensity = LocalDensity.current
+    val modelMenuPrimaryBackdrop = rememberLayerBackdrop()
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
     var showImageMenu by remember { mutableStateOf(false) }
@@ -280,53 +299,30 @@ fun HomePage(
         selectedFormat
     }
     val qualityEnabled = effectiveFormat.compressFormat != Bitmap.CompressFormat.PNG
-    val modelEntries = remember(models, selectedModel, selectedVariant) {
-        listOf(
-            DropdownEntry(
-                items = models.mapIndexed { packageIndex, modelPackage ->
-                    val variants = modelPackage.models.mapIndexed { variantIndex, variant ->
-                        DropdownItem(
-                            text = variant.name,
-                            selected = selectedModel == packageIndex && selectedVariant == variantIndex,
-                            onClick = {
-                                selectedModel = packageIndex
-                                selectedVariant = variantIndex
-                            },
-                        )
-                    }
-                    DropdownItem(
-                        text = modelPackage.name,
-                        icon = { modifier ->
-                            Icon(
-                                imageVector = if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
-                                    MiuixIcons.Glass.Cutout
-                                } else {
-                                    MiuixIcons.Glass.AiScan
-                                },
-                                contentDescription = null,
-                                modifier = modifier,
-                            )
-                        },
-                        children = variants.takeIf { it.size > 1 },
-                        onClick = if (variants.size == 1) {
-                            {
-                                selectedModel = packageIndex
-                                selectedVariant = 0
-                            }
-                        } else {
-                            null
-                        },
-                    )
-                }.ifEmpty {
-                    listOf(
-                        DropdownItem(
-                            text = "还没有导入模型",
-                            onClick = { showModelMenu = false },
-                        ),
-                    )
-                },
-            ),
-        )
+    fun taskIcon(modelPackage: UpscalePackage): ImageVector =
+        if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
+            MiuixIcons.Glass.Cutout
+        } else {
+            MiuixIcons.Glass.AiScan
+        }
+    val modelMenuSecondaryBackdrop = remember(backdrop, modelMenuPrimaryBackdrop) {
+        backdrop?.let { scene ->
+            object : Backdrop {
+                override val isCoordinatesDependent = true
+                override val offsetResidualX: Float get() = scene.offsetResidualX
+                override val offsetResidualY: Float get() = scene.offsetResidualY
+
+                override fun DrawScope.drawBackdrop(
+                    density: Density,
+                    coordinates: LayoutCoordinates?,
+                    layerBlock: (GraphicsLayerScope.() -> Unit)?,
+                    downscaleFactor: Float,
+                ) {
+                    with(scene) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
+                    with(modelMenuPrimaryBackdrop) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
+                }
+            }
+        }
     }
     val tuneEntries = remember(
         appState.outputFormat,
@@ -856,32 +852,111 @@ fun HomePage(
                     backdrop = backdrop,
                     collapseOnSelection = true,
                 )
-                GlassIconDropdownMenu(
-                    show = showModelMenu,
-                    onDismissRequest = { showModelMenu = false },
-                    anchor = modelMenuAnchor,
-                    anchorContent = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        ) {
-                            Text(
-                                text = currentModelTitle,
-                                style = MiuixTheme.textStyles.title4,
-                                color = MiuixTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Icon(
-                                imageVector = MiuixIcons.Basic.ArrowUpDown,
-                                contentDescription = "选择模型",
-                            )
-                        }
+                Box(
+                    modifier = if (modelMenuPackage != null) {
+                        Modifier.matchParentSize().layerBackdrop(modelMenuPrimaryBackdrop)
+                    } else {
+                        Modifier.matchParentSize()
                     },
-                    entries = modelEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = false,
-                )
+                ) {
+                    GlassTransformPopup(
+                        show = showModelMenu,
+                        onDismissRequest = { showModelMenu = false },
+                        anchor = modelMenuAnchor,
+                        backdrop = backdrop,
+                        anchorContent = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            ) {
+                                Text(
+                                    text = currentModelTitle,
+                                    style = MiuixTheme.textStyles.title4,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Icon(
+                                    imageVector = MiuixIcons.Basic.ArrowUpDown,
+                                    contentDescription = "选择模型",
+                                )
+                            }
+                        },
+                        stacked = modelMenuOpen,
+                        onMeasured = { size ->
+                            modelMenuWidth = with(modelMenuDensity) { size.width.toDp() }
+                        },
+                    ) {
+                        if (models.isEmpty()) {
+                            GlassPopupItem(
+                                text = "还没有导入模型",
+                                onClick = { showModelMenu = false },
+                            )
+                        } else {
+                            models.forEachIndexed { index, modelPackage ->
+                                val rowBounds = remember(index, modelPackage.id) { mutableStateOf(Rect.Zero) }
+                                val variants = modelPackage.models
+                                GlassPopupItem(
+                                    text = modelPackage.name,
+                                    icon = taskIcon(modelPackage),
+                                    selected = selectedModel == index,
+                                    showArrow = variants.size > 1,
+                                    modifier = Modifier.onGloballyPositioned { coordinates ->
+                                        if (modelMenuPackage == null) {
+                                            rowBounds.value = coordinates.boundsInWindow()
+                                        }
+                                    },
+                                    onClick = {
+                                        if (variants.size > 1) {
+                                            modelMenuRowBounds = rowBounds.value
+                                            modelMenuPackage = modelPackage
+                                            modelMenuOpen = true
+                                        } else {
+                                            selectedModel = index
+                                            selectedVariant = 0
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (modelMenuPackage != null) {
+                    GlassSecondaryPopup(
+                        show = modelMenuOpen,
+                        onDismissRequest = { modelMenuOpen = false },
+                        anchorBounds = modelMenuRowBounds,
+                        backdrop = modelMenuSecondaryBackdrop,
+                        materialAnchor = modelMenuAnchor,
+                        sizing = GlassPopupSizing(minWidth = modelMenuWidth),
+                        onDismissFinished = {
+                            modelMenuOpen = false
+                            modelMenuPackage = null
+                        },
+                    ) {
+                        modelMenuPackage?.let { activePackage ->
+                            val activeIndex = models.indexOfFirst { it.id == activePackage.id }
+                            GlassPopupItem(
+                                text = activePackage.name,
+                                icon = taskIcon(activePackage),
+                                showArrow = true,
+                                onClick = { modelMenuOpen = false },
+                            )
+                            HorizontalDivider()
+                            activePackage.models.forEachIndexed { index, variant ->
+                                GlassPopupItem(
+                                    text = variant.name,
+                                    selected = selectedModel == activeIndex && selectedVariant == index,
+                                    onClick = {
+                                        selectedModel = activeIndex
+                                        selectedVariant = index
+                                        modelMenuOpen = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         GlassDialog(
             show = showDeleteDialog,
