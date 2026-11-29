@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -25,10 +26,16 @@ fun ImageToolsPage(
 ) {
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
+    val imageToolsState = LocalImageToolsState.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
+
+    DisposableEffect(Unit) {
+        imageToolsState.open = true
+        onDispose { imageToolsState.open = false }
+    }
 
     Scaffold(
         topBar = {

@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +91,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -114,6 +117,7 @@ import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Save
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
@@ -175,6 +179,8 @@ fun HomePage(
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val navScope = LocalNavTransitionScope.current
+    val imageToolsState = LocalImageToolsState.current
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
@@ -402,26 +408,32 @@ fun HomePage(
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
     var toolbarBounds by remember { mutableStateOf(Rect.Zero) }
     var contentBounds by remember { mutableStateOf(Rect.Zero) }
-    val sideButtonBottomPadding = with(LocalDensity.current) {
-        if (toolbarBounds.height > 0f) {
-            (24.dp.toPx() + (toolbarBounds.height - GlassTopAppBarDefaults.ButtonSize.toPx()) / 2f).toDp()
-        } else {
-            34.dp
-        }
+    val outsidePadding = GlassFloatingToolbarDefaults.OutSidePadding
+    val sideButtonSize = with(LocalDensity.current) {
+        val vertical = (outsidePadding.calculateTopPadding() + outsidePadding.calculateBottomPadding()).toPx()
+        if (toolbarBounds.height > vertical) (toolbarBounds.height - vertical).toDp() else 64.dp
     }
+    val sideButtonBottomPadding = 24.dp + outsidePadding.calculateBottomPadding()
     val sideButtonInset = with(LocalDensity.current) {
         if (toolbarBounds.width > 0f && contentBounds.width > 0f) {
             val gap = 12.dp.toPx()
-            val buttonSize = GlassTopAppBarDefaults.ButtonSize.toPx()
-            val left = toolbarBounds.left - contentBounds.left - buttonSize - gap
-            val right = contentBounds.right - toolbarBounds.right - buttonSize - gap
-            minOf(left, right).coerceAtLeast(12.dp.toPx()).toDp()
+            val outside = outsidePadding.calculateLeftPadding(LayoutDirection.Ltr).toPx()
+            val buttonSize = sideButtonSize.toPx()
+            val left = toolbarBounds.left + outside - contentBounds.left - buttonSize - gap
+            val right = contentBounds.right - (toolbarBounds.right - outside) - buttonSize - gap
+            minOf(left, right).coerceAtLeast(8.dp.toPx()).toDp()
         } else {
             12.dp
         }
     }
 
     Scaffold(
+        modifier = Modifier.graphicsLayer {
+            val depth = navScope.relativeDepth.coerceIn(0f, 1f)
+            val scale = if (imageToolsState.open) 1f - 0.06f * depth else 1f
+            scaleX = scale
+            scaleY = scale
+        },
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
@@ -835,11 +847,12 @@ fun HomePage(
                 GlassIconButton(
                     onClick = { navigator.push(Route.ImageTools) },
                     backdrop = backdrop,
+                    size = sideButtonSize,
                     modifier = Modifier
                         .padding(start = sideButtonInset, bottom = sideButtonBottomPadding)
                         .navTransitionSource(
                             Route.ImageTools,
-                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                            cornerRadius = sideButtonSize / 2,
                             containerColor = GlassTopAppBarDefaults.buttonFill(),
                             sourceKey = "imageTools",
                         ),
@@ -863,6 +876,7 @@ fun HomePage(
                 GlassIconButton(
                     onClick = {},
                     backdrop = backdrop,
+                    size = sideButtonSize,
                     modifier = Modifier.padding(end = sideButtonInset, bottom = sideButtonBottomPadding),
                 ) {
                     Icon(

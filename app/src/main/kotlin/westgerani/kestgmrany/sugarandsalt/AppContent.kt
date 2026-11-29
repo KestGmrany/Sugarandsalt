@@ -35,7 +35,9 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.ui.home.HomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.home.ImageToolsPage
+import westgerani.kestgmrany.sugarandsalt.ui.home.ImageToolsState
 import westgerani.kestgmrany.sugarandsalt.ui.home.LocalHomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.home.LocalImageToolsState
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.LocalTopLayer
@@ -56,6 +58,7 @@ fun AppContent(
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
+    val imageToolsState = remember { ImageToolsState() }
     val homeImageState = remember { HomeImageState() }
 
     val isWideScreen = shouldShowSplitPane()
@@ -73,6 +76,7 @@ fun AppContent(
         LocalAppPageInsets provides pageInsets,
         LocalTopLayer provides topLayerState,
         LocalHomeImageState provides homeImageState,
+        LocalImageToolsState provides imageToolsState,
     ) {
 
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
