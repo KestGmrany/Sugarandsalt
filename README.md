@@ -117,4 +117,4 @@ app/src/main/jniLibs/arm64-v8a/libncnn.so
 
 ## 许可
 
-本项目尚未指定开源许可，如需使用请先联系作者。
+本项目基于 [Apache License 2.0](LICENSE) 开源。
