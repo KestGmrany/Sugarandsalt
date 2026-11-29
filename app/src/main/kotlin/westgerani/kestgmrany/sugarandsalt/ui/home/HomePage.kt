@@ -99,11 +99,13 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
+import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
+import top.yukonga.miuix.kmp.icon.glass.LeftSplitScreenOutline
 import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Pause
 import top.yukonga.miuix.kmp.icon.glass.Play
@@ -792,6 +794,48 @@ fun HomePage(
                             }
                         }
                     }
+                }
+            }
+            AnimatedVisibility(
+                visible = toolbarVisible,
+                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeIn(tween(ToolbarShiftMillis)),
+                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeOut(tween(ToolbarShiftMillis)),
+                modifier = Modifier.align(Alignment.BottomStart),
+            ) {
+                GlassIconButton(
+                    onClick = {},
+                    backdrop = backdrop,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 34.dp),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.ImageIcon,
+                        contentDescription = "图片",
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = toolbarVisible,
+                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeIn(tween(ToolbarShiftMillis)),
+                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeOut(tween(ToolbarShiftMillis)),
+                modifier = Modifier.align(Alignment.BottomEnd),
+            ) {
+                GlassIconButton(
+                    onClick = {},
+                    backdrop = backdrop,
+                    modifier = Modifier.padding(end = 12.dp, bottom = 34.dp),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
+                        contentDescription = "分屏",
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(28.dp),
+                    )
                 }
             }
             TopLayer {
