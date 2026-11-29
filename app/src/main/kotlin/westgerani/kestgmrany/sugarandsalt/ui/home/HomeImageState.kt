@@ -15,6 +15,7 @@ class HomeImageState {
     var decodedUri by mutableStateOf<Uri?>(null)
     var revealed by mutableStateOf(false)
     var processed by mutableStateOf(false)
+    var mimeType by mutableStateOf<String?>(null)
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }

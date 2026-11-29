@@ -67,6 +67,10 @@ data class AppState(
     val navTransitionStyle: Int = 0,
     val blockInputDuringTransition: Boolean = false,
 
+    val outputFormat: Int = 0,
+    val outputQuality: Int = 95,
+    val followSourceFormat: Boolean = false,
+
     val blurEnabled: Boolean = false,
 )
 

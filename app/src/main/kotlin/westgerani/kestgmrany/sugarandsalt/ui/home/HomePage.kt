@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -122,6 +123,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.effect.BgEffectBackground
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
@@ -157,10 +159,12 @@ private data class OutputFormat(
     val compressFormat: Bitmap.CompressFormat,
 )
 
-private const val OutputQuality = 95
+private val QualityOptions = listOf(90, 95, 100)
 
 private val OutputFormats = listOf(
     OutputFormat("PNG", "image/png", "png", Bitmap.CompressFormat.PNG),
+    OutputFormat("JPEG", "image/jpeg", "jpg", Bitmap.CompressFormat.JPEG),
+    OutputFormat("WebP", "image/webp", "webp", Bitmap.CompressFormat.WEBP_LOSSY),
 )
 
 private val BadgeBlurColors = BlurColors(
@@ -182,6 +186,7 @@ fun HomePage(
     val portfolioState = LocalPortfolioState.current
     val imageState = LocalHomeImageState.current
     val appState = LocalAppState.current
+    val updateAppState = LocalUpdateAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
@@ -212,9 +217,6 @@ fun HomePage(
     var pendingRoute by remember { mutableStateOf<Route?>(null) }
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
-
-    var tuneViewIndex by remember { mutableIntStateOf(0) }
-    var tuneFormatIndex by remember { mutableIntStateOf(0) }
 
     val moreEntries = remember(navigator) {
         listOf(
@@ -273,30 +275,58 @@ fun HomePage(
             ),
         )
     }
-    val tuneEntries = remember(tuneViewIndex, tuneFormatIndex) {
+    val selectedFormat = OutputFormats.getOrNull(appState.outputFormat) ?: OutputFormats.first()
+    val effectiveFormat = if (appState.followSourceFormat) {
+        OutputFormats.firstOrNull { it.mimeType == imageState.mimeType } ?: OutputFormats.first()
+    } else {
+        selectedFormat
+    }
+    val qualityEnabled = effectiveFormat.compressFormat != Bitmap.CompressFormat.PNG
+    val tuneEntries = remember(
+        appState.outputFormat,
+        appState.outputQuality,
+        appState.followSourceFormat,
+        effectiveFormat,
+    ) {
         listOf(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = "显示方式",
+                        text = "输出质量",
                         selected = false,
-                        children = listOf("标准", "紧凑").mapIndexed { index, label ->
+                        enabled = qualityEnabled,
+                        children = QualityOptions.map { quality ->
                             DropdownItem(
-                                text = label,
-                                selected = tuneViewIndex == index,
-                                onClick = { tuneViewIndex = index },
+                                text = quality.toString(),
+                                selected = appState.outputQuality == quality,
+                                enabled = qualityEnabled,
+                                onClick = {
+                                    updateAppState { state -> state.copy(outputQuality = quality) }
+                                },
                             )
                         },
                     ),
                     DropdownItem(
                         text = "输出格式",
                         selected = false,
+                        enabled = !appState.followSourceFormat,
                         children = OutputFormats.mapIndexed { index, format ->
                             DropdownItem(
                                 text = format.label,
-                                selected = tuneFormatIndex == index,
-                                onClick = { tuneFormatIndex = index },
+                                selected = appState.outputFormat == index,
+                                enabled = !appState.followSourceFormat,
+                                onClick = {
+                                    updateAppState { state -> state.copy(outputFormat = index) }
+                                },
                             )
+                        },
+                    ),
+                    DropdownItem(
+                        text = "跟随原格式",
+                        selected = appState.followSourceFormat,
+                        summary = "输出 ${effectiveFormat.label}",
+                        onClick = {
+                            updateAppState { state -> state.copy(followSourceFormat = !state.followSourceFormat) }
                         },
                     ),
                 ),
@@ -342,6 +372,7 @@ fun HomePage(
         if (uri == null) {
             imageState.bitmap = null
             imageState.decodedUri = null
+            imageState.mimeType = null
             return@LaunchedEffect
         }
         if (imageState.decodedUri == uri) return@LaunchedEffect
@@ -352,6 +383,7 @@ fun HomePage(
                 }
             }.getOrNull()
         }
+        imageState.mimeType = withContext(Dispatchers.IO) { context.contentResolver.getType(uri) }
         imageState.decodedUri = uri
     }
 
@@ -389,9 +421,9 @@ fun HomePage(
     LaunchedEffect(saveToken) {
         if (saveToken == 0) return@LaunchedEffect
         val bitmap = imageState.bitmap ?: return@LaunchedEffect
-        val format = OutputFormats.getOrNull(tuneFormatIndex) ?: OutputFormats.first()
+        val format = effectiveFormat
         withContext(Dispatchers.IO) {
-            runCatching { saveBitmapToGallery(context, bitmap, format) }
+            runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }
         }
     }
 
@@ -1025,7 +1057,7 @@ fun HomePage(
     }
 }
 
-private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: OutputFormat) {
+private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: OutputFormat, quality: Int) {
     val values = ContentValues().apply {
         put(
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -1035,7 +1067,17 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: Output
         put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sugarandsalt")
     }
     val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return
+    val target = if (format.compressFormat == Bitmap.CompressFormat.PNG || !bitmap.hasAlpha()) {
+        bitmap
+    } else {
+        Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888).also { flattened ->
+            Canvas(flattened).apply {
+                drawColor(android.graphics.Color.WHITE)
+                drawBitmap(bitmap, 0f, 0f, null)
+            }
+        }
+    }
     context.contentResolver.openOutputStream(uri)?.use { stream ->
-        bitmap.compress(format.compressFormat, OutputQuality, stream)
+        target.compress(format.compressFormat, quality, stream)
     }
 }
