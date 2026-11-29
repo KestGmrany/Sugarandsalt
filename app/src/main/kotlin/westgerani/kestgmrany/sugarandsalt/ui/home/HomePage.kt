@@ -582,6 +582,7 @@ fun HomePage(
                                 Icon(
                                     imageVector = MiuixIcons.Basic.ArrowUpDown,
                                     contentDescription = "选择模型",
+                                    tint = Color(0xFF999999),
                                 )
                             }
                         }
@@ -918,6 +919,7 @@ fun HomePage(
                             showModelMenu = false
                             modelMenuOpen = false
                         },
+                        simplified = true,
                         anchor = modelMenuAnchor,
                         backdrop = backdrop,
                         anchorContent = {
@@ -936,6 +938,7 @@ fun HomePage(
                                 Icon(
                                     imageVector = MiuixIcons.Basic.ArrowUpDown,
                                     contentDescription = "选择模型",
+                                    tint = Color(0xFF999999),
                                 )
                             }
                         },
