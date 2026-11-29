@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Environment
 import android.provider.MediaStore
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -426,9 +427,10 @@ fun HomePage(
         if (saveToken == 0) return@LaunchedEffect
         val bitmap = imageState.bitmap ?: return@LaunchedEffect
         val format = effectiveFormat
-        withContext(Dispatchers.IO) {
-            runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }
+        val saved = withContext(Dispatchers.IO) {
+            runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }.getOrDefault(false)
         }
+        Toast.makeText(context, if (saved) "已保存到相册" else "保存失败", Toast.LENGTH_SHORT).show()
     }
 
     val placeholderAlpha by animateFloatAsState(
@@ -470,6 +472,8 @@ fun HomePage(
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
     var toolbarHeight by remember { mutableIntStateOf(0) }
     val hasImage = imageState.uri != null
+    val hasModel = models.getOrNull(selectedModel)?.models?.firstOrNull() != null
+    val canRun = !hasImage || running || hasModel
     val sideButtonSize = with(LocalDensity.current) {
         val outside = GlassFloatingToolbarDefaults.OutSidePadding
         val vertical = (outside.calculateTopPadding() + outside.calculateBottomPadding()).toPx()
@@ -865,6 +869,7 @@ fun HomePage(
                                         else -> runToken += 1
                                     }
                                 },
+                                enabled = canRun,
                             ) {
                                 Box(
                                     modifier = Modifier.size(28.dp),
@@ -899,7 +904,9 @@ fun HomePage(
                                                 ToolbarAction.Pause -> "停止运行"
                                             },
                                             tint = MiuixTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(28.dp),
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .alpha(if (canRun) 1f else 0.38f),
                                         )
                                     }
                                 }
@@ -914,7 +921,6 @@ fun HomePage(
                             onClick = { if (hasImage) showImageMenu = !showImageMenu },
                             backdrop = backdrop,
                             size = sideButtonSize,
-                            surfaceAlpha = if (hasImage) 1f else 0.38f,
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = imageMenuAnchor,
                                 cornerRadius = sideButtonSize / 2,
@@ -1032,6 +1038,7 @@ fun HomePage(
                         imageState.processed = false
                         running = false
                         runToken = 0
+                        Toast.makeText(context, "已删除图片", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Destructive,
@@ -1071,7 +1078,7 @@ fun HomePage(
     }
 }
 
-private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: OutputFormat, quality: Int) {
+private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: OutputFormat, quality: Int): Boolean {
     val values = ContentValues().apply {
         put(
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -1080,7 +1087,7 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: Output
         put(MediaStore.Images.Media.MIME_TYPE, format.mimeType)
         put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sugarandsalt")
     }
-    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return
+    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
     val target = if (format.compressFormat == Bitmap.CompressFormat.PNG || !bitmap.hasAlpha()) {
         bitmap
     } else {
@@ -1091,7 +1098,7 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: Output
             }
         }
     }
-    context.contentResolver.openOutputStream(uri)?.use { stream ->
-        target.compress(format.compressFormat, quality, stream)
-    }
+    val stream = context.contentResolver.openOutputStream(uri) ?: return false
+    stream.use { target.compress(format.compressFormat, quality, it) }
+    return true
 }
