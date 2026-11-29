@@ -2,9 +2,6 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -46,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -54,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -224,7 +221,6 @@ private fun AboutContent(
     var logoHeightDp by remember { mutableStateOf(300.dp) }
 
     val context = LocalContext.current
-    val iconBitmap = remember(context) { loadAboutIcon(context) }
     val heroInteraction = remember { MutableInteractionSource() }
     val heroPressed by heroInteraction.collectIsPressedAsState()
     val heroScale by animateFloatAsState(
@@ -283,20 +279,18 @@ private fun AboutContent(
                     }
                     .background(Color.White),
             ) {
-                if (iconBitmap != null) {
-                    Image(
-                        modifier = Modifier.fillMaxSize(),
-                        bitmap = iconBitmap.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                    )
-                } else {
-                    Image(
-                        modifier = Modifier.size(74.dp),
-                        painter = painterResource(R.mipmap.ic_launcher_foreground),
-                        contentDescription = null,
-                    )
-                }
+                Image(
+                    modifier = Modifier.fillMaxSize(),
+                    painter = painterResource(R.mipmap.ic_launcher_background),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                )
+                Image(
+                    modifier = Modifier.fillMaxSize(),
+                    painter = painterResource(R.mipmap.ic_launcher_foreground),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                )
             }
             Text(
                 modifier = Modifier.padding(top = 12.dp, bottom = 5.dp)
@@ -323,7 +317,7 @@ private fun AboutContent(
                             Modifier
                         },
                     ),
-                text = "Mei",
+                text = stringResource(R.string.app_name),
                 color = MiuixTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,
                 fontSize = 35.sp,
@@ -526,11 +520,3 @@ private fun AboutContent(
 }
 
 private const val HOLD_MS = 2_000L
-
-private fun loadAboutIcon(context: Context): Bitmap? = runCatching {
-    BitmapFactory.decodeResource(
-        context.resources,
-        R.drawable.app,
-        BitmapFactory.Options().apply { inSampleSize = 1 },
-    )
-}.getOrNull()
