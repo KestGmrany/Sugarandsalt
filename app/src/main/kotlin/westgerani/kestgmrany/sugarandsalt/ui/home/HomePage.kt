@@ -214,12 +214,31 @@ fun HomePage(
     var selectedVariant by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        models = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
+        val loaded = withContext(Dispatchers.IO) {
+            ModelStore.listPackages(context) to ModelStore.selectedId(context)
+        }
+        models = loaded.first
+        val savedId = loaded.second
+        if (savedId != null) {
+            val packageIndex = models.indexOfFirst { modelPackage ->
+                modelPackage.models.any { it.id == savedId }
+            }
+            if (packageIndex >= 0) {
+                val variantIndex = models[packageIndex].models.indexOfFirst { it.id == savedId }
+                selectedModel = packageIndex
+                if (variantIndex >= 0) selectedVariant = variantIndex
+            }
+        }
     }
     LaunchedEffect(models) {
         if (selectedModel > models.lastIndex) selectedModel = 0
         val lastVariant = models.getOrNull(selectedModel)?.models?.lastIndex ?: 0
         if (selectedVariant > lastVariant) selectedVariant = 0
+    }
+    val selectedModelId = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.id
+    LaunchedEffect(selectedModelId) {
+        val id = selectedModelId ?: return@LaunchedEffect
+        withContext(Dispatchers.IO) { ModelStore.setSelectedId(context, id) }
     }
 
     var showModelMenu by remember { mutableStateOf(false) }
@@ -488,7 +507,6 @@ fun HomePage(
 
     val isInDark = isInDarkTheme()
     val displayBitmap = imageState.bitmap?.asImageBitmap()
-    var toolbarHeight by remember { mutableIntStateOf(0) }
     val hasImage = imageState.uri != null
     val hasModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) != null
     val currentModelTitle = models.getOrNull(selectedModel)?.let { modelPackage ->
@@ -501,11 +519,6 @@ fun HomePage(
     } ?: "未选择模型"
     val canRun = !hasImage || running || hasModel
     val canSave = hasImage && !running && imageState.processed
-    val sideButtonSize = with(LocalDensity.current) {
-        val outside = GlassFloatingToolbarDefaults.OutSidePadding
-        val vertical = (outside.calculateTopPadding() + outside.calculateBottomPadding()).toPx()
-        if (toolbarHeight > vertical) (toolbarHeight - vertical).toDp() else SideButtonSlot
-    }.coerceAtMost(SideButtonSlot)
 
     Scaffold(
         modifier = Modifier.graphicsLayer {
@@ -603,7 +616,7 @@ fun HomePage(
         val contentPadding = pageContentPadding(
             innerPadding = innerPadding,
             outerPadding = padding,
-            extraBottom = 24.dp + outsideBottom + sideButtonSize + CardVerticalGap,
+            extraBottom = 24.dp + outsideBottom + SideButtonSlot + CardVerticalGap,
         )
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -664,10 +677,10 @@ fun HomePage(
                         GlassIconButton(
                             onClick = { navigator.push(Route.Portfolio) },
                             backdrop = backdrop,
-                            size = sideButtonSize,
+                            size = SideButtonSlot,
                             modifier = Modifier.navTransitionSource(
                                 Route.Portfolio,
-                                cornerRadius = sideButtonSize / 2,
+                                cornerRadius = SideButtonSlot / 2,
                                 containerColor = GlassTopAppBarDefaults.buttonFill(),
                                 sourceKey = "portfolio",
                             ),
@@ -683,7 +696,6 @@ fun HomePage(
                     GlassFloatingToolbar(
                         backdrop = backdrop,
                         cornerRadius = 24.dp,
-                        modifier = Modifier.onGloballyPositioned { toolbarHeight = it.size.height },
                     ) {
                         Row(
                             modifier = Modifier.padding(8.dp),
@@ -803,10 +815,10 @@ fun HomePage(
                         GlassIconButton(
                             onClick = { if (hasImage) showImageMenu = !showImageMenu },
                             backdrop = backdrop,
-                            size = sideButtonSize,
+                            size = SideButtonSlot,
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = imageMenuAnchor,
-                                cornerRadius = sideButtonSize / 2,
+                                cornerRadius = SideButtonSlot / 2,
                                 floating = true,
                             ),
                         ) {
