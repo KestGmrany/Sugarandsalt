@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,11 +50,9 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Album
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.Info
-import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.NotesFill
 import top.yukonga.miuix.kmp.icon.glass.Refresh
 import top.yukonga.miuix.kmp.icon.glass.Tasks
@@ -241,7 +238,9 @@ fun ModelPage(
                     PreviewModels.forEach { model ->
                         ModelCard(
                             model = model,
-                            onMore = {},
+                            onDetails = {},
+                            onRefresh = {},
+                            onDelete = {},
                         )
                     }
                 }
@@ -316,86 +315,90 @@ internal fun Long.toReadableSize(): String {
 
 private data class ModelCardData(
     val name: String,
-    val summary: String,
-    val inUse: Boolean = false,
+    val engine: String,
+    val tag: String,
+    val scales: String,
+    val variants: Int,
 )
 
 private val PreviewModels = listOf(
-    ModelCardData("Real-ESRGAN x4plus", "NCNN · ×4 · 1 个模型 · 64.3 MB", inUse = true),
-    ModelCardData("Real-CUGAN pro", "NCNN · ×2/×3/×4 · 3 个模型 · 12.8 MB"),
-    ModelCardData("SwinIR M", "ONNX Runtime · ×4 · 1 个模型 · 128.6 MB"),
-    ModelCardData("Waifu2x CUnet", "NCNN · ×2 · 1 个模型 · 3.4 MB"),
+    ModelCardData("Real-ESRGAN x4plus", "NCNN", "通用", "4", 1),
+    ModelCardData("Real-CUGAN pro", "NCNN", "动漫", "2/3/4", 3),
+    ModelCardData("SwinIR M", "ONNX Runtime", "照片", "4", 1),
+    ModelCardData("Waifu2x CUnet", "NCNN", "线稿", "2", 2),
 )
 
 @Composable
 private fun ModelCard(
     model: ModelCardData,
-    onMore: () -> Unit,
+    onDetails: () -> Unit,
+    onRefresh: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Card(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
-        insideMargin = PaddingValues(0.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .height(56.dp)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MiuixTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center,
+            Text(
+                text = model.name,
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.title4,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            ModelTag(text = model.engine)
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f, fill = false),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Glass.AiScan,
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.size(30.dp),
-                )
+                ModelBadge(icon = MiuixIcons.Glass.Tasks, text = model.tag)
+                ModelBadge(icon = MiuixIcons.Glass.Album, text = "x" + model.scales)
+                ModelBadge(icon = MiuixIcons.Glass.NotesFill, text = "${model.variants} 个模型")
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = model.name,
-                        style = MiuixTheme.textStyles.title4,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassIconButton(onClick = onDetails) {
+                    Icon(
+                        imageVector = MiuixIcons.Glass.Info,
+                        contentDescription = "模型详情",
                     )
-                    if (model.inUse) {
-                        Text(
-                            text = "使用中",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.primary,
-                            maxLines = 1,
-                        )
-                    }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = model.summary,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            GlassIconButton(onClick = onMore) {
-                Icon(
-                    imageVector = MiuixIcons.Glass.More,
-                    contentDescription = "更多",
-                    modifier = Modifier.size(28.dp),
-                )
+                GlassIconButton(onClick = onRefresh) {
+                    Icon(
+                        imageVector = MiuixIcons.Glass.Refresh,
+                        contentDescription = "刷新模型",
+                    )
+                }
+                GlassIconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = MiuixIcons.Glass.Delete,
+                        contentDescription = "删除模型",
+                    )
+                }
             }
         }
     }
