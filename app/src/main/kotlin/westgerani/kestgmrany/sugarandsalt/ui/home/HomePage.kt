@@ -300,7 +300,7 @@ fun HomePage(
             ),
         )
     }
-    val mattingModel = models.getOrNull(selectedModel)?.isMatting == true
+    val mattingModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.isMatting == true
     val selectedFormat = OutputFormats.getOrNull(appState.outputFormat) ?: OutputFormats.first()
     val sourceFormat = if (appState.followSourceFormat) {
         OutputFormats.firstOrNull { it.mimeType == imageState.mimeType } ?: OutputFormats.first()
