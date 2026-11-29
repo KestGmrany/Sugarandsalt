@@ -10,6 +10,7 @@ data class ModelManifest(
     val id: String,
     val name: String,
     val engine: String = "onnx",
+    val task: String = "upscale",
     val scale: Int = 4,
     val tags: List<String> = emptyList(),
     val input: ModelInputSpec = ModelInputSpec(),

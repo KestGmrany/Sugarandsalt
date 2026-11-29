@@ -106,7 +106,7 @@ object ModelStore {
 
     fun importModel(context: Context, uri: Uri): ModelImportResult {
         val result = ModelPackage.import(context, uri)
-        if (result is ModelImportResult.Success) {
+        if (result is ModelImportResult.Success && !isMatting(result.manifest)) {
             val first = readPackage(result.dir)?.models?.firstOrNull()
             if (first != null) {
                 setSelectedId(context, first.id)
@@ -117,11 +117,14 @@ object ModelStore {
 
     fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {
         val result = ModelPackage.importOnnxFiles(context, uris)
-        if (result is ModelImportResult.Success) {
+        if (result is ModelImportResult.Success && !isMatting(result.manifest)) {
             readPackage(result.dir)?.models?.firstOrNull()?.let { setSelectedId(context, it.id) }
         }
         return result
     }
+
+    private fun isMatting(manifest: ModelManifest): Boolean =
+        manifest.task.equals("matting", ignoreCase = true)
 
     fun deleteModel(context: Context, modelPackage: UpscalePackage): Boolean {
         val deleted = modelPackage.dir.deleteRecursively()

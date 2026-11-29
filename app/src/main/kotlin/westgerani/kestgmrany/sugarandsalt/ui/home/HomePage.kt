@@ -203,7 +203,9 @@ fun HomePage(
     var selectedModel by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        models = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
+        models = withContext(Dispatchers.IO) {
+            ModelStore.listPackages(context).filter { !it.manifest.task.equals("matting", ignoreCase = true) }
+        }
     }
     LaunchedEffect(models) {
         if (selectedModel > models.lastIndex) selectedModel = 0
