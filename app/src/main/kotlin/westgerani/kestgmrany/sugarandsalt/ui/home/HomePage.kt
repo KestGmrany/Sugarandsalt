@@ -762,76 +762,25 @@ fun HomePage(
                             )
                         }
                     }
-                }
-            }
-            AnimatedVisibility(
-                visible = running,
-                enter = fadeIn(tween(ImageFadeMillis)),
-                exit = fadeOut(tween(ImageFadeMillis)),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                BgEffectBackground(
-                    dynamicBackground = isRuntimeShaderSupported(),
-                    isOs3Effect = true,
-                    isFullSize = true,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (mattingModel) {
-                                MiuixIcons.Glass.Cutout
-                            } else {
-                                MiuixIcons.Glass.AiScan
-                            },
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onBackground,
+                    if (shownBitmap != null) {
+                        Box(
                             modifier = Modifier
-                                .size(96.dp)
-                                .then(
-                                    if (backdrop != null) {
-                                        Modifier.textureBlur(
-                                            backdrop = backdrop,
-                                            shape = RoundedCornerShape(16.dp),
-                                            blurRadius = 150f,
-                                            noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                                            colors = BlurDefaults.blurColors(
-                                                blendColors = processingDye,
-                                            ),
-                                            contentBlendMode = ComposeBlendMode.DstIn,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        )
-                        Text(
-                            text = "正在处理",
-                            color = MiuixTheme.colorScheme.onBackground,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                            modifier = Modifier
-                                .padding(top = 12.dp)
-                                .then(
-                                    if (backdrop != null) {
-                                        Modifier.textureBlur(
-                                            backdrop = backdrop,
-                                            shape = RoundedCornerShape(16.dp),
-                                            blurRadius = 150f,
-                                            noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                                            colors = BlurDefaults.blurColors(
-                                                blendColors = processingDye,
-                                            ),
-                                            contentBlendMode = ComposeBlendMode.DstIn,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        )
+                                .fillMaxWidth()
+                                .aspectRatio(sceneRatio.value)
+                                .clip(RoundedCornerShape(16.dp)),
+                        ) {
+                            AnimatedVisibility(
+                                visible = running,
+                                enter = fadeIn(tween(ImageFadeMillis)),
+                                exit = fadeOut(tween(ImageFadeMillis)),
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                ProcessingScene(
+                                    matting = mattingModel,
+                                    dyeColors = processingDye,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1257,6 +1206,78 @@ fun HomePage(
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun ProcessingScene(
+    matting: Boolean,
+    dyeColors: List<BlendColorEntry>,
+) {
+    val backdrop = rememberLayerBackdrop()
+    val shaderSupported = isRuntimeShaderSupported()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(if (shaderSupported) Modifier.layerBackdrop(backdrop) else Modifier),
+        ) {
+            BgEffectBackground(
+                dynamicBackground = shaderSupported,
+                isOs3Effect = true,
+                isFullSize = true,
+                modifier = Modifier.fillMaxSize(),
+            ) {}
+        }
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = if (matting) MiuixIcons.Glass.Cutout else MiuixIcons.Glass.AiScan,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .size(72.dp)
+                    .then(
+                        if (shaderSupported) {
+                            Modifier.textureBlur(
+                                backdrop = backdrop,
+                                shape = RoundedCornerShape(16.dp),
+                                blurRadius = 150f,
+                                noiseCoefficient = BlurDefaults.NoiseCoefficient,
+                                colors = BlurDefaults.blurColors(blendColors = dyeColors),
+                                contentBlendMode = ComposeBlendMode.DstIn,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+            Text(
+                text = "正在处理",
+                color = MiuixTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .then(
+                        if (shaderSupported) {
+                            Modifier.textureBlur(
+                                backdrop = backdrop,
+                                shape = RoundedCornerShape(16.dp),
+                                blurRadius = 150f,
+                                noiseCoefficient = BlurDefaults.NoiseCoefficient,
+                                colors = BlurDefaults.blurColors(blendColors = dyeColors),
+                                contentBlendMode = ComposeBlendMode.DstIn,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
         }
     }
 }
