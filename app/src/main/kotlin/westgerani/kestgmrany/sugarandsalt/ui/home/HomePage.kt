@@ -26,6 +26,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +46,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +67,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -73,6 +78,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
@@ -88,6 +94,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
@@ -589,8 +596,10 @@ fun HomePage(
                         }
                     },
                     actions = {
-                        GlassIconButton(
+                        GlassTipIconButton(
                             onClick = { if (!mattingModel) showTunePopup = !showTunePopup },
+                            tooltip = "输出设置",
+                            size = GlassTopAppBarDefaults.ButtonSize,
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = tunePopupAnchor,
                                 cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
@@ -607,8 +616,10 @@ fun HomePage(
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        GlassIconButton(
+                        GlassTipIconButton(
                             onClick = { showMoreMenu = !showMoreMenu },
+                            tooltip = "更多",
+                            size = GlassTopAppBarDefaults.ButtonSize,
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = moreMenuAnchor,
                                 cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
@@ -690,8 +701,9 @@ fun HomePage(
                         modifier = Modifier.size(SideButtonSlot),
                         contentAlignment = Alignment.Center,
                     ) {
-                        GlassIconButton(
+                        GlassTipIconButton(
                             onClick = { navigator.push(Route.Portfolio) },
+                            tooltip = "图片库",
                             backdrop = backdrop,
                             size = SideButtonSize,
                             modifier = Modifier.navTransitionSource(
@@ -828,8 +840,9 @@ fun HomePage(
                         modifier = Modifier.size(SideButtonSlot),
                         contentAlignment = Alignment.Center,
                     ) {
-                        GlassIconButton(
+                        GlassTipIconButton(
                             onClick = { if (hasImage) showImageMenu = !showImageMenu },
+                            tooltip = "分屏对比",
                             backdrop = backdrop,
                             size = SideButtonSize,
                             modifier = Modifier.glassPopupAnchor(
@@ -1083,6 +1096,48 @@ fun HomePage(
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun GlassTipIconButton(
+    onClick: () -> Unit,
+    tooltip: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
+    content: @Composable () -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val pressTint = GlassTopAppBarDefaults.buttonPressedOverlay()
+    TooltipBox(text = tooltip) {
+        Box(
+            modifier = Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    waitForUpOrCancellation()
+                    pressed = false
+                }
+            },
+        ) {
+            GlassIconButton(
+                onClick = onClick,
+                backdrop = backdrop,
+                size = size,
+                modifier = modifier,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(if (pressed) pressTint else Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    content()
+                }
+            }
         }
     }
 }
