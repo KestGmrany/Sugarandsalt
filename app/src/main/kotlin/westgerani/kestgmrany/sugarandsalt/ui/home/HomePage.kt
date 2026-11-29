@@ -154,7 +154,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
 private val CardCollapsedHeight = 400.dp
 private val SideButtonSlot = 64.dp
-private val SideButtonSize = 48.dp
+private val SideButtonSize = 56.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
@@ -922,12 +922,12 @@ fun HomePage(
                             modelMenuWidth = with(modelMenuDensity) { size.width.toDp() }
                         },
                     ) {
-                        if (models.isEmpty()) {
+                        if (models.isEmpty() && modelsLoaded) {
                             GlassPopupItem(
                                 text = "还没有导入模型",
                                 onClick = { showModelMenu = false },
                             )
-                        } else {
+                        } else if (models.isNotEmpty()) {
                             models.forEachIndexed { index, modelPackage ->
                                 val rowBounds = remember(index, modelPackage.id) { mutableStateOf(Rect.Zero) }
                                 val variants = modelPackage.models
