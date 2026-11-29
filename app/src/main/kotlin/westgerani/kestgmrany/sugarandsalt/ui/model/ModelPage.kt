@@ -50,12 +50,13 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Photos
 import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Album
+import top.yukonga.miuix.kmp.icon.glass.AiScan
+import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.Info
 import top.yukonga.miuix.kmp.icon.glass.NotesFill
-import top.yukonga.miuix.kmp.icon.glass.Tasks
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -315,17 +316,22 @@ internal fun Long.toReadableSize(): String {
 private data class ModelCardData(
     val name: String,
     val engine: String,
-    val tag: String,
+    val task: ModelTask,
     val scales: String,
     val variants: Int,
     val description: String,
 )
 
+private enum class ModelTask(val label: String) {
+    Upscale("超分"),
+    Matting("抠图"),
+}
+
 private val PreviewModels = listOf(
     ModelCardData(
         name = "Real-ESRGAN x4plus",
         engine = "NCNN",
-        tag = "通用",
+        task = ModelTask.Upscale,
         scales = "4",
         variants = 1,
         description = "这里先随便写点什么占位，用来看看两行介绍的密度和换行效果，正式文案以后再补上。",
@@ -333,7 +339,7 @@ private val PreviewModels = listOf(
     ModelCardData(
         name = "Real-CUGAN pro",
         engine = "NCNN",
-        tag = "动漫",
+        task = ModelTask.Upscale,
         scales = "2/3/4",
         variants = 3,
         description = "三个变体共用一套权重结构，这一行故意写长一点，看看超出两行时会不会被省略号截断。",
@@ -341,18 +347,18 @@ private val PreviewModels = listOf(
     ModelCardData(
         name = "SwinIR M",
         engine = "ONNX Runtime",
-        tag = "照片",
+        task = ModelTask.Upscale,
         scales = "4",
         variants = 1,
         description = "短介绍。",
     ),
     ModelCardData(
-        name = "Waifu2x CUnet",
-        engine = "NCNN",
-        tag = "线稿",
-        scales = "2",
-        variants = 2,
-        description = "占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字占位文字",
+        name = "BiRefNet portrait",
+        engine = "ONNX Runtime",
+        task = ModelTask.Matting,
+        scales = "",
+        variants = 1,
+        description = "抠图模型的占位介绍，这一张不显示放大倍数，用来对比徽章数量和左边对齐。",
     ),
 )
 
@@ -408,15 +414,24 @@ private fun ModelCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                ModelBadge(icon = MiuixIcons.Glass.Tasks, text = model.tag)
-                ModelBadge(icon = MiuixIcons.Glass.Album, text = "x" + model.scales)
+                ModelBadge(
+                    icon = if (model.task == ModelTask.Matting) MiuixIcons.Glass.Cutout else MiuixIcons.Glass.AiScan,
+                    text = model.task.label,
+                )
+                if (model.task == ModelTask.Upscale) {
+                    ModelBadge(icon = MiuixIcons.Photos, text = "x" + model.scales)
+                }
                 ModelBadge(icon = MiuixIcons.Glass.NotesFill, text = "${model.variants} 个模型")
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                IconButton(onClick = onDetails) {
+                IconButton(
+                    onClick = onDetails,
+                    backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+                    cornerRadius = 20.dp,
+                ) {
                     Icon(
                         imageVector = MiuixIcons.Glass.Info,
                         contentDescription = "模型详情",
@@ -424,7 +439,11 @@ private fun ModelCard(
                         modifier = Modifier.size(24.dp),
                     )
                 }
-                IconButton(onClick = onDelete) {
+                IconButton(
+                    onClick = onDelete,
+                    backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+                    cornerRadius = 20.dp,
+                ) {
                     Icon(
                         imageVector = MiuixIcons.Glass.Delete,
                         contentDescription = "删除模型",
