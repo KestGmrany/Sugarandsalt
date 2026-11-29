@@ -262,7 +262,6 @@ private fun AboutContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(88.dp)
                     .graphicsLayer {
