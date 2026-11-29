@@ -978,7 +978,6 @@ fun HomePage(
                                     onClick = {
                                         selectedModel = activeIndex
                                         selectedVariant = index
-                                        modelMenuOpen = false
                                     },
                                 )
                             }
