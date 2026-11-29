@@ -115,10 +115,10 @@ import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.extended.Photos
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.AiScan
+import top.yukonga.miuix.kmp.icon.glass.Create
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
-import top.yukonga.miuix.kmp.icon.glass.LeftSplitScreenOutline
 import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Pause
 import top.yukonga.miuix.kmp.icon.glass.Play
@@ -775,7 +775,11 @@ fun HomePage(
                                 )
                             }
                             TooltipIconButton(
-                                tooltip = if (running) "暂停" else "开始处理",
+                                tooltip = when {
+                                    imageState.uri == null -> "添加图片"
+                                    running -> "停止处理"
+                                    else -> "开始处理"
+                                },
                                 onClick = {
                                     when {
                                         imageState.uri == null -> mediaPicker.launch(
@@ -848,7 +852,7 @@ fun HomePage(
                             ),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
+                                imageVector = MiuixIcons.Glass.Create,
                                 contentDescription = "分屏",
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
@@ -897,7 +901,7 @@ fun HomePage(
                     anchor = imageMenuAnchor,
                     anchorContent = {
                         Icon(
-                            imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
+                            imageVector = MiuixIcons.Glass.Create,
                             contentDescription = "分屏",
                             modifier = Modifier.size(28.dp),
                         )
