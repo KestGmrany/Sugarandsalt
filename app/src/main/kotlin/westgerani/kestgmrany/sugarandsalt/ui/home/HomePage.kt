@@ -910,6 +910,7 @@ fun HomePage(
                                 GlassPopupItem(
                                     text = modelPackage.name,
                                     icon = taskIcon(modelPackage),
+                                    selected = variants.size == 1 && selectedModel == index,
                                     showArrow = variants.size > 1,
                                     arrowRotation = {
                                         if (modelMenuPackage?.id == modelPackage.id) {
