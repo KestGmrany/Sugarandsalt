@@ -56,12 +56,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -91,17 +89,13 @@ import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
@@ -109,7 +103,6 @@ import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.extended.Photos
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.AiScan
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.glass.Cutout
 import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.ImageFill
@@ -215,8 +208,6 @@ fun HomePage(
 
     var showModelMenu by remember { mutableStateOf(false) }
     val modelMenuAnchor = rememberGlassPopupAnchor()
-    var modelMenuBounds by remember { mutableStateOf(Rect.Zero) }
-    var modelMenuPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
     var showImageMenu by remember { mutableStateOf(false) }
@@ -289,6 +280,57 @@ fun HomePage(
         selectedFormat
     }
     val qualityEnabled = effectiveFormat.compressFormat != Bitmap.CompressFormat.PNG
+    val modelEntries = remember(models, selectedModel, selectedVariant) {
+        listOf(
+            DropdownEntry(
+                items = models.mapIndexed { packageIndex, modelPackage ->
+                    val variants = modelPackage.models.mapIndexed { variantIndex, variant ->
+                        DropdownItem(
+                            text = variant.name,
+                            selected = selectedModel == packageIndex && selectedVariant == variantIndex,
+                            onClick = {
+                                selectedModel = packageIndex
+                                selectedVariant = variantIndex
+                                showModelMenu = false
+                            },
+                        )
+                    }
+                    DropdownItem(
+                        text = modelPackage.name,
+                        icon = { modifier ->
+                            Icon(
+                                imageVector = if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
+                                    MiuixIcons.Glass.Cutout
+                                } else {
+                                    MiuixIcons.Glass.AiScan
+                                },
+                                contentDescription = null,
+                                modifier = modifier,
+                            )
+                        },
+                        selected = selectedModel == packageIndex,
+                        children = variants.takeIf { it.size > 1 },
+                        onClick = if (variants.size == 1) {
+                            {
+                                selectedModel = packageIndex
+                                selectedVariant = 0
+                                showModelMenu = false
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }.ifEmpty {
+                    listOf(
+                        DropdownItem(
+                            text = "还没有导入模型",
+                            onClick = { showModelMenu = false },
+                        ),
+                    )
+                },
+            ),
+        )
+    }
     val tuneEntries = remember(
         appState.outputFormat,
         appState.outputQuality,
@@ -440,6 +482,14 @@ fun HomePage(
     var toolbarHeight by remember { mutableIntStateOf(0) }
     val hasImage = imageState.uri != null
     val hasModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) != null
+    val currentModelTitle = models.getOrNull(selectedModel)?.let { modelPackage ->
+        val variant = modelPackage.models.getOrNull(selectedVariant)
+        if (modelPackage.models.size > 1 && variant != null) {
+            "${modelPackage.name} · ${variant.name}"
+        } else {
+            modelPackage.name
+        }
+    } ?: "未选择模型"
     val canRun = !hasImage || running || hasModel
     val canSave = hasImage && !running && imageState.processed
     val sideButtonSize = with(LocalDensity.current) {
@@ -468,32 +518,25 @@ fun HomePage(
                     navigationIcon = {
                         Row(
                             modifier = Modifier
-                                .glassPopupAnchorRow(modelMenuAnchor)
-                                .onGloballyPositioned { modelMenuBounds = it.boundsInWindow() }
+                                .glassPopupAnchor(
+                                    anchor = modelMenuAnchor,
+                                    cornerRadius = 14.dp,
+                                    floating = true,
+                                )
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
-                                ) {
-                                    modelMenuPackage = null
-                                    showModelMenu = true
-                                }
+                                ) { showModelMenu = true }
                                 .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
-                                modifier = Modifier.glassPopupAnchorValue(modelMenuAnchor),
+                                modifier = Modifier.glassPopupAnchorContent(modelMenuAnchor),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
                                 Text(
-                                    text = models.getOrNull(selectedModel)?.let { modelPackage ->
-                                        val variant = modelPackage.models.getOrNull(selectedVariant)
-                                        if (modelPackage.models.size > 1 && variant != null) {
-                                            "${modelPackage.name} · ${variant.name}"
-                                        } else {
-                                            modelPackage.name
-                                        }
-                                    } ?: "未选择模型",
+                                    text = currentModelTitle,
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -815,64 +858,32 @@ fun HomePage(
                     backdrop = backdrop,
                     collapseOnSelection = true,
                 )
-                GlassDropdownPopup(
+                GlassIconDropdownMenu(
                     show = showModelMenu,
-                    onDismissRequest = {
-                        showModelMenu = false
-                        modelMenuPackage = null
-                    },
-                    anchorBounds = modelMenuBounds,
-                    backdrop = backdrop,
+                    onDismissRequest = { showModelMenu = false },
                     anchor = modelMenuAnchor,
-                ) {
-                    val activePackage = modelMenuPackage
-                    if (models.isEmpty()) {
-                        GlassPopupItem(
-                            text = "还没有导入模型",
-                            onClick = { showModelMenu = false },
-                        )
-                    } else if (activePackage == null) {
-                        models.forEachIndexed { index, modelPackage ->
-                            GlassPopupItem(
-                                text = modelPackage.name,
-                                icon = if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
-                                    MiuixIcons.Glass.Cutout
-                                } else {
-                                    MiuixIcons.Glass.AiScan
-                                },
-                                selected = selectedModel == index,
-                                onClick = {
-                                    if (modelPackage.models.size > 1) {
-                                        modelMenuPackage = modelPackage
-                                    } else {
-                                        selectedModel = index
-                                        selectedVariant = 0
-                                        showModelMenu = false
-                                    }
-                                },
+                    anchorContent = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        ) {
+                            Text(
+                                text = currentModelTitle,
+                                style = MiuixTheme.textStyles.title4,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Icon(
+                                imageVector = MiuixIcons.Basic.ArrowUpDown,
+                                contentDescription = "选择模型",
                             )
                         }
-                    } else {
-                        val activeIndex = models.indexOfFirst { it.id == activePackage.id }
-                        GlassPopupItem(
-                            text = "返回",
-                            icon = MiuixIcons.Glass.ChevronBackward,
-                            onClick = { modelMenuPackage = null },
-                        )
-                        activePackage.models.forEachIndexed { index, variant ->
-                            GlassPopupItem(
-                                text = variant.name,
-                                selected = selectedModel == activeIndex && selectedVariant == index,
-                                onClick = {
-                                    selectedModel = activeIndex
-                                    selectedVariant = index
-                                    showModelMenu = false
-                                    modelMenuPackage = null
-                                },
-                            )
-                        }
-                    }
-                }
+                    },
+                    entries = modelEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
+                )
             }
         GlassDialog(
             show = showDeleteDialog,
