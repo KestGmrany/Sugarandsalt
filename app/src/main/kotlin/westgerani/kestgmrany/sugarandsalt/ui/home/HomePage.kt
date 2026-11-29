@@ -62,6 +62,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
@@ -398,6 +399,14 @@ fun HomePage(
 
     val displayBitmap = imageState.bitmap?.asImageBitmap()
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
+    var toolbarBounds by remember { mutableStateOf(Rect.Zero) }
+    val sideButtonBottomPadding = with(LocalDensity.current) {
+        if (toolbarBounds.height > 0f) {
+            (24.dp.toPx() + (toolbarBounds.height - GlassTopAppBarDefaults.ButtonSize.toPx()) / 2f).toDp()
+        } else {
+            34.dp
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -685,7 +694,9 @@ fun HomePage(
                 GlassFloatingToolbar(
                     backdrop = backdrop,
                     cornerRadius = 24.dp,
-                    modifier = Modifier.padding(bottom = 24.dp),
+                    modifier = Modifier
+                        .padding(bottom = 24.dp)
+                        .onGloballyPositioned { toolbarBounds = it.boundsInWindow() },
                 ) {
                     Row(
                         modifier = Modifier.padding(8.dp),
@@ -807,7 +818,7 @@ fun HomePage(
                 GlassIconButton(
                     onClick = {},
                     backdrop = backdrop,
-                    modifier = Modifier.padding(start = 12.dp, bottom = 34.dp),
+                    modifier = Modifier.padding(start = 12.dp, bottom = sideButtonBottomPadding),
                 ) {
                     Icon(
                         imageVector = MiuixIcons.ImageIcon,
@@ -828,7 +839,7 @@ fun HomePage(
                 GlassIconButton(
                     onClick = {},
                     backdrop = backdrop,
-                    modifier = Modifier.padding(end = 12.dp, bottom = 34.dp),
+                    modifier = Modifier.padding(end = 12.dp, bottom = sideButtonBottomPadding),
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
