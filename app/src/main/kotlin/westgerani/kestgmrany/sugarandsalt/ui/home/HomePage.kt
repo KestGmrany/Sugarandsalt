@@ -291,7 +291,6 @@ fun HomePage(
                             onClick = {
                                 selectedModel = packageIndex
                                 selectedVariant = variantIndex
-                                showModelMenu = false
                             },
                         )
                     }
@@ -308,13 +307,11 @@ fun HomePage(
                                 modifier = modifier,
                             )
                         },
-                        selected = selectedModel == packageIndex,
                         children = variants.takeIf { it.size > 1 },
                         onClick = if (variants.size == 1) {
                             {
                                 selectedModel = packageIndex
                                 selectedVariant = 0
-                                showModelMenu = false
                             }
                         } else {
                             null
@@ -518,16 +515,15 @@ fun HomePage(
                     navigationIcon = {
                         Row(
                             modifier = Modifier
-                                .glassPopupAnchor(
-                                    anchor = modelMenuAnchor,
-                                    cornerRadius = 14.dp,
-                                    floating = true,
-                                )
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                 ) { showModelMenu = true }
-                                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp)
+                                .glassPopupAnchor(
+                                    anchor = modelMenuAnchor,
+                                    cornerRadius = 14.dp,
+                                ),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
@@ -882,7 +878,7 @@ fun HomePage(
                     },
                     entries = modelEntries,
                     backdrop = backdrop,
-                    collapseOnSelection = true,
+                    collapseOnSelection = false,
                 )
             }
         GlassDialog(
