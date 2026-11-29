@@ -920,6 +920,7 @@ fun HomePage(
                             modelMenuOpen = false
                         },
                         simplified = true,
+                        stacked = modelMenuOpen,
                         anchor = modelMenuAnchor,
                         backdrop = backdrop,
                         anchorContent = {
