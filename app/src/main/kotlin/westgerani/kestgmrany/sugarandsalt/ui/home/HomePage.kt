@@ -65,7 +65,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import kotlinx.coroutines.Dispatchers
@@ -248,7 +247,7 @@ fun HomePage(
             pendingRoute = null
         }
     }
-    val imageEntries = remember(navigator) {
+    val imageEntries = remember(navigator, imageState.processed) {
         listOf(
             DropdownEntry(
                 items = listOf(
@@ -263,6 +262,7 @@ fun HomePage(
                     DropdownItem(
                         text = "图片对比",
                         selected = false,
+                        enabled = imageState.processed,
                         onClick = {
                             showImageMenu = false
                             pendingRoute = Route.ImageCompare
@@ -432,25 +432,12 @@ fun HomePage(
 
     val displayBitmap = imageState.bitmap?.asImageBitmap()
     val maxCardHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
-    var toolbarBounds by remember { mutableStateOf(Rect.Zero) }
-    var contentBounds by remember { mutableStateOf(Rect.Zero) }
-    val outsidePadding = GlassFloatingToolbarDefaults.OutSidePadding
+    var toolbarHeight by remember { mutableIntStateOf(0) }
+    val hasImage = imageState.uri != null
     val sideButtonSize = with(LocalDensity.current) {
-        val vertical = (outsidePadding.calculateTopPadding() + outsidePadding.calculateBottomPadding()).toPx()
-        if (toolbarBounds.height > vertical) (toolbarBounds.height - vertical).toDp() else 64.dp
-    }
-    val sideButtonBottomPadding = 24.dp + outsidePadding.calculateBottomPadding()
-    val sideButtonInset = with(LocalDensity.current) {
-        if (toolbarBounds.width > 0f && contentBounds.width > 0f) {
-            val gap = 12.dp.toPx()
-            val outside = outsidePadding.calculateLeftPadding(LayoutDirection.Ltr).toPx()
-            val buttonSize = sideButtonSize.toPx()
-            val left = toolbarBounds.left + outside - contentBounds.left - buttonSize - gap
-            val right = contentBounds.right - (toolbarBounds.right - outside) - buttonSize - gap
-            minOf(left, right).coerceAtLeast(8.dp.toPx()).toDp()
-        } else {
-            12.dp
-        }
+        val outside = GlassFloatingToolbarDefaults.OutSidePadding
+        val vertical = (outside.calculateTopPadding() + outside.calculateBottomPadding()).toPx()
+        if (toolbarHeight > vertical) (toolbarHeight - vertical).toDp() else 64.dp
     }
 
     Scaffold(
@@ -541,11 +528,7 @@ fun HomePage(
         },
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { contentBounds = it.boundsInWindow() },
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -746,179 +729,163 @@ fun HomePage(
                     fadeOut(tween(ToolbarShiftMillis)),
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                GlassFloatingToolbar(
-                    backdrop = backdrop,
-                    cornerRadius = 24.dp,
-                    modifier = Modifier
-                        .padding(bottom = 24.dp)
-                        .onGloballyPositioned { toolbarBounds = it.boundsInWindow() },
+                Row(
+                    modifier = Modifier.padding(bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                pendingDialog = PendingDialog.Delete
-                                toolbarVisible = false
-                            },
-                            enabled = imageState.uri != null && !running,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.Delete,
-                                contentDescription = "删除图片",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                pendingDialog = PendingDialog.Save
-                                toolbarVisible = false
-                            },
-                            enabled = imageState.uri != null && !running,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.Save,
-                                contentDescription = "保存图片",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                mediaPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            },
-                            enabled = imageState.uri != null && !running,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.Replace,
-                                contentDescription = "更换图片",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                when {
-                                    imageState.uri == null -> mediaPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                    )
-                                    running -> {
-                                        runToken = 0
-                                        running = false
-                                    }
-                                    else -> runToken += 1
-                                }
-                            },
-                        ) {
-                            Box(
-                                modifier = Modifier.size(28.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AnimatedContent(
-                                    targetState = when {
-                                        imageState.uri == null -> ToolbarAction.Add
-                                        running -> ToolbarAction.Pause
-                                        else -> ToolbarAction.Play
-                                    },
-                                    transitionSpec = {
-                                        (
-                                            fadeIn(tween(220)) +
-                                                scaleIn(initialScale = 0.7f, animationSpec = tween(220))
-                                            ) togetherWith (
-                                            fadeOut(tween(140)) +
-                                                scaleOut(targetScale = 0.7f, animationSpec = tween(140))
-                                            )
-                                    },
-                                    contentAlignment = Alignment.Center,
-                                ) { action ->
-                                    Icon(
-                                        imageVector = when (action) {
-                                            ToolbarAction.Add -> MiuixIcons.Glass.Add
-                                            ToolbarAction.Play -> MiuixIcons.Glass.Play
-                                            ToolbarAction.Pause -> MiuixIcons.Glass.Pause
-                                        },
-                                        contentDescription = when (action) {
-                                            ToolbarAction.Add -> "上传图片"
-                                            ToolbarAction.Play -> "运行模型"
-                                            ToolbarAction.Pause -> "停止运行"
-                                        },
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(28.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            AnimatedVisibility(
-                visible = toolbarVisible,
-                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeIn(tween(ToolbarShiftMillis)),
-                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeOut(tween(ToolbarShiftMillis)),
-                modifier = Modifier.align(Alignment.BottomStart),
-            ) {
-                GlassIconButton(
-                    onClick = { navigator.push(Route.Portfolio) },
-                    backdrop = backdrop,
-                    size = sideButtonSize,
-                    modifier = Modifier
-                        .padding(start = sideButtonInset, bottom = sideButtonBottomPadding)
-                        .navTransitionSource(
+                    GlassIconButton(
+                        onClick = { navigator.push(Route.Portfolio) },
+                        backdrop = backdrop,
+                        size = sideButtonSize,
+                        modifier = Modifier.navTransitionSource(
                             Route.Portfolio,
                             cornerRadius = sideButtonSize / 2,
                             containerColor = GlassTopAppBarDefaults.buttonFill(),
                             sourceKey = "portfolio",
                         ),
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.ImageIcon,
-                        contentDescription = "图片",
-                        tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            }
-            AnimatedVisibility(
-                visible = toolbarVisible,
-                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeIn(tween(ToolbarShiftMillis)),
-                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeOut(tween(ToolbarShiftMillis)),
-                modifier = Modifier.align(Alignment.BottomEnd),
-            ) {
-                GlassIconButton(
-                    onClick = { showImageMenu = !showImageMenu },
-                    backdrop = backdrop,
-                    size = sideButtonSize,
-                    modifier = Modifier
-                        .padding(end = sideButtonInset, bottom = sideButtonBottomPadding)
-                        .glassPopupAnchor(
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.ImageIcon,
+                            contentDescription = "图片",
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    GlassFloatingToolbar(
+                        backdrop = backdrop,
+                        cornerRadius = 24.dp,
+                        modifier = Modifier.onGloballyPositioned { toolbarHeight = it.size.height },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    pendingDialog = PendingDialog.Delete
+                                    toolbarVisible = false
+                                },
+                                enabled = imageState.uri != null && !running,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Delete,
+                                    contentDescription = "删除图片",
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    pendingDialog = PendingDialog.Save
+                                    toolbarVisible = false
+                                },
+                                enabled = imageState.uri != null && !running,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Save,
+                                    contentDescription = "保存图片",
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    mediaPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                enabled = imageState.uri != null && !running,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Glass.Replace,
+                                    contentDescription = "更换图片",
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    when {
+                                        imageState.uri == null -> mediaPicker.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                        running -> {
+                                            runToken = 0
+                                            running = false
+                                        }
+                                        else -> runToken += 1
+                                    }
+                                },
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(28.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AnimatedContent(
+                                        targetState = when {
+                                            imageState.uri == null -> ToolbarAction.Add
+                                            running -> ToolbarAction.Pause
+                                            else -> ToolbarAction.Play
+                                        },
+                                        transitionSpec = {
+                                            (
+                                                fadeIn(tween(220)) +
+                                                    scaleIn(initialScale = 0.7f, animationSpec = tween(220))
+                                                ) togetherWith (
+                                                fadeOut(tween(140)) +
+                                                    scaleOut(targetScale = 0.7f, animationSpec = tween(140))
+                                                )
+                                        },
+                                        contentAlignment = Alignment.Center,
+                                    ) { action ->
+                                        Icon(
+                                            imageVector = when (action) {
+                                                ToolbarAction.Add -> MiuixIcons.Glass.Add
+                                                ToolbarAction.Play -> MiuixIcons.Glass.Play
+                                                ToolbarAction.Pause -> MiuixIcons.Glass.Pause
+                                            },
+                                            contentDescription = when (action) {
+                                                ToolbarAction.Add -> "上传图片"
+                                                ToolbarAction.Play -> "运行模型"
+                                                ToolbarAction.Pause -> "停止运行"
+                                            },
+                                            tint = MiuixTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    GlassIconButton(
+                        onClick = { if (hasImage) showImageMenu = !showImageMenu },
+                        backdrop = backdrop,
+                        size = sideButtonSize,
+                        surfaceAlpha = if (hasImage) 1f else 0.38f,
+                        modifier = Modifier.glassPopupAnchor(
                             anchor = imageMenuAnchor,
                             cornerRadius = sideButtonSize / 2,
                             floating = true,
                         ),
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
-                        contentDescription = "分屏",
-                        tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .size(28.dp)
-                            .glassPopupAnchorContent(imageMenuAnchor),
-                    )
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Glass.LeftSplitScreenOutline,
+                            contentDescription = "分屏",
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .size(28.dp)
+                                .alpha(if (hasImage) 1f else 0.38f)
+                                .glassPopupAnchorContent(imageMenuAnchor),
+                        )
+                    }
                 }
             }
             TopLayer {
@@ -953,7 +920,7 @@ fun HomePage(
                     collapseOnSelection = true,
                 )
                 GlassIconDropdownMenu(
-                    show = showImageMenu,
+                    show = showImageMenu && hasImage,
                     onDismissRequest = { showImageMenu = false },
                     anchor = imageMenuAnchor,
                     anchorContent = {
