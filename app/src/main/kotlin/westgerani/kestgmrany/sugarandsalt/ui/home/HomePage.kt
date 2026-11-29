@@ -154,6 +154,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
 private val CardCollapsedHeight = 400.dp
 private val SideButtonSlot = 64.dp
+private val SideButtonSize = 48.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
@@ -210,6 +211,7 @@ fun HomePage(
     }
 
     var models by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
+    var modelsLoaded by remember { mutableStateOf(false) }
     var selectedModel by remember { mutableIntStateOf(0) }
     var selectedVariant by remember { mutableIntStateOf(0) }
 
@@ -218,6 +220,7 @@ fun HomePage(
             ModelStore.listPackages(context) to ModelStore.selectedId(context)
         }
         models = loaded.first
+        modelsLoaded = true
         val savedId = loaded.second
         if (savedId != null) {
             val packageIndex = models.indexOfFirst { modelPackage ->
@@ -559,7 +562,7 @@ fun HomePage(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
                                 Text(
-                                    text = currentModelTitle,
+                                    text = if (modelsLoaded) currentModelTitle else "",
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -616,7 +619,7 @@ fun HomePage(
         val contentPadding = pageContentPadding(
             innerPadding = innerPadding,
             outerPadding = padding,
-            extraBottom = 24.dp + outsideBottom + SideButtonSlot + CardVerticalGap,
+            extraBottom = 24.dp + outsideBottom + SideButtonSize + CardVerticalGap,
         )
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -677,10 +680,10 @@ fun HomePage(
                         GlassIconButton(
                             onClick = { navigator.push(Route.Portfolio) },
                             backdrop = backdrop,
-                            size = SideButtonSlot,
+                            size = SideButtonSize,
                             modifier = Modifier.navTransitionSource(
                                 Route.Portfolio,
-                                cornerRadius = SideButtonSlot / 2,
+                                cornerRadius = SideButtonSize / 2,
                                 containerColor = GlassTopAppBarDefaults.buttonFill(),
                                 sourceKey = "portfolio",
                             ),
@@ -815,10 +818,10 @@ fun HomePage(
                         GlassIconButton(
                             onClick = { if (hasImage) showImageMenu = !showImageMenu },
                             backdrop = backdrop,
-                            size = SideButtonSlot,
+                            size = SideButtonSize,
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = imageMenuAnchor,
-                                cornerRadius = SideButtonSlot / 2,
+                                cornerRadius = SideButtonSize / 2,
                                 floating = true,
                             ),
                         ) {
@@ -902,7 +905,7 @@ fun HomePage(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
                                 Text(
-                                    text = currentModelTitle,
+                                    text = if (modelsLoaded) currentModelTitle else "",
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
