@@ -910,11 +910,6 @@ fun HomePage(
                                 GlassPopupItem(
                                     text = modelPackage.name,
                                     icon = taskIcon(modelPackage),
-                                    summary = if (selectedModel == index && variants.size > 1) {
-                                        variants.getOrNull(selectedVariant)?.name
-                                    } else {
-                                        null
-                                    },
                                     showArrow = variants.size > 1,
                                     arrowRotation = {
                                         if (modelMenuPackage?.id == modelPackage.id) {
@@ -936,6 +931,7 @@ fun HomePage(
                                         } else {
                                             selectedModel = index
                                             selectedVariant = 0
+                                            showModelMenu = false
                                         }
                                     },
                                 )
@@ -961,11 +957,6 @@ fun HomePage(
                             GlassPopupItem(
                                 text = activePackage.name,
                                 icon = taskIcon(activePackage),
-                                summary = if (selectedModel == activeIndex) {
-                                    activePackage.models.getOrNull(selectedVariant)?.name
-                                } else {
-                                    null
-                                },
                                 showArrow = true,
                                 arrowRotation = {
                                     modelMenuArrow.value * (1f - modelMenuAnchor.secondaryBackProgress)
