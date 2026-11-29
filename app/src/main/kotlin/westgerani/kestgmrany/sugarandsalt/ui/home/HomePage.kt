@@ -557,12 +557,13 @@ fun HomePage(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
                                     ) { showModelMenu = true }
+                                    .alpha(if (modelsLoaded) 1f else 0f)
                                     .glassPopupAnchorContent(modelMenuAnchor),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
                                 Text(
-                                    text = if (modelsLoaded) currentModelTitle else "",
+                                    text = currentModelTitle,
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -901,11 +902,12 @@ fun HomePage(
                         backdrop = backdrop,
                         anchorContent = {
                             Row(
+                                modifier = Modifier.alpha(if (modelsLoaded) 1f else 0f),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
                                 Text(
-                                    text = if (modelsLoaded) currentModelTitle else "",
+                                    text = currentModelTitle,
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
