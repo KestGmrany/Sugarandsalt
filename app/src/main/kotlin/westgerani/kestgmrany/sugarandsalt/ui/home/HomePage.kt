@@ -573,9 +573,8 @@ fun HomePage(
             } else {
                 LocalConfiguration.current.screenHeightDp.dp
             }
-            val aboveToolbar = (viewport - contentPadding.calculateTopPadding() - sideButtonSize - 36.dp)
+            (viewport - contentPadding.calculateTopPadding() - sideButtonSize - 36.dp)
                 .coerceAtLeast(160.dp)
-            minOf(viewport * 0.6f, aboveToolbar)
         }
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
