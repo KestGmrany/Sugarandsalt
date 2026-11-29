@@ -515,19 +515,21 @@ fun HomePage(
                     navigationIcon = {
                         Row(
                             modifier = Modifier
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) { showModelMenu = true }
-                                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp)
+                                .padding(start = 16.dp)
+                                .height(GlassTopAppBarDefaults.ButtonSize)
                                 .glassPopupAnchor(
                                     anchor = modelMenuAnchor,
-                                    cornerRadius = 14.dp,
+                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
                                 ),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
-                                modifier = Modifier.glassPopupAnchorContent(modelMenuAnchor),
+                                modifier = Modifier
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { showModelMenu = true }
+                                    .glassPopupAnchorContent(modelMenuAnchor),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
