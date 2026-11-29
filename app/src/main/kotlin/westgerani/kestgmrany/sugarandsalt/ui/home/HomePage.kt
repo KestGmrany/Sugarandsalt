@@ -70,6 +70,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -103,6 +104,7 @@ import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
@@ -126,6 +128,7 @@ import top.yukonga.miuix.kmp.icon.glass.Play
 import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Save
 import top.yukonga.miuix.kmp.icon.glass.Tune
+import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
@@ -226,6 +229,11 @@ fun HomePage(
     var modelMenuRowBounds by remember { mutableStateOf(Rect.Zero) }
     var modelMenuWidth by remember { mutableStateOf(0.dp) }
     val modelMenuDensity = LocalDensity.current
+    val modelMenuArrowTurn = CascadingPopupDefaults.arrowRotation(LocalLayoutDirection.current)
+    val modelMenuArrow = animateFloatAsState(
+        targetValue = if (modelMenuOpen) modelMenuArrowTurn else 0f,
+        animationSpec = CascadingPopupDefaults.arrowSpring(modelMenuOpen),
+    )
     val modelMenuPrimaryBackdrop = rememberLayerBackdrop()
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
@@ -899,8 +907,20 @@ fun HomePage(
                                 GlassPopupItem(
                                     text = modelPackage.name,
                                     icon = taskIcon(modelPackage),
+                                    summary = if (selectedModel == index && variants.size > 1) {
+                                        variants.getOrNull(selectedVariant)?.name
+                                    } else {
+                                        null
+                                    },
                                     selected = selectedModel == index,
                                     showArrow = variants.size > 1,
+                                    arrowRotation = {
+                                        if (modelMenuPackage?.id == modelPackage.id) {
+                                            modelMenuArrow.value * (1f - modelMenuAnchor.secondaryBackProgress)
+                                        } else {
+                                            0f
+                                        }
+                                    },
                                     modifier = Modifier.onGloballyPositioned { coordinates ->
                                         if (modelMenuPackage == null) {
                                             rowBounds.value = coordinates.boundsInWindow()
@@ -939,10 +959,24 @@ fun HomePage(
                             GlassPopupItem(
                                 text = activePackage.name,
                                 icon = taskIcon(activePackage),
+                                summary = if (selectedModel == activeIndex) {
+                                    activePackage.models.getOrNull(selectedVariant)?.name
+                                } else {
+                                    null
+                                },
                                 showArrow = true,
+                                arrowRotation = {
+                                    modelMenuArrow.value * (1f - modelMenuAnchor.secondaryBackProgress)
+                                },
                                 onClick = { modelMenuOpen = false },
                             )
-                            HorizontalDivider()
+                            HorizontalDivider(
+                                modifier = Modifier.padding(
+                                    horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
+                                    vertical = GlassPopupDefaults.DividerPaddingVertical,
+                                ),
+                                thickness = GlassPopupDefaults.DividerThickness,
+                            )
                             activePackage.models.forEachIndexed { index, variant ->
                                 GlassPopupItem(
                                     text = variant.name,
