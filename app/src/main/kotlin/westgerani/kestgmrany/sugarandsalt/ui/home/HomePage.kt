@@ -13,7 +13,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -440,6 +441,13 @@ fun HomePage(
         targetValue = if (imageState.revealed) 1f else 0f,
         animationSpec = if (imageState.revealed) tween(220) else snap(),
     )
+    val cardMorph = remember { Animatable(if (imageState.bitmap == null) 0f else 1f) }
+    LaunchedEffect(imageState.bitmap) {
+        cardMorph.animateTo(
+            targetValue = if (imageState.bitmap == null) 0f else 1f,
+            animationSpec = tween(MorphDurationMillis),
+        )
+    }
     val runOverlay by animateFloatAsState(
         targetValue = if (running) 1f else 0f,
         animationSpec = tween(420),
@@ -621,14 +629,8 @@ fun HomePage(
                             } else {
                                 availableWidth
                             }
-                            val cardHeight by animateDpAsState(
-                                targetValue = targetHeight,
-                                animationSpec = tween(MorphDurationMillis),
-                            )
-                            val cardWidth by animateDpAsState(
-                                targetValue = targetWidth,
-                                animationSpec = tween(MorphDurationMillis),
-                            )
+                            val cardHeight = lerp(CardCollapsedHeight, targetHeight, cardMorph.value)
+                            val cardWidth = lerp(availableWidth, targetWidth, cardMorph.value)
                             Card(
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
