@@ -180,6 +180,7 @@ fun HomePage(
     val navigator = LocalNavigator.current
     val navScope = LocalNavTransitionScope.current
     val portfolioState = LocalPortfolioState.current
+    val imageState = LocalHomeImageState.current
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
@@ -306,7 +307,6 @@ fun HomePage(
     var sampleOneIndex by remember { mutableIntStateOf(0) }
     var sampleTwoIndex by remember { mutableIntStateOf(1) }
 
-    val imageState = LocalHomeImageState.current
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var runToken by remember { mutableIntStateOf(0) }
