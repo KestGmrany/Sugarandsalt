@@ -106,6 +106,7 @@ import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
 import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
+import top.yukonga.miuix.kmp.icon.extended.Photos
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Cutout
@@ -429,51 +430,9 @@ fun HomePage(
         Toast.makeText(context, if (saved) "已保存到相册" else "保存失败", Toast.LENGTH_SHORT).show()
     }
 
-    val placeholderAlpha by animateFloatAsState(
-        targetValue = if (imageState.uri != null) 0f else 1f,
-        animationSpec = tween(200),
-    )
-    val coverAlpha by animateFloatAsState(
-        targetValue = if (imageState.uri != null) 1f else 0f,
-        animationSpec = if (imageState.uri != null) snap() else tween(220),
-    )
-    val imageAlpha by animateFloatAsState(
-        targetValue = if (imageState.revealed) 1f else 0f,
-        animationSpec = if (imageState.revealed) tween(220) else snap(),
-    )
-    val cardMorph = remember { Animatable(if (imageState.bitmap == null) 0f else 1f) }
-    LaunchedEffect(imageState.bitmap) {
-        cardMorph.animateTo(
-            targetValue = if (imageState.bitmap == null) 0f else 1f,
-            animationSpec = tween(MorphDurationMillis),
-        )
-    }
-    val runOverlay by animateFloatAsState(
-        targetValue = if (running) 1f else 0f,
-        animationSpec = tween(420),
-    )
-    val badgeBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surfaceContainer)
-    val runBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     val isInDark = isInDarkTheme()
-    val runLogoBlend = remember(isInDark) {
-        if (isInDark) {
-            listOf(
-                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
-                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
-            )
-        } else {
-            listOf(
-                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
-                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab),
-            )
-        }
-    }
-
     val displayBitmap = imageState.bitmap?.asImageBitmap()
     var toolbarHeight by remember { mutableIntStateOf(0) }
-    var listViewportHeight by remember { mutableIntStateOf(0) }
     val hasImage = imageState.uri != null
     val hasModel = models.getOrNull(selectedModel)?.models?.firstOrNull() != null
     val canRun = !hasImage || running || hasModel
@@ -577,181 +536,42 @@ fun HomePage(
             outerPadding = padding,
             extraBottom = 24.dp + outsideBottom + sideButtonSize + CardVerticalGap,
         )
-        val maxCardHeight = with(LocalDensity.current) {
-            val viewport = if (listViewportHeight > 0) {
-                listViewportHeight.toDp()
-            } else {
-                LocalConfiguration.current.screenHeightDp.dp
-            }
-            (
-                viewport - contentPadding.calculateTopPadding() - CardVerticalGap - 24.dp -
-                    outsideBottom - sideButtonSize - CardVerticalGap
-                ).coerceAtLeast(160.dp)
-        }
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
-                LazyColumn(
-                    state = lazyListState,
-                    overscrollEffect = null,
+                Box(
                     modifier = Modifier
-                        .pageScrollModifiers(
-                            true,
-                            true,
-                            scrollBehavior,
-                        )
-                        .onGloballyPositioned { listViewportHeight = it.size.height },
-                    contentPadding = contentPadding,
+                        .fillMaxSize()
+                        .padding(contentPadding),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    item(key = "upload") {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = CardHorizontalPadding.dp)
-                                .padding(top = CardVerticalGap),
+                    if (displayBitmap == null) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            val availableWidth = maxWidth
-                            val ratio = imageState.bitmap?.let { image ->
-                                image.height.toFloat() / image.width.toFloat()
-                            }
-                            val naturalHeight = ratio?.let { availableWidth * it }
-                            val capped = naturalHeight != null && naturalHeight > maxCardHeight
-                            val targetHeight = when {
-                                naturalHeight == null -> CardCollapsedHeight
-                                capped -> maxCardHeight
-                                else -> naturalHeight
-                            }
-                            val targetWidth = if (capped) {
-                                maxCardHeight / ratio
-                            } else {
-                                availableWidth
-                            }
-                            val cardHeight = lerp(CardCollapsedHeight, targetHeight, cardMorph.value)
-                            val cardWidth = lerp(availableWidth, targetWidth, cardMorph.value)
-                            Card(
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .width(cardWidth)
-                                    .height(cardHeight),
-                                cornerRadius = CardCornerRadius,
-                                insideMargin = PaddingValues(0.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(CardCornerRadius)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .then(if (blurActive) Modifier.layerBackdrop(badgeBackdrop) else Modifier),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.alpha(placeholderAlpha),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = MiuixIcons.Glass.ImageFill,
-                                                contentDescription = null,
-                                                tint = MiuixTheme.colorScheme.onSurface,
-                                                modifier = Modifier.size(48.dp),
-                                            )
-                                            Text(
-                                                text = "请先上传图片",
-                                                style = MiuixTheme.textStyles.footnote1,
-                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                            )
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .alpha(coverAlpha)
-                                                .background(MiuixTheme.colorScheme.surfaceContainer),
-                                        )
-                                        displayBitmap?.let { image ->
-                                            Image(
-                                                bitmap = image,
-                                                contentDescription = null,
-                                                modifier = Modifier.fillMaxSize().alpha(imageAlpha),
-                                                contentScale = ContentScale.Fit,
-                                            )
-                                        }
-                                    }
-                                    if (runOverlay > 0.01f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .alpha(runOverlay),
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .then(if (blurActive) Modifier.layerBackdrop(runBackdrop) else Modifier),
-                                            ) {
-                                                BgEffectBackground(
-                                                    dynamicBackground = isRuntimeShaderSupported(),
-                                                    isOs3Effect = true,
-                                                    isFullSize = true,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                ) {}
-                                            }
-                                            Icon(
-                                                imageVector = MiuixIcons.Glass.AiScan,
-                                                contentDescription = "处理中",
-                                                tint = MiuixTheme.colorScheme.onBackground,
-                                                modifier = Modifier
-                                                    .align(Alignment.Center)
-                                                    .size(56.dp)
-                                                    .then(
-                                                        if (blurActive) {
-                                                            Modifier.textureBlur(
-                                                                backdrop = runBackdrop,
-                                                                shape = RoundedCornerShape(16.dp),
-                                                                blurRadius = 150f,
-                                                                colors = BlurDefaults.blurColors(blendColors = runLogoBlend),
-                                                                contentBlendMode = ComposeBlendMode.DstIn,
-                                                            )
-                                                        } else {
-                                                            Modifier
-                                                        },
-                                                    ),
-                                            )
-                                        }
-                                    }
-                                    if (displayBitmap != null && !running) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .padding(bottom = 12.dp)
-                                                .background(
-                                                    if (blurActive) Color.Transparent else Color.Gray.copy(alpha = 0.55f),
-                                                    BadgeShape,
-                                                )
-                                                .textureBlur(
-                                                    backdrop = badgeBackdrop,
-                                                    shape = BadgeShape,
-                                                    blurRadius = 16f,
-                                                    colors = BadgeBlurColors,
-                                                    enabled = blurActive,
-                                                )
-                                                .padding(horizontal = 12.dp, vertical = 5.dp),
-                                        ) {
-                                            Text(
-                                                text = if (imageState.processed) "已处理" else "未处理",
-                                                style = MiuixTheme.textStyles.footnote1,
-                                                color = Color.White,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                            Icon(
+                                imageVector = MiuixIcons.Photos,
+                                contentDescription = null,
+                                tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
+                                modifier = Modifier.size(96.dp),
+                            )
+                            Text(
+                                text = "无图片上传",
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
                         }
+                    } else {
+                        Image(
+                            bitmap = displayBitmap,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
