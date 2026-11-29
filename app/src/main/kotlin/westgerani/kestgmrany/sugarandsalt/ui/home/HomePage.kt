@@ -494,7 +494,7 @@ fun HomePage(
     val currentModelTitle = models.getOrNull(selectedModel)?.let { modelPackage ->
         val variant = modelPackage.models.getOrNull(selectedVariant)
         if (modelPackage.models.size > 1 && variant != null) {
-            "${modelPackage.name} · ${variant.name}"
+            "${modelPackage.name} ${variant.name}"
         } else {
             modelPackage.name
         }
@@ -561,7 +561,7 @@ fun HomePage(
                     },
                     actions = {
                         GlassIconButton(
-                            onClick = { showTunePopup = !showTunePopup },
+                            onClick = { if (!mattingModel) showTunePopup = !showTunePopup },
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = tunePopupAnchor,
                                 cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
@@ -573,6 +573,7 @@ fun HomePage(
                                 contentDescription = "Tune",
                                 modifier = Modifier
                                     .size(28.dp)
+                                    .alpha(if (mattingModel) 0.38f else 1f)
                                     .glassPopupAnchorContent(tunePopupAnchor),
                             )
                         }
