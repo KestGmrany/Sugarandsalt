@@ -2,6 +2,9 @@ package westgerani.kestgmrany.sugarandsalt.upscale
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import java.io.File
 
 data class UpscaleModel(
@@ -46,6 +49,9 @@ data class UpscalePackage(
 }
 
 object ModelStore {
+
+    var revision by mutableIntStateOf(0)
+        private set
 
     private const val PREFS_NAME = "upscale_models"
     private const val KEY_SELECTED = "selected_model"
@@ -113,6 +119,7 @@ object ModelStore {
             if (first != null) {
                 setSelectedId(context, first.id)
             }
+            revision++
         }
         return result
     }
@@ -121,6 +128,7 @@ object ModelStore {
         val result = ModelPackage.importOnnxFiles(context, uris)
         if (result is ModelImportResult.Success) {
             readPackage(result.dir)?.models?.firstOrNull()?.let { setSelectedId(context, it.id) }
+            revision++
         }
         return result
     }
@@ -132,6 +140,7 @@ object ModelStore {
             if (selected != null && selected.startsWith("${modelPackage.id}/")) {
                 setSelectedId(context, null)
             }
+            revision++
         }
         return deleted
     }

@@ -111,6 +111,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
@@ -216,7 +217,7 @@ fun HomePage(
     var selectedModel by remember { mutableIntStateOf(0) }
     var selectedVariant by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(modelsRefresh) {
+    LaunchedEffect(modelsRefresh, ModelStore.revision) {
         val keepId = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.id
         val loaded = withContext(Dispatchers.IO) {
             ModelStore.listPackages(context) to (keepId ?: ModelStore.selectedId(context))
@@ -255,6 +256,7 @@ fun HomePage(
         if (showModelMenu) modelsRefresh++
     }
     val modelMenuAnchor = rememberGlassPopupAnchor()
+    val modelTitleInteraction = remember { MutableInteractionSource() }
     var modelMenuPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var modelMenuOpen by remember { mutableStateOf(false) }
     var modelMenuRowBounds by remember { mutableStateOf(Rect.Zero) }
@@ -563,9 +565,10 @@ fun HomePage(
                             Row(
                                 modifier = Modifier
                                     .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
+                                        interactionSource = modelTitleInteraction,
                                         indication = null,
                                     ) { showModelMenu = true }
+                                    .glassPress(modelTitleInteraction)
                                     .alpha(if (modelsLoaded) 1f else 0f)
                                     .glassPopupAnchorContent(modelMenuAnchor),
                                 verticalAlignment = Alignment.CenterVertically,
