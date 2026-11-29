@@ -528,7 +528,6 @@ fun HomePage(
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var shownSource by remember { mutableStateOf<String?>(null) }
     val sceneAlpha = remember { Animatable(0f) }
-    val sceneScale = remember { Animatable(1f) }
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
 
@@ -538,11 +537,9 @@ fun HomePage(
         if (target == null) {
             if (shown != null) {
                 sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
-                sceneScale.animateTo(0.96f, tween(ImageFadeMillis))
             }
             shownBitmap = null
             shownSource = null
-            sceneScale.snapTo(1f)
             return@LaunchedEffect
         }
         val ratio = target.width.toFloat() / target.height
@@ -551,9 +548,7 @@ fun HomePage(
             shownSource = sceneSource
             sceneRatio.snapTo(ratio)
             sceneAlpha.snapTo(0f)
-            sceneScale.snapTo(0.96f)
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
-            sceneScale.animateTo(1f, tween(ImageFadeMillis))
             return@LaunchedEffect
         }
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
@@ -562,7 +557,6 @@ fun HomePage(
             shownBitmap = target
             shownSource = sceneSource
             sceneRatio.animateTo(ratio, tween(ImageMorphMillis))
-            sceneScale.snapTo(1f)
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             scenePlaceholder.animateTo(0f, tween(ImageFadeMillis))
         } else {
@@ -703,8 +697,8 @@ fun HomePage(
                 ) {
                     AnimatedVisibility(
                         visible = shownBitmap == null,
-                        enter = fadeIn(tween(ImageFadeMillis)) + scaleIn(tween(ImageFadeMillis), initialScale = 0.96f),
-                        exit = fadeOut(tween(ImageFadeMillis)) + scaleOut(tween(ImageFadeMillis), targetScale = 0.96f),
+                        enter = fadeIn(tween(ImageFadeMillis)),
+                        exit = fadeOut(tween(ImageFadeMillis)),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -727,11 +721,7 @@ fun HomePage(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(sceneRatio.value)
-                                .graphicsLayer {
-                                    scaleX = sceneScale.value
-                                    scaleY = sceneScale.value
-                                },
+                                .aspectRatio(sceneRatio.value),
                         ) {
                             Box(
                                 modifier = Modifier
