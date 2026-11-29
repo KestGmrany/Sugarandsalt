@@ -321,10 +321,13 @@ fun HomePage(
                             )
                         },
                     ),
+                ),
+            ),
+            DropdownEntry(
+                items = listOf(
                     DropdownItem(
                         text = "跟随原格式",
                         selected = appState.followSourceFormat,
-                        summary = "输出 ${effectiveFormat.label}",
                         onClick = {
                             updateAppState { state -> state.copy(followSourceFormat = !state.followSourceFormat) }
                         },
