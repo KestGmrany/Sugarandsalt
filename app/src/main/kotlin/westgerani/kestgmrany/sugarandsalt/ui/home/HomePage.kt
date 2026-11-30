@@ -15,7 +15,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
@@ -175,9 +174,7 @@ private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
 private const val ProcessingSceneEnterMillis = 320L
-private const val ProcessingBlurEnterMillis = 260
-private const val ProcessingBlurDelayMillis = 100
-private const val ProcessingDimEnterMillis = 220
+private const val ProcessingEnterMillis = 260
 private const val ProcessingParticleEnterMillis = 220
 private const val ProcessingParticleDelayMillis = 260
 private const val ProcessingBlurBase = 0.35f
@@ -469,20 +466,10 @@ fun HomePage(
             processingReportAt = 0L
             processingInterval = 0L
             launch {
-                processingBlur.animateTo(
-                    1f,
-                    tween(
-                        ProcessingBlurEnterMillis,
-                        delayMillis = ProcessingBlurDelayMillis,
-                        easing = LinearOutSlowInEasing,
-                    ),
-                )
+                processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
             }
             launch {
-                processingScene.animateTo(
-                    1f,
-                    tween(ProcessingDimEnterMillis, easing = LinearEasing),
-                )
+                processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
             }
         } else {
             processingBlur.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
