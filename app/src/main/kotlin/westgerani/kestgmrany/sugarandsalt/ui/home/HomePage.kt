@@ -649,12 +649,11 @@ fun HomePage(
             shownSource = sceneSource
             sceneRatio.snapTo(ratio)
             scenePlaceholder.snapTo(0f)
-            sceneAlpha.snapTo(0f)
+            sceneAlpha.snapTo(1f)
             mattingBright.snapTo(0f)
             mattingDim.snapTo(0f)
-            delay(ProcessingExitMillis.toLong() + 60L)
-            sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             if (mattingBase != null) {
+                delay(ProcessingExitMillis.toLong() + 40L)
                 mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
                 mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
                 mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
