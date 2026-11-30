@@ -1263,6 +1263,7 @@ private fun ProcessingScene(
                 dynamicBackground = shaderSupported,
                 isOs3Effect = true,
                 isFullSize = true,
+                surfaceColor = MiuixTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxSize(),
                 alpha = drain,
             ) {}
