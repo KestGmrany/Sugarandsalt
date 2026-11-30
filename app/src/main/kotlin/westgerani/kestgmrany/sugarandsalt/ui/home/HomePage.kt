@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -436,6 +437,13 @@ fun HomePage(
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var processingProgress by remember { mutableFloatStateOf(0f) }
+    val processingCreep = remember { Animatable(0f) }
+    LaunchedEffect(running) {
+        if (running) {
+            processingCreep.snapTo(0f)
+            processingCreep.animateTo(0.6f, tween(30000, easing = LinearEasing))
+        }
+    }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
@@ -778,7 +786,9 @@ fun HomePage(
                                 ProcessingScene(
                                     matting = mattingModel,
                                     dyeColors = processingDye,
-                                    drain = { (1f - processingProgress).coerceIn(0f, 1f) },
+                                    drain = {
+                                        1f - maxOf(processingCreep.value, processingProgress).coerceIn(0f, 1f)
+                                    },
                                 )
                             }
                         }
@@ -1245,6 +1255,7 @@ private fun ProcessingScene(
                 tint = MiuixTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .size(72.dp)
+                    .graphicsLayer { alpha = drain() }
                     .then(
                         if (shaderSupported) {
                             Modifier.textureBlur(
@@ -1267,6 +1278,7 @@ private fun ProcessingScene(
                 fontSize = 20.sp,
                 modifier = Modifier
                     .padding(top = 10.dp)
+                    .graphicsLayer { alpha = drain() }
                     .then(
                         if (shaderSupported) {
                             Modifier.textureBlur(
