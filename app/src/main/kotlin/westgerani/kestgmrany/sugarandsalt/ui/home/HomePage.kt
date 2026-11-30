@@ -1291,28 +1291,29 @@ private fun ProcessingParticles(
     active: Boolean,
 ) {
     val transition = rememberInfiniteTransition(label = "processingParticles")
-    val time = transition.animateFloat(
+    val frame = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(ProcessingParticleMillis, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
-        label = "processingParticleTime",
+        label = "processingParticleFrame",
     )
+    val baseNanos = remember { System.nanoTime() }
     val held = remember { ProcessingTimeHolder() }
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val now = if (active) {
-            held.value = time.value
-            held.value
+        frame.value
+        val elapsedSeconds = if (active) {
+            ((System.nanoTime() - baseNanos) / 1_000_000_000f).also { held.value = it }
         } else {
             held.value
         }
         val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
         repeat(ProcessingParticleCount) { index ->
-            val speed = 0.7f + particleHash(index * 13 + 5) * 0.9f
+            val rate = 0.22f + particleHash(index * 13 + 5) * 0.2f
             val offset = particleHash(index * 29 + 11)
-            val clock = now * speed + offset
+            val clock = elapsedSeconds * rate + offset
             val cycle = clock.toInt()
             val phase = clock - cycle
             val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f) * fade * 0.85f
