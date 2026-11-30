@@ -175,10 +175,11 @@ private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
 private const val ProcessingSceneEnterMillis = 320L
-private const val ProcessingBlurEnterMillis = 180
-private const val ProcessingDimEnterMillis = 280
+private const val ProcessingBlurEnterMillis = 260
+private const val ProcessingBlurDelayMillis = 100
+private const val ProcessingDimEnterMillis = 220
 private const val ProcessingParticleEnterMillis = 220
-private const val ProcessingParticleDelayMillis = 140
+private const val ProcessingParticleDelayMillis = 260
 private const val ProcessingBlurBase = 0.35f
 private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
@@ -470,7 +471,11 @@ fun HomePage(
             launch {
                 processingBlur.animateTo(
                     1f,
-                    tween(ProcessingBlurEnterMillis, easing = LinearOutSlowInEasing),
+                    tween(
+                        ProcessingBlurEnterMillis,
+                        delayMillis = ProcessingBlurDelayMillis,
+                        easing = LinearOutSlowInEasing,
+                    ),
                 )
             }
             launch {
@@ -598,6 +603,7 @@ fun HomePage(
     }
 
     val isInDark = isInDarkTheme()
+    val blurEnabled = appState.blurEnabled
     val sceneBitmap = imageState.bitmap
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -824,7 +830,7 @@ fun HomePage(
                                         val progress = (1f - processingDrain.value).coerceIn(0f, 1f)
                                         val strength = processingBlur.value *
                                             (ProcessingBlurBase + (1f - ProcessingBlurBase) * progress)
-                                        renderEffect = if (strength > 0.01f) {
+                                        renderEffect = if (blurEnabled && strength > 0.01f) {
                                             val radius = strength * ProcessingBlurRadius
                                             BlurEffect(radius, radius, TileMode.Decal)
                                         } else {
