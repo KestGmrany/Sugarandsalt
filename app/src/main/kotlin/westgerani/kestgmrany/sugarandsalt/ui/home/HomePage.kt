@@ -173,11 +173,11 @@ private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
+private const val ProcessingExitMillis = 360
 private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
 private const val ProcessingParticleEnterMillis = 220
 private const val ProcessingParticleDelayMillis = 260
-private const val ProcessingBlurBase = 0.35f
 private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
 private const val ProcessingParticleCount = 26
@@ -483,9 +483,9 @@ fun HomePage(
                 )
             }
         } else {
-            processingBlur.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
-            processingScene.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
-            processingParticles.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
+            processingBlur.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
+            processingScene.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
+            processingParticles.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
         }
     }
     LaunchedEffect(processingProgress, running) {
@@ -826,11 +826,8 @@ fun HomePage(
                                     .fillMaxSize()
                                     .graphicsLayer {
                                         alpha = sceneAlpha.value
-                                        val progress = (1f - processingDrain.value).coerceIn(0f, 1f)
-                                        val strength = processingBlur.value *
-                                            (ProcessingBlurBase + (1f - ProcessingBlurBase) * progress)
-                                        renderEffect = if (blurEnabled && strength > 0.01f) {
-                                            val radius = strength * ProcessingBlurRadius
+                                        val radius = processingBlur.value * ProcessingBlurRadius
+                                        renderEffect = if (blurEnabled && radius > 0.5f) {
                                             BlurEffect(radius, radius, TileMode.Decal)
                                         } else {
                                             null
@@ -846,6 +843,7 @@ fun HomePage(
                             ProcessingParticles(
                                 progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
                                 presence = { processingParticles.value },
+                                active = running,
                             )
                         }
                     }
@@ -1284,10 +1282,13 @@ private fun particleHash(seed: Int): Float {
     return ((value and 0x7FFFFFFF) % 10000) / 10000f
 }
 
+private class ProcessingTimeHolder(var value: Float = 0f)
+
 @Composable
 private fun ProcessingParticles(
     progress: () -> Float,
     presence: () -> Float,
+    active: Boolean,
 ) {
     val transition = rememberInfiniteTransition(label = "processingParticles")
     val time = transition.animateFloat(
@@ -1299,8 +1300,14 @@ private fun ProcessingParticles(
         ),
         label = "processingParticleTime",
     )
+    val held = remember { ProcessingTimeHolder() }
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val now = time.value
+        val now = if (active) {
+            held.value = time.value
+            held.value
+        } else {
+            held.value
+        }
         val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
         repeat(ProcessingParticleCount) { index ->
             val speed = 0.7f + particleHash(index * 13 + 5) * 0.9f
