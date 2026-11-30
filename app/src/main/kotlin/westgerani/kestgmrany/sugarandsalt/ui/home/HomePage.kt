@@ -460,6 +460,7 @@ fun HomePage(
     val processingDrain = remember { Animatable(1f) }
     val processingScene = remember { Animatable(0f) }
     val processingBlur = remember { Animatable(0f) }
+    val processingParticles = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
@@ -471,9 +472,20 @@ fun HomePage(
             launch {
                 processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
             }
+            launch {
+                processingParticles.animateTo(
+                    1f,
+                    tween(
+                        ProcessingParticleEnterMillis,
+                        delayMillis = ProcessingParticleDelayMillis,
+                        easing = LinearEasing,
+                    ),
+                )
+            }
         } else {
             processingBlur.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
             processingScene.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
+            processingParticles.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
         }
     }
     LaunchedEffect(processingProgress, running) {
@@ -825,29 +837,16 @@ fun HomePage(
                                         }
                                     },
                             )
-                            AnimatedVisibility(
-                                visible = running,
-                                enter = fadeIn(
-                                    tween(
-                                        ProcessingParticleEnterMillis,
-                                        delayMillis = ProcessingParticleDelayMillis,
-                                    ),
-                                ),
-                                exit = fadeOut(tween(ProcessingFinishMillis)),
-                                modifier = Modifier.fillMaxSize(),
-                            ) {
-                                Box(modifier = Modifier.fillMaxSize()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer { alpha = processingScene.value * ProcessingDimAlpha }
-                                            .background(Color.Black),
-                                    )
-                                    ProcessingParticles(
-                                        progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
-                                    )
-                                }
-                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = processingScene.value * ProcessingDimAlpha }
+                                    .background(Color.Black),
+                            )
+                            ProcessingParticles(
+                                progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
+                                presence = { processingParticles.value },
+                            )
                         }
                     }
                 }
@@ -1286,7 +1285,10 @@ private fun particleHash(seed: Int): Float {
 }
 
 @Composable
-private fun ProcessingParticles(progress: () -> Float) {
+private fun ProcessingParticles(
+    progress: () -> Float,
+    presence: () -> Float,
+) {
     val transition = rememberInfiniteTransition(label = "processingParticles")
     val time = transition.animateFloat(
         initialValue = 0f,
@@ -1299,7 +1301,7 @@ private fun ProcessingParticles(progress: () -> Float) {
     )
     Canvas(modifier = Modifier.fillMaxSize()) {
         val now = time.value
-        val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f)
+        val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
         repeat(ProcessingParticleCount) { index ->
             val speed = 0.7f + particleHash(index * 13 + 5) * 0.9f
             val offset = particleHash(index * 29 + 11)
