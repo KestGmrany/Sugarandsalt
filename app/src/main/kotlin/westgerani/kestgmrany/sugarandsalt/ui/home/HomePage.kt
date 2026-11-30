@@ -172,6 +172,8 @@ private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
+private const val ProcessingSceneEnterMillis = 320L
+private const val ProcessingBlurBase = 0.35f
 private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
 private const val ProcessingParticleCount = 26
@@ -452,16 +454,25 @@ fun HomePage(
     var processingReportAt by remember { mutableLongStateOf(0L) }
     var processingInterval by remember { mutableLongStateOf(0L) }
     val processingDrain = remember { Animatable(1f) }
+    val processingScene = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
+            processingScene.animateTo(
+                1f,
+                tween(ProcessingSceneEnterMillis.toInt(), easing = LinearEasing),
+            )
         } else {
-            processingDrain.animateTo(1f, tween(ProcessingFinishMillis, easing = LinearEasing))
+            processingScene.animateTo(
+                0f,
+                tween(ProcessingFinishMillis, easing = LinearEasing),
+            )
         }
     }
-    LaunchedEffect(processingProgress) {
+    LaunchedEffect(processingProgress, running) {
+        if (!running) return@LaunchedEffect
         val progress = processingProgress
         if (progress <= 0f) return@LaunchedEffect
         val duration = if (processingInterval > 0L) {
@@ -533,6 +544,7 @@ fun HomePage(
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
         processingProgress = 0f
+        delay(ProcessingSceneEnterMillis)
         val output = withContext(Dispatchers.IO) {
             runCatching {
                 val upscaler = UpscalerFactory.create(
@@ -796,13 +808,12 @@ fun HomePage(
                                     .fillMaxSize()
                                     .graphicsLayer {
                                         alpha = sceneAlpha.value
-                                        val processed = (1f - processingDrain.value).coerceIn(0f, 1f)
-                                        renderEffect = if (processed > 0.01f) {
-                                            BlurEffect(
-                                                processed * ProcessingBlurRadius,
-                                                processed * ProcessingBlurRadius,
-                                                TileMode.Decal,
-                                            )
+                                        val progress = (1f - processingDrain.value).coerceIn(0f, 1f)
+                                        val strength = processingScene.value *
+                                            (ProcessingBlurBase + (1f - ProcessingBlurBase) * progress)
+                                        renderEffect = if (strength > 0.01f) {
+                                            val radius = strength * ProcessingBlurRadius
+                                            BlurEffect(radius, radius, TileMode.Decal)
                                         } else {
                                             null
                                         }
@@ -818,7 +829,7 @@ fun HomePage(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .graphicsLayer { alpha = (1f - processingDrain.value) * ProcessingDimAlpha }
+                                            .graphicsLayer { alpha = processingScene.value * ProcessingDimAlpha }
                                             .background(Color.Black),
                                     )
                                     ProcessingParticles(
