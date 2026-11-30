@@ -439,11 +439,16 @@ fun HomePage(
     var processingProgress by remember { mutableFloatStateOf(0f) }
     var processingSwap by remember { mutableStateOf(false) }
     val processingCreep = remember { Animatable(0f) }
+    val processingJump = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (running) {
             processingCreep.snapTo(0f)
+            processingJump.snapTo(0f)
             processingCreep.animateTo(0.6f, tween(30000, easing = LinearEasing))
         }
+    }
+    LaunchedEffect(processingProgress) {
+        processingJump.animateTo(processingProgress.coerceIn(0f, 1f), tween(700, easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -799,7 +804,8 @@ fun HomePage(
                                     matting = mattingModel,
                                     dyeColors = processingDye,
                                     drain = {
-                                        1f - maxOf(processingCreep.value, processingProgress).coerceIn(0f, 1f)
+                                        val done = maxOf(processingCreep.value, processingJump.value)
+                                        (1f - done).coerceIn(0f, 1f)
                                     },
                                 )
                             }
