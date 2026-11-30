@@ -168,6 +168,7 @@ private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingIdleMillis = 30000
 private const val ProcessingFinishMillis = 500
+private const val ProcessingMinAlpha = 0.12f
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -447,17 +448,24 @@ fun HomePage(
         if (running) {
             processingDrain.snapTo(1f)
             processingStart = System.nanoTime()
-            processingDrain.animateTo(0f, tween(ProcessingIdleMillis, easing = LinearEasing))
+            processingDrain.animateTo(ProcessingMinAlpha, tween(ProcessingIdleMillis, easing = LinearEasing))
         }
     }
     LaunchedEffect(processingProgress) {
         val progress = processingProgress
-        if (progress <= 0.02f) return@LaunchedEffect
-        val elapsedMillis = ((System.nanoTime() - processingStart) / 1_000_000L).coerceAtLeast(1L)
-        val remainingMillis = (elapsedMillis * (1f - progress) / progress)
-            .toLong()
-            .coerceIn(ProcessingFinishMillis.toLong(), ProcessingIdleMillis.toLong())
-        processingDrain.animateTo(0f, tween(remainingMillis.toInt(), easing = LinearEasing))
+        val finished = progress >= 0.999f
+        val target = if (finished) 0f else ProcessingMinAlpha
+        val duration = if (finished) {
+            ProcessingFinishMillis
+        } else {
+            val elapsedMillis = ((System.nanoTime() - processingStart) / 1_000_000L).coerceAtLeast(1L)
+            (elapsedMillis * (1f - progress) / progress)
+                .toLong()
+                .coerceIn(ProcessingFinishMillis.toLong(), ProcessingIdleMillis.toLong())
+        }
+        if (progress > 0.02f) {
+            processingDrain.animateTo(target, tween(duration.toInt(), easing = LinearEasing))
+        }
     }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -537,6 +545,7 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
+            processingProgress = 1f
             delay((ProcessingFinishMillis + ImageFadeMillis).toLong())
         }
         running = false
