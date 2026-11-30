@@ -14,10 +14,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -51,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -437,6 +435,7 @@ fun HomePage(
 
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
+    var processingProgress by remember { mutableFloatStateOf(0f) }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
@@ -497,6 +496,7 @@ fun HomePage(
         val source = imageState.bitmap ?: return@LaunchedEffect
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
+        processingProgress = 0f
         val output = withContext(Dispatchers.IO) {
             runCatching {
                 val upscaler = UpscalerFactory.create(
@@ -505,7 +505,7 @@ fun HomePage(
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
-                upscaler.use { it.upscale(source) }
+                upscaler.use { it.upscale(source) { value -> processingProgress = value.coerceIn(0f, 1f) } }
             }.getOrNull()
         }
         if (output != null) {
@@ -750,7 +750,6 @@ fun HomePage(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(16.dp))
                                     .background(MiuixTheme.colorScheme.surfaceContainer)
                                     .graphicsLayer { alpha = scenePlaceholder.value },
                             )
@@ -779,6 +778,7 @@ fun HomePage(
                                 ProcessingScene(
                                     matting = mattingModel,
                                     dyeColors = processingDye,
+                                    drain = { (1f - processingProgress).coerceIn(0f, 1f) },
                                 )
                             }
                         }
@@ -1215,27 +1215,12 @@ fun HomePage(
 private fun ProcessingScene(
     matting: Boolean,
     dyeColors: List<BlendColorEntry>,
+    drain: () -> Float,
 ) {
     val backdrop = rememberLayerBackdrop()
     val shaderSupported = isRuntimeShaderSupported()
-    val spread = remember { Animatable(0f) }
-    val spreadShift = with(LocalDensity.current) { 56.dp.toPx() }
 
-    LaunchedEffect(Unit) {
-        spread.snapTo(1f)
-        spread.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                val progress = spread.value
-                scaleX = 1f + 0.16f * progress
-                scaleY = 1f + 0.16f * progress
-                alpha = 1f - 0.55f * progress
-            },
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -1246,6 +1231,7 @@ private fun ProcessingScene(
                 isOs3Effect = true,
                 isFullSize = true,
                 modifier = Modifier.fillMaxSize(),
+                alpha = drain,
             ) {}
         }
         Column(
@@ -1259,12 +1245,6 @@ private fun ProcessingScene(
                 tint = MiuixTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .size(72.dp)
-                    .graphicsLayer {
-                        val progress = spread.value
-                        translationY = -spreadShift * progress
-                        scaleX = 1f + 0.24f * progress
-                        scaleY = 1f + 0.24f * progress
-                    }
                     .then(
                         if (shaderSupported) {
                             Modifier.textureBlur(
@@ -1287,12 +1267,6 @@ private fun ProcessingScene(
                 fontSize = 20.sp,
                 modifier = Modifier
                     .padding(top = 10.dp)
-                    .graphicsLayer {
-                        val progress = spread.value
-                        translationY = spreadShift * progress
-                        scaleX = 1f + 0.24f * progress
-                        scaleY = 1f + 0.24f * progress
-                    }
                     .then(
                         if (shaderSupported) {
                             Modifier.textureBlur(
