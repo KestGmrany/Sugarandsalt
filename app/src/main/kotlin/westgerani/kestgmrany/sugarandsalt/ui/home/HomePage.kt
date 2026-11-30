@@ -630,7 +630,8 @@ fun HomePage(
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
 
-    LaunchedEffect(sceneBitmap, sceneSource) {
+    var shownPick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
         val target = sceneBitmap
         val shown = shownBitmap
         if (target == null) {
@@ -642,6 +643,7 @@ fun HomePage(
             mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
+            shownPick = pickToken
             return@LaunchedEffect
         }
         val ratio = target.width.toFloat() / target.height
@@ -649,6 +651,7 @@ fun HomePage(
             processingSwap = false
             shownBitmap = target
             shownSource = sceneSource
+            shownPick = pickToken
             sceneRatio.snapTo(ratio)
             scenePlaceholder.snapTo(0f)
             sceneAlpha.snapTo(1f)
@@ -673,19 +676,22 @@ fun HomePage(
         if (shown == null) {
             shownBitmap = target
             shownSource = sceneSource
+            shownPick = pickToken
             sceneRatio.snapTo(ratio)
             sceneAlpha.snapTo(0f)
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             return@LaunchedEffect
         }
+        val repick = pickToken != shownPick
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
-        if (sceneSource != shownSource) {
+        if (repick || sceneSource != shownSource) {
             mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
             shownBitmap = target
             shownSource = sceneSource
+            shownPick = pickToken
             sceneRatio.animateTo(ratio, tween(ImageMorphMillis))
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             scenePlaceholder.animateTo(0f, tween(ImageFadeMillis))
