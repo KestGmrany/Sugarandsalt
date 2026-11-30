@@ -1320,7 +1320,7 @@ private fun ProcessingParticles(
         }
         val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
         repeat(count) { index ->
-            val rate = 0.26f + particleHash(index * 13 + 5) * 0.10f
+            val rate = 0.40f + particleHash(index * 13 + 5) * 0.20f
             val offset = particleHash(index * 29 + 11)
             val clock = elapsedSeconds * rate + offset
             val cycle = clock.toInt()
@@ -1330,7 +1330,8 @@ private fun ProcessingParticles(
                 val seed = cycle * 97 + index * 31
                 val x = size.width * particleHash(seed)
                 val y = size.height * particleHash(seed + 17)
-                val radius = (1.8f + particleHash(seed + 41) * 1.8f) * density
+                val sizeRatio = particleHash(seed + 41)
+                val radius = (0.8f + sizeRatio * sizeRatio * 3.4f) * density
                 drawCircle(
                     color = Color.White.copy(alpha = alpha),
                     radius = radius,
