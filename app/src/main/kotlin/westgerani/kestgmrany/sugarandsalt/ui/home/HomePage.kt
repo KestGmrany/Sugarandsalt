@@ -471,17 +471,9 @@ fun HomePage(
     val processingScene = remember { Animatable(0f) }
     val processingBlur = remember { Animatable(0f) }
     val processingParticles = remember { Animatable(0f) }
-    var mattingReveal by remember { mutableIntStateOf(0) }
+    var mattingBase by remember { mutableStateOf<Bitmap?>(null) }
     val mattingDim = remember { Animatable(0f) }
     val mattingBright = remember { Animatable(0f) }
-    LaunchedEffect(mattingReveal) {
-        if (mattingReveal == 0) return@LaunchedEffect
-        mattingBright.snapTo(0f)
-        mattingDim.snapTo(0f)
-        mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
-        mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
-        mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
-    }
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
@@ -582,6 +574,7 @@ fun HomePage(
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
         processingProgress = 0f
+        mattingBase = null
         mattingDim.snapTo(0f)
         mattingBright.snapTo(0f)
         delay(ProcessingSceneEnterMillis)
@@ -607,10 +600,10 @@ fun HomePage(
         }
         if (output != null) {
             processingSwap = true
+            mattingBase = if (model.isMatting) source else null
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            if (model.isMatting) mattingReveal += 1
         }
         running = false
     }
@@ -644,6 +637,9 @@ fun HomePage(
             }
             shownBitmap = null
             shownSource = null
+            mattingBase = null
+            mattingDim.snapTo(0f)
+            mattingBright.snapTo(0f)
             return@LaunchedEffect
         }
         val ratio = target.width.toFloat() / target.height
@@ -654,8 +650,15 @@ fun HomePage(
             sceneRatio.snapTo(ratio)
             scenePlaceholder.snapTo(0f)
             sceneAlpha.snapTo(0f)
-            delay(ProcessingExitMillis.toLong() + 40L)
+            mattingBright.snapTo(0f)
+            mattingDim.snapTo(0f)
+            delay(ProcessingExitMillis.toLong() + 60L)
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
+            if (mattingBase != null) {
+                mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
+                mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
+                mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
+            }
             return@LaunchedEffect
         }
         if (shown == null) {
@@ -668,6 +671,7 @@ fun HomePage(
         }
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (sceneSource != shownSource) {
+            mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
@@ -846,21 +850,24 @@ fun HomePage(
                                     .background(MiuixTheme.colorScheme.surfaceContainer)
                                     .graphicsLayer { alpha = scenePlaceholder.value },
                             )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = mattingDim.value },
-                            ) {
+                            mattingBase?.let { base ->
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(MiuixTheme.colorScheme.surfaceContainer),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.6f)),
-                                )
+                                        .graphicsLayer { alpha = mattingDim.value },
+                                ) {
+                                    Image(
+                                        bitmap = base.asImageBitmap(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.6f)),
+                                    )
+                                }
                             }
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
