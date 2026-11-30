@@ -16,6 +16,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -74,7 +84,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -95,11 +104,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -133,7 +140,6 @@ import top.yukonga.miuix.kmp.icon.glass.Replace
 import top.yukonga.miuix.kmp.icon.glass.Save
 import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -142,7 +148,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
-import westgerani.kestgmrany.sugarandsalt.ui.component.effect.BgEffectBackground
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
@@ -167,6 +172,10 @@ private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
+private const val ProcessingBlurRadius = 42f
+private const val ProcessingDimAlpha = 0.42f
+private const val ProcessingParticleCount = 26
+private const val ProcessingParticleMillis = 9000
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -448,14 +457,12 @@ fun HomePage(
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
+        } else {
+            processingDrain.animateTo(1f, tween(ProcessingFinishMillis, easing = LinearEasing))
         }
     }
     LaunchedEffect(processingProgress) {
         val progress = processingProgress
-        if (progress >= 0.999f) {
-            processingDrain.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
-            return@LaunchedEffect
-        }
         if (progress <= 0f) return@LaunchedEffect
         val duration = if (processingInterval > 0L) {
             (processingInterval / 1_000_000L).toInt().coerceIn(300, 4000)
@@ -551,8 +558,6 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            processingProgress = 1f
-            delay((ProcessingFinishMillis + ImageFadeMillis).toLong())
         }
         running = false
     }
@@ -568,21 +573,6 @@ fun HomePage(
     }
 
     val isInDark = isInDarkTheme()
-    val processingDye = remember(isInDark) {
-        if (isInDark) {
-            listOf(
-                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
-                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
-            )
-        } else {
-            listOf(
-                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
-                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab),
-            )
-        }
-    }
     val sceneBitmap = imageState.bitmap
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -646,11 +636,6 @@ fun HomePage(
     } ?: "未选择模型"
     val canRun = !hasImage || running || hasModel
     val canSave = hasImage && !running && imageState.processed
-    val processingAlpha by animateFloatAsState(
-        targetValue = if (running) 0f else 1f,
-        animationSpec = tween(ImageFadeMillis),
-        label = "processingFade",
-    )
 
     Scaffold(
         modifier = Modifier.graphicsLayer {
@@ -809,27 +794,37 @@ fun HomePage(
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .graphicsLayer { alpha = sceneAlpha.value * processingAlpha },
+                                    .graphicsLayer {
+                                        alpha = sceneAlpha.value
+                                        val processed = (1f - processingDrain.value).coerceIn(0f, 1f)
+                                        renderEffect = if (processed > 0.01f) {
+                                            BlurEffect(
+                                                processed * ProcessingBlurRadius,
+                                                processed * ProcessingBlurRadius,
+                                                TileMode.Decal,
+                                            )
+                                        } else {
+                                            null
+                                        }
+                                    },
                             )
-                        }
-                    }
-                    if (shownBitmap != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(sceneRatio.value),
-                        ) {
                             AnimatedVisibility(
                                 visible = running,
                                 enter = fadeIn(tween(ImageFadeMillis)),
-                                exit = fadeOut(tween(ImageFadeMillis)),
+                                exit = fadeOut(tween(ProcessingFinishMillis)),
                                 modifier = Modifier.fillMaxSize(),
                             ) {
-                                ProcessingScene(
-                                    matting = mattingModel,
-                                    dyeColors = processingDye,
-                                    drain = { processingDrain.value },
-                                )
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black)
+                                            .graphicsLayer { alpha = (1f - processingDrain.value) * ProcessingDimAlpha },
+                                    )
+                                    ProcessingParticles(
+                                        progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -1261,86 +1256,52 @@ fun HomePage(
     }
 }
 
-@Composable
-private fun ProcessingScene(
-    matting: Boolean,
-    dyeColors: List<BlendColorEntry>,
-    drain: () -> Float,
-) {
-    val backdrop = rememberLayerBackdrop()
-    val shaderSupported = isRuntimeShaderSupported()
+private class ProcessingParticle(
+    val x: Float,
+    val offset: Float,
+    val radius: Float,
+    val speed: Float,
+    val sway: Float,
+    val seed: Float,
+)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(MiuixTheme.colorScheme.surfaceContainer),
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer { alpha = drain() },
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .then(if (shaderSupported) Modifier.layerBackdrop(backdrop) else Modifier),
-            ) {
-                BgEffectBackground(
-                    dynamicBackground = shaderSupported,
-                    isOs3Effect = true,
-                    isFullSize = true,
-                    surfaceColor = Color.Transparent,
-                    modifier = Modifier.fillMaxSize(),
-                ) {}
-            }
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    imageVector = if (matting) MiuixIcons.Glass.Cutout else MiuixIcons.Glass.AiScan,
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .then(
-                            if (shaderSupported) {
-                                Modifier.textureBlur(
-                                    backdrop = backdrop,
-                                    shape = RoundedCornerShape(16.dp),
-                                    blurRadius = 150f,
-                                    noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                                    colors = BlurDefaults.blurColors(blendColors = dyeColors),
-                                    contentBlendMode = ComposeBlendMode.DstIn,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ),
-                )
-                Text(
-                    text = "正在处理",
-                    color = MiuixTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    modifier = Modifier
-                        .padding(top = 10.dp)
-                        .then(
-                            if (shaderSupported) {
-                                Modifier.textureBlur(
-                                    backdrop = backdrop,
-                                    shape = RoundedCornerShape(16.dp),
-                                    blurRadius = 150f,
-                                    noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                                    colors = BlurDefaults.blurColors(blendColors = dyeColors),
-                                    contentBlendMode = ComposeBlendMode.DstIn,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ),
+@Composable
+private fun ProcessingParticles(progress: () -> Float) {
+    val transition = rememberInfiniteTransition(label = "processingParticles")
+    val time = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(ProcessingParticleMillis, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "processingParticleTime",
+    )
+    val particles = remember {
+        List(ProcessingParticleCount) {
+            ProcessingParticle(
+                x = Random.nextFloat(),
+                offset = Random.nextFloat(),
+                radius = 1.2f + Random.nextFloat() * 2.6f,
+                speed = 0.6f + Random.nextFloat() * 0.9f,
+                sway = Random.nextFloat() * 20f,
+                seed = Random.nextFloat() * PI.toFloat() * 2f,
+            )
+        }
+    }
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val now = time.value
+        val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f)
+        particles.forEach { particle ->
+            val phase = (now * particle.speed + particle.offset) % 1f
+            val x = size.width * particle.x + sin(phase * PI.toFloat() * 2f + particle.seed) * particle.sway
+            val y = size.height * (1f - phase)
+            val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f) * fade * 0.85f
+            if (alpha > 0.02f) {
+                drawCircle(
+                    color = Color.White.copy(alpha = alpha),
+                    radius = particle.radius * density,
+                    center = Offset(x, y),
                 )
             }
         }
