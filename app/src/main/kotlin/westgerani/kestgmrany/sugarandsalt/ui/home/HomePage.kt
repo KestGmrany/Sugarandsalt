@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -1311,17 +1312,17 @@ private fun ProcessingParticles(
         }
         val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
         repeat(ProcessingParticleCount) { index ->
-            val rate = 0.22f + particleHash(index * 13 + 5) * 0.2f
+            val rate = 0.26f + particleHash(index * 13 + 5) * 0.10f
             val offset = particleHash(index * 29 + 11)
             val clock = elapsedSeconds * rate + offset
             val cycle = clock.toInt()
             val phase = clock - cycle
-            val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f) * fade * 0.85f
+            val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f).pow(0.7f) * fade * 0.85f
             if (alpha > 0.02f) {
                 val seed = cycle * 97 + index * 31
                 val x = size.width * particleHash(seed)
                 val y = size.height * particleHash(seed + 17)
-                val radius = (1.1f + particleHash(seed + 41) * 2.9f) * density
+                val radius = (1.8f + particleHash(seed + 41) * 1.8f) * density
                 drawCircle(
                     color = Color.White.copy(alpha = alpha),
                     radius = radius,
