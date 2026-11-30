@@ -654,9 +654,16 @@ fun HomePage(
             mattingBright.snapTo(0f)
             mattingDim.snapTo(0f)
             if (mattingBase != null) {
-                delay(ProcessingExitMillis.toLong() + 40L)
+                while (
+                    processingScene.value > 0.001f ||
+                    processingParticles.value > 0.001f ||
+                    processingBlur.value > 0.001f
+                ) {
+                    delay(16)
+                }
+                delay(60)
                 mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
-                delay(MattingDimHoldMillis.toLong())
+                delay(MattingDimHoldMillis)
                 mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
                 mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
             }
