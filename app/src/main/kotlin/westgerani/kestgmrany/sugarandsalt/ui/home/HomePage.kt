@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -829,6 +830,7 @@ fun HomePage(
                                     .fillMaxSize()
                                     .graphicsLayer {
                                         alpha = sceneAlpha.value
+                                        clip = true
                                         val radius = processingBlur.value * ProcessingBlurRadius
                                         renderEffect = if (blurEnabled && radius > 0.5f) {
                                             BlurEffect(radius, radius, TileMode.Decal)
@@ -1311,7 +1313,7 @@ private fun ProcessingParticles(
     )
     val baseNanos = remember { System.nanoTime() }
     val held = remember { ProcessingTimeHolder() }
-    Canvas(modifier = Modifier.fillMaxSize()) {
+    Canvas(modifier = Modifier.fillMaxSize().clipToBounds()) {
         frame.value
         val elapsedSeconds = if (active) {
             ((System.nanoTime() - baseNanos) / 1_000_000_000f).also { held.value = it }
