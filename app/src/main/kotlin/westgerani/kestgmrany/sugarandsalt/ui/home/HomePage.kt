@@ -52,9 +52,11 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -439,20 +441,22 @@ fun HomePage(
     var running by remember { mutableStateOf(false) }
     var processingProgress by remember { mutableFloatStateOf(0f) }
     var processingSwap by remember { mutableStateOf(false) }
+    var processingAnchor by remember { mutableLongStateOf(0L) }
+    var processingStep by remember { mutableFloatStateOf(0f) }
+    var processingStepNanos by remember { mutableLongStateOf(0L) }
+    var processingFrame by remember { mutableLongStateOf(0L) }
     val processingCreep = remember { Animatable(0f) }
-    val processingJump = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (running) {
             processingCreep.snapTo(0f)
-            processingJump.snapTo(0f)
             processingCreep.animateTo(0.6f, tween(30000, easing = LinearEasing))
         }
     }
-    LaunchedEffect(processingProgress) {
-        processingJump.animateTo(
-            processingProgress.coerceIn(0f, 1f),
-            tween(ProcessingSmoothMillis, easing = LinearEasing),
-        )
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        while (true) {
+            processingFrame = withFrameNanos { it }
+        }
     }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -516,6 +520,9 @@ fun HomePage(
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
         processingProgress = 0f
+        processingStep = 0f
+        processingStepNanos = 0L
+        processingAnchor = System.nanoTime()
         val output = withContext(Dispatchers.IO) {
             runCatching {
                 val upscaler = UpscalerFactory.create(
@@ -524,7 +531,22 @@ fun HomePage(
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
-                upscaler.use { it.upscale(source) { value -> processingProgress = value.coerceIn(0f, 1f) } }
+                upscaler.use {
+                    it.upscale(source) { value ->
+                        val now = System.nanoTime()
+                        val next = value.coerceIn(0f, 1f)
+                        val delta = next - processingProgress
+                        if (delta > 0.001f) {
+                            val elapsed = now - processingAnchor
+                            if (elapsed > 0L) {
+                                processingStep = delta
+                                processingStepNanos = elapsed
+                            }
+                            processingProgress = next
+                            processingAnchor = now
+                        }
+                    }
+                }
             }.getOrNull()
         }
         if (output != null) {
@@ -532,7 +554,9 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            processingProgress = 1f
+            processingStep = 1f - processingProgress
+            processingStepNanos = ProcessingSmoothMillis * 1_000_000L
+            processingAnchor = System.nanoTime()
             delay((ProcessingSmoothMillis + ImageFadeMillis).toLong())
         }
         running = false
@@ -810,7 +834,17 @@ fun HomePage(
                                     matting = mattingModel,
                                     dyeColors = processingDye,
                                     drain = {
-                                        val done = maxOf(processingCreep.value, processingJump.value)
+                                        val elapsed = (System.nanoTime() - processingAnchor).coerceAtLeast(0L)
+                                        val estimate = if (processingStepNanos > 0L && processingStep > 0f) {
+                                            (elapsed.toFloat() / processingStepNanos.toFloat()) * processingStep
+                                        } else {
+                                            0f
+                                        }
+                                        val limit = if (processingStep > 0f) processingStep else 0.02f
+                                        val predicted = processingProgress +
+                                            estimate.coerceIn(0f, limit)
+                                        val done = maxOf(predicted, processingCreep.value)
+                                        processingFrame
                                         (1f - done).coerceIn(0f, 1f)
                                     },
                                 )
