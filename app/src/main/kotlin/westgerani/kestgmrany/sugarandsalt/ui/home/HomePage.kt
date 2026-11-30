@@ -166,9 +166,7 @@ private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
-private const val ProcessingIdleMillis = 30000
 private const val ProcessingFinishMillis = 500
-private const val ProcessingMinAlpha = 0.12f
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -442,30 +440,29 @@ fun HomePage(
     var running by remember { mutableStateOf(false) }
     var processingProgress by remember { mutableFloatStateOf(0f) }
     var processingSwap by remember { mutableStateOf(false) }
-    var processingStart by remember { mutableLongStateOf(0L) }
+    var processingReportAt by remember { mutableLongStateOf(0L) }
+    var processingInterval by remember { mutableLongStateOf(0L) }
     val processingDrain = remember { Animatable(1f) }
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
-            processingStart = System.nanoTime()
-            processingDrain.animateTo(ProcessingMinAlpha, tween(ProcessingIdleMillis, easing = LinearEasing))
+            processingReportAt = 0L
+            processingInterval = 0L
         }
     }
     LaunchedEffect(processingProgress) {
         val progress = processingProgress
-        val finished = progress >= 0.999f
-        val target = if (finished) 0f else ProcessingMinAlpha
-        val duration = if (finished) {
-            ProcessingFinishMillis
+        if (progress >= 0.999f) {
+            processingDrain.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
+            return@LaunchedEffect
+        }
+        if (progress <= 0f) return@LaunchedEffect
+        val duration = if (processingInterval > 0L) {
+            (processingInterval / 1_000_000L).toInt().coerceIn(300, 4000)
         } else {
-            val elapsedMillis = ((System.nanoTime() - processingStart) / 1_000_000L).coerceAtLeast(1L)
-            (elapsedMillis * (1f - progress) / progress)
-                .toLong()
-                .coerceIn(ProcessingFinishMillis.toLong(), ProcessingIdleMillis.toLong())
+            ProcessingFinishMillis * 2
         }
-        if (progress > 0.02f) {
-            processingDrain.animateTo(target, tween(duration.toInt(), easing = LinearEasing))
-        }
+        processingDrain.animateTo(1f - progress, tween(duration, easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -537,7 +534,16 @@ fun HomePage(
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
-                upscaler.use { it.upscale(source) { value -> processingProgress = value.coerceIn(0f, 1f) } }
+                upscaler.use {
+                    it.upscale(source) { value ->
+                        val now = System.nanoTime()
+                        if (processingReportAt != 0L) {
+                            processingInterval = (now - processingReportAt).coerceAtLeast(0L)
+                        }
+                        processingReportAt = now
+                        processingProgress = value.coerceIn(0f, 1f)
+                    }
+                }
             }.getOrNull()
         }
         if (output != null) {
