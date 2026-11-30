@@ -186,6 +186,7 @@ private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
 private const val ProcessingParticleMillis = 9000
 private const val MattingDimEnterMillis = 360
+private const val MattingDimHoldMillis = 120L
 private const val MattingBrightUpMillis = 200
 private const val MattingBrightDownMillis = 260
 private const val MattingBrightGain = 0.15f
@@ -655,6 +656,7 @@ fun HomePage(
             if (mattingBase != null) {
                 delay(ProcessingExitMillis.toLong() + 40L)
                 mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
+                delay(MattingDimHoldMillis.toLong())
                 mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
                 mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
             }
@@ -850,11 +852,7 @@ fun HomePage(
                                     .graphicsLayer { alpha = scenePlaceholder.value },
                             )
                             mattingBase?.let { base ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer { alpha = mattingDim.value },
-                                ) {
+                                Box(modifier = Modifier.fillMaxSize()) {
                                     Image(
                                         bitmap = base.asImageBitmap(),
                                         contentDescription = null,
@@ -864,6 +862,7 @@ fun HomePage(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
+                                            .graphicsLayer { alpha = mattingDim.value }
                                             .background(Color.Black.copy(alpha = 0.6f)),
                                     )
                                 }
