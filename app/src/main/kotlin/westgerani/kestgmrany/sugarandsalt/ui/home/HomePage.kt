@@ -15,6 +15,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
@@ -92,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -173,6 +175,10 @@ private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
 private const val ProcessingSceneEnterMillis = 320L
+private const val ProcessingBlurEnterMillis = 180
+private const val ProcessingDimEnterMillis = 280
+private const val ProcessingParticleEnterMillis = 220
+private const val ProcessingParticleDelayMillis = 140
 private const val ProcessingBlurBase = 0.35f
 private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
@@ -455,20 +461,27 @@ fun HomePage(
     var processingInterval by remember { mutableLongStateOf(0L) }
     val processingDrain = remember { Animatable(1f) }
     val processingScene = remember { Animatable(0f) }
+    val processingBlur = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
-            processingScene.animateTo(
-                1f,
-                tween(ProcessingSceneEnterMillis.toInt(), easing = LinearEasing),
-            )
+            launch {
+                processingBlur.animateTo(
+                    1f,
+                    tween(ProcessingBlurEnterMillis, easing = LinearOutSlowInEasing),
+                )
+            }
+            launch {
+                processingScene.animateTo(
+                    1f,
+                    tween(ProcessingDimEnterMillis, easing = LinearEasing),
+                )
+            }
         } else {
-            processingScene.animateTo(
-                0f,
-                tween(ProcessingFinishMillis, easing = LinearEasing),
-            )
+            processingBlur.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
+            processingScene.animateTo(0f, tween(ProcessingFinishMillis, easing = LinearEasing))
         }
     }
     LaunchedEffect(processingProgress, running) {
@@ -809,7 +822,7 @@ fun HomePage(
                                     .graphicsLayer {
                                         alpha = sceneAlpha.value
                                         val progress = (1f - processingDrain.value).coerceIn(0f, 1f)
-                                        val strength = processingScene.value *
+                                        val strength = processingBlur.value *
                                             (ProcessingBlurBase + (1f - ProcessingBlurBase) * progress)
                                         renderEffect = if (strength > 0.01f) {
                                             val radius = strength * ProcessingBlurRadius
@@ -821,7 +834,12 @@ fun HomePage(
                             )
                             AnimatedVisibility(
                                 visible = running,
-                                enter = fadeIn(tween(ImageFadeMillis)),
+                                enter = fadeIn(
+                                    tween(
+                                        ProcessingParticleEnterMillis,
+                                        delayMillis = ProcessingParticleDelayMillis,
+                                    ),
+                                ),
                                 exit = fadeOut(tween(ProcessingFinishMillis)),
                                 modifier = Modifier.fillMaxSize(),
                             ) {
