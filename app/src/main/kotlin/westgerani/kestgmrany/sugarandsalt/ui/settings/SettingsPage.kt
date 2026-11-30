@@ -31,13 +31,10 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
@@ -99,8 +96,6 @@ private fun SettingsContent(
 ) {
     val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
-    val appState = LocalAppState.current
-    val updateAppState = LocalUpdateAppState.current
 
     val contentPadding = pageContentPadding(padding, padding)
     Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
@@ -123,24 +118,6 @@ private fun SettingsContent(
                         title = "主题设置",
                         summary = "主题模式、模糊效果、页面转场样式",
                         onClick = { navigator.push(Route.ThemeSettings) },
-                    )
-                }
-            }
-            item(key = "settingsProcessing") {
-                SmallTitle("处理动画")
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                ) {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = "粒子数量",
-                        summary = "运行处理动画时显示的粒子密度",
-                        items = ProcessingParticleOptions,
-                        selectedIndex = appState.processingParticles
-                            .coerceIn(0, ProcessingParticleOptions.lastIndex),
-                        onSelectedIndexChange = { index ->
-                            updateAppState { state -> state.copy(processingParticles = index) }
-                        },
                     )
                 }
             }
@@ -182,4 +159,3 @@ private fun SettingsContent(
     }
 }
 
-private val ProcessingParticleOptions = listOf("较少", "适中", "较多")

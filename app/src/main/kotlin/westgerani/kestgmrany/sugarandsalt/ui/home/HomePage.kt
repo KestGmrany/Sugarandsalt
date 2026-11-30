@@ -536,12 +536,13 @@ fun HomePage(
         if (uri != null) {
             imageState.revealed = false
             imageState.processed = false
+            imageState.decodedUri = null
             imageState.uri = uri
             pickToken += 1
         }
     }
 
-    LaunchedEffect(imageState.uri) {
+    LaunchedEffect(imageState.uri, pickToken) {
         val uri = imageState.uri
         if (uri == null) {
             imageState.bitmap = null
