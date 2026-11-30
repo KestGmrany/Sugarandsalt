@@ -643,7 +643,6 @@ fun HomePage(
             mattingDim.animateTo(0f, tween(MattingDimEnterMillis, easing = LinearEasing))
         }
         mattingBright.snapTo(0f)
-        mattingBase = null
         undoAlpha.snapTo(1f)
         undoOverlay = shownBitmap
         undoSwap = true
@@ -652,6 +651,7 @@ fun HomePage(
         imageState.processed = false
         undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
         undoOverlay = null
+        mattingBase = null
     }
     var shownPick by remember { mutableIntStateOf(0) }
     LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
