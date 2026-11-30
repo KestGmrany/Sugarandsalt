@@ -187,8 +187,8 @@ private const val ProcessingDimAlpha = 0.42f
 private const val ProcessingParticleMillis = 9000
 private const val MattingDimEnterMillis = 360
 private const val MattingDimHoldMillis = 120L
-private const val MattingBrightUpMillis = 200
-private const val MattingBrightDownMillis = 260
+private const val MattingBrightUpMillis = 240
+private const val MattingBrightDownMillis = 320
 private const val MattingBrightGain = 0.15f
 private const val ProcessingParticleFew = 18
 private const val ProcessingParticleDefault = 36
@@ -857,7 +857,17 @@ fun HomePage(
                                         bitmap = base.asImageBitmap(),
                                         contentDescription = null,
                                         contentScale = ContentScale.Fit,
-                                        modifier = Modifier.fillMaxSize(),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                clip = true
+                                                val radius = processingBlur.value * ProcessingBlurRadius
+                                                renderEffect = if (blurEnabled && radius > 0.5f) {
+                                                    BlurEffect(radius, radius, TileMode.Clamp)
+                                                } else {
+                                                    null
+                                                }
+                                            },
                                     )
                                     Box(
                                         modifier = Modifier
