@@ -165,6 +165,7 @@ private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
+private const val ProcessingDrainMillis = 700
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -448,7 +449,10 @@ fun HomePage(
         }
     }
     LaunchedEffect(processingProgress) {
-        processingJump.animateTo(processingProgress.coerceIn(0f, 1f), tween(700, easing = LinearEasing))
+        processingJump.animateTo(
+            processingProgress.coerceIn(0f, 1f),
+            tween(ProcessingDrainMillis, easing = LinearEasing),
+        )
     }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -528,6 +532,8 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
+            processingProgress = 1f
+            delay((ProcessingDrainMillis + ImageFadeMillis).toLong())
         }
         running = false
     }
