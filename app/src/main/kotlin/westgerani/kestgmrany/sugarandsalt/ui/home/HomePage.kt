@@ -177,7 +177,7 @@ private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
-private const val ProcessingExitMillis = 200
+private const val ProcessingExitMillis = 180
 private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
 private const val ProcessingParticleEnterMillis = 220
@@ -188,7 +188,6 @@ private const val ProcessingParticleMillis = 9000
 private const val MattingDimEnterMillis = 360
 private const val MattingBrightUpMillis = 200
 private const val MattingBrightDownMillis = 260
-private const val MattingDimExitMillis = 320
 private const val MattingBrightGain = 0.15f
 private const val ProcessingParticleFew = 18
 private const val ProcessingParticleDefault = 36
@@ -482,7 +481,6 @@ fun HomePage(
         mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
         mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
         mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
-        mattingDim.animateTo(0f, tween(MattingDimExitMillis, easing = LinearEasing))
     }
     LaunchedEffect(running) {
         if (running) {
@@ -654,8 +652,10 @@ fun HomePage(
             shownBitmap = target
             shownSource = sceneSource
             sceneRatio.snapTo(ratio)
-            sceneAlpha.snapTo(1f)
             scenePlaceholder.snapTo(0f)
+            sceneAlpha.snapTo(0f)
+            delay(ProcessingExitMillis.toLong() + 40L)
+            sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             return@LaunchedEffect
         }
         if (shown == null) {
