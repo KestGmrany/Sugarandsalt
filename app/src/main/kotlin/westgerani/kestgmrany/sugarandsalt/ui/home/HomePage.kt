@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.random.Random
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -819,8 +818,8 @@ fun HomePage(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(Color.Black)
-                                            .graphicsLayer { alpha = (1f - processingDrain.value) * ProcessingDimAlpha },
+                                            .graphicsLayer { alpha = (1f - processingDrain.value) * ProcessingDimAlpha }
+                                            .background(Color.Black),
                                     )
                                     ProcessingParticles(
                                         progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
@@ -1257,14 +1256,12 @@ fun HomePage(
     }
 }
 
-private class ProcessingParticle(
-    val x: Float,
-    val offset: Float,
-    val radius: Float,
-    val speed: Float,
-    val sway: Float,
-    val seed: Float,
-)
+private fun particleHash(seed: Int): Float {
+    var value = seed * 1103515245 + 12345
+    value = value xor (value shr 13)
+    value *= 1274126177
+    return ((value and 0x7FFFFFFF) % 10000) / 10000f
+}
 
 @Composable
 private fun ProcessingParticles(progress: () -> Float) {
@@ -1278,30 +1275,24 @@ private fun ProcessingParticles(progress: () -> Float) {
         ),
         label = "processingParticleTime",
     )
-    val particles = remember {
-        List(ProcessingParticleCount) {
-            ProcessingParticle(
-                x = Random.nextFloat(),
-                offset = Random.nextFloat(),
-                radius = 1.2f + Random.nextFloat() * 2.6f,
-                speed = 0.6f + Random.nextFloat() * 0.9f,
-                sway = Random.nextFloat() * 20f,
-                seed = Random.nextFloat() * PI.toFloat() * 2f,
-            )
-        }
-    }
     Canvas(modifier = Modifier.fillMaxSize()) {
         val now = time.value
         val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f)
-        particles.forEach { particle ->
-            val phase = (now * particle.speed + particle.offset) % 1f
-            val x = size.width * particle.x + sin(phase * PI.toFloat() * 2f + particle.seed) * particle.sway
-            val y = size.height * (1f - phase)
+        repeat(ProcessingParticleCount) { index ->
+            val speed = 0.7f + particleHash(index * 13 + 5) * 0.9f
+            val offset = particleHash(index * 29 + 11)
+            val clock = now * speed + offset
+            val cycle = clock.toInt()
+            val phase = clock - cycle
             val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f) * fade * 0.85f
             if (alpha > 0.02f) {
+                val seed = cycle * 97 + index * 31
+                val x = size.width * particleHash(seed)
+                val y = size.height * particleHash(seed + 17)
+                val radius = (1.1f + particleHash(seed + 41) * 2.9f) * density
                 drawCircle(
                     color = Color.White.copy(alpha = alpha),
-                    radius = particle.radius * density,
+                    radius = radius,
                     center = Offset(x, y),
                 )
             }
