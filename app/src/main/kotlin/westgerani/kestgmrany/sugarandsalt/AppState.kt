@@ -72,6 +72,8 @@ data class AppState(
     val followSourceFormat: Boolean = false,
 
     val blurEnabled: Boolean = false,
+
+    val processingParticles: Int = 1,
 )
 
 val LocalAppState = compositionLocalOf<AppState> {

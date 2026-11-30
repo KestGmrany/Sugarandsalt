@@ -181,8 +181,10 @@ private const val ProcessingParticleEnterMillis = 220
 private const val ProcessingParticleDelayMillis = 260
 private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
-private const val ProcessingParticleCount = 26
 private const val ProcessingParticleMillis = 9000
+private const val ProcessingParticleFew = 12
+private const val ProcessingParticleDefault = 26
+private const val ProcessingParticleMany = 44
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -845,6 +847,11 @@ fun HomePage(
                                 progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
                                 presence = { processingParticles.value },
                                 active = running,
+                                count = when (appState.processingParticles) {
+                                    0 -> ProcessingParticleFew
+                                    2 -> ProcessingParticleMany
+                                    else -> ProcessingParticleDefault
+                                },
                             )
                         }
                     }
@@ -1290,6 +1297,7 @@ private fun ProcessingParticles(
     progress: () -> Float,
     presence: () -> Float,
     active: Boolean,
+    count: Int,
 ) {
     val transition = rememberInfiniteTransition(label = "processingParticles")
     val frame = transition.animateFloat(
@@ -1311,7 +1319,7 @@ private fun ProcessingParticles(
             held.value
         }
         val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
-        repeat(ProcessingParticleCount) { index ->
+        repeat(count) { index ->
             val rate = 0.26f + particleHash(index * 13 + 5) * 0.10f
             val offset = particleHash(index * 29 + 11)
             val clock = elapsedSeconds * rate + offset
