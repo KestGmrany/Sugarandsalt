@@ -132,6 +132,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
 import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.extended.Photos
+import top.yukonga.miuix.kmp.icon.extended.Undo
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.AiScan
 import top.yukonga.miuix.kmp.icon.glass.Create
@@ -198,7 +199,7 @@ private val CardVerticalGap = 12.dp
 
 private enum class PendingDialog { Delete, Save }
 
-private enum class ToolbarAction { Add, Play, Pause }
+private enum class ToolbarAction { Add, Play, Pause, Undo }
 
 private data class OutputFormat(
     val label: String,
@@ -630,6 +631,28 @@ fun HomePage(
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
 
+    var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var undoRequest by remember { mutableIntStateOf(0) }
+    var undoSwap by remember { mutableStateOf(false) }
+    var undoOverlay by remember { mutableStateOf<Bitmap?>(null) }
+    val undoAlpha = remember { Animatable(0f) }
+    LaunchedEffect(undoRequest) {
+        if (undoRequest == 0) return@LaunchedEffect
+        val original = originalBitmap ?: return@LaunchedEffect
+        if (mattingDim.value > 0.001f) {
+            mattingDim.animateTo(0f, tween(MattingDimEnterMillis, easing = LinearEasing))
+        }
+        mattingBright.snapTo(0f)
+        mattingBase = null
+        undoAlpha.snapTo(1f)
+        undoOverlay = shownBitmap
+        undoSwap = true
+        imageState.bitmap = original
+        imageState.revealed = false
+        imageState.processed = false
+        undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
+        undoOverlay = null
+    }
     var shownPick by remember { mutableIntStateOf(0) }
     LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
         val target = sceneBitmap
@@ -640,6 +663,7 @@ fun HomePage(
             }
             shownBitmap = null
             shownSource = null
+            originalBitmap = null
             mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
@@ -647,6 +671,15 @@ fun HomePage(
             return@LaunchedEffect
         }
         val ratio = target.width.toFloat() / target.height
+        if (undoSwap) {
+            undoSwap = false
+            shownBitmap = target
+            shownSource = sceneSource
+            sceneRatio.snapTo(ratio)
+            scenePlaceholder.snapTo(0f)
+            sceneAlpha.snapTo(1f)
+            return@LaunchedEffect
+        }
         if (processingSwap) {
             processingSwap = false
             shownBitmap = target
@@ -677,6 +710,7 @@ fun HomePage(
             shownBitmap = target
             shownSource = sceneSource
             shownPick = pickToken
+            originalBitmap = target
             sceneRatio.snapTo(ratio)
             sceneAlpha.snapTo(0f)
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
@@ -692,6 +726,7 @@ fun HomePage(
             shownBitmap = target
             shownSource = sceneSource
             shownPick = pickToken
+            originalBitmap = target
             sceneRatio.animateTo(ratio, tween(ImageMorphMillis))
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             scenePlaceholder.animateTo(0f, tween(ImageFadeMillis))
@@ -916,6 +951,19 @@ fun HomePage(
                                         }
                                     },
                             )
+                            undoOverlay?.let { overlay ->
+                                Image(
+                                    bitmap = overlay.asImageBitmap(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            alpha = undoAlpha.value
+                                            clip = true
+                                        },
+                                )
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1036,12 +1084,14 @@ fun HomePage(
                             }
                             TooltipIconButton(
                                 tooltip = when {
+                                    imageState.processed && !running -> "撤销处理"
                                     imageState.uri == null -> "添加图片"
                                     running -> "停止处理"
                                     else -> "开始处理"
                                 },
                                 onClick = {
                                     when {
+                                        imageState.processed && !running -> undoRequest += 1
                                         imageState.uri == null -> mediaPicker.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                         )
@@ -1052,7 +1102,7 @@ fun HomePage(
                                         else -> runToken += 1
                                     }
                                 },
-                                enabled = canRun,
+                                enabled = if (imageState.processed && !running) true else canRun,
                             ) {
                                 Box(
                                     modifier = Modifier.size(28.dp),
@@ -1060,6 +1110,7 @@ fun HomePage(
                                 ) {
                                     AnimatedContent(
                                         targetState = when {
+                                            imageState.processed && !running -> ToolbarAction.Undo
                                             imageState.uri == null -> ToolbarAction.Add
                                             running -> ToolbarAction.Pause
                                             else -> ToolbarAction.Play
@@ -1080,16 +1131,22 @@ fun HomePage(
                                                 ToolbarAction.Add -> MiuixIcons.Glass.Add
                                                 ToolbarAction.Play -> MiuixIcons.Glass.Play
                                                 ToolbarAction.Pause -> MiuixIcons.Glass.Pause
+                                                ToolbarAction.Undo -> MiuixIcons.Undo
                                             },
                                             contentDescription = when (action) {
                                                 ToolbarAction.Add -> "上传图片"
                                                 ToolbarAction.Play -> "运行模型"
                                                 ToolbarAction.Pause -> "停止运行"
+                                                ToolbarAction.Undo -> "撤销处理"
                                             },
                                             tint = MiuixTheme.colorScheme.onSurface,
                                             modifier = Modifier
                                                 .size(28.dp)
-                                                .alpha(if (canRun) 1f else 0.38f),
+                                                .alpha(
+                                                    if (imageState.processed && !running) 1f
+                                                    else if (canRun) 1f
+                                                    else 0.38f,
+                                                ),
                                         )
                                     }
                                 }
