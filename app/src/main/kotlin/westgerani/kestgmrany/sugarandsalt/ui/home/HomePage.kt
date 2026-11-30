@@ -437,6 +437,7 @@ fun HomePage(
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var processingProgress by remember { mutableFloatStateOf(0f) }
+    var processingSwap by remember { mutableStateOf(false) }
     val processingCreep = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (running) {
@@ -481,7 +482,7 @@ fun HomePage(
             return@LaunchedEffect
         }
         if (imageState.decodedUri == uri) return@LaunchedEffect
-        imageState.bitmap = withContext(Dispatchers.IO) {
+        val decoded = withContext(Dispatchers.IO) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
                     BitmapFactory.decodeStream(stream)
@@ -490,6 +491,7 @@ fun HomePage(
         }
         imageState.mimeType = withContext(Dispatchers.IO) { context.contentResolver.getType(uri) }
         imageState.decodedUri = uri
+        imageState.bitmap = decoded
     }
 
     LaunchedEffect(pickToken, imageState.bitmap) {
@@ -517,6 +519,7 @@ fun HomePage(
             }.getOrNull()
         }
         if (output != null) {
+            processingSwap = true
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
@@ -570,6 +573,15 @@ fun HomePage(
             return@LaunchedEffect
         }
         val ratio = target.width.toFloat() / target.height
+        if (processingSwap) {
+            processingSwap = false
+            shownBitmap = target
+            shownSource = sceneSource
+            sceneRatio.snapTo(ratio)
+            sceneAlpha.snapTo(1f)
+            scenePlaceholder.snapTo(0f)
+            return@LaunchedEffect
+        }
         if (shown == null) {
             shownBitmap = target
             shownSource = sceneSource
@@ -1231,6 +1243,11 @@ private fun ProcessingScene(
     val shaderSupported = isRuntimeShaderSupported()
 
     Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(MiuixTheme.colorScheme.surfaceContainer),
+        )
         Box(
             modifier = Modifier
                 .matchParentSize()
