@@ -1331,7 +1331,8 @@ private fun ProcessingParticles(
                 val x = size.width * particleHash(seed)
                 val y = size.height * particleHash(seed + 17)
                 val sizeRatio = particleHash(seed + 41)
-                val radius = (0.8f + sizeRatio * sizeRatio * 3.4f) * density
+                val baseRadius = (0.5f + sizeRatio * sizeRatio * 2.2f) * density
+                val radius = baseRadius * (0.35f + 0.85f * sin(phase * PI.toFloat()))
                 drawCircle(
                     color = Color.White.copy(alpha = alpha),
                     radius = radius,
