@@ -175,7 +175,7 @@ private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
-private const val ProcessingExitMillis = 360
+private const val ProcessingExitMillis = 220
 private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
 private const val ProcessingParticleEnterMillis = 220
@@ -183,9 +183,9 @@ private const val ProcessingParticleDelayMillis = 260
 private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
 private const val ProcessingParticleMillis = 9000
-private const val ProcessingParticleFew = 12
-private const val ProcessingParticleDefault = 26
-private const val ProcessingParticleMany = 44
+private const val ProcessingParticleFew = 18
+private const val ProcessingParticleDefault = 36
+private const val ProcessingParticleMany = 60
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -833,7 +833,7 @@ fun HomePage(
                                         clip = true
                                         val radius = processingBlur.value * ProcessingBlurRadius
                                         renderEffect = if (blurEnabled && radius > 0.5f) {
-                                            BlurEffect(radius, radius, TileMode.Decal)
+                                            BlurEffect(radius, radius, TileMode.Clamp)
                                         } else {
                                             null
                                         }
