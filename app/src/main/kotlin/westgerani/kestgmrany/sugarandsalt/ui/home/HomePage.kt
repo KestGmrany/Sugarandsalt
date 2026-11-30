@@ -56,7 +56,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -167,7 +166,8 @@ private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
-private const val ProcessingSmoothMillis = 1200
+private const val ProcessingIdleMillis = 30000
+private const val ProcessingFinishMillis = 500
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -441,22 +441,23 @@ fun HomePage(
     var running by remember { mutableStateOf(false) }
     var processingProgress by remember { mutableFloatStateOf(0f) }
     var processingSwap by remember { mutableStateOf(false) }
-    var processingAnchor by remember { mutableLongStateOf(0L) }
-    var processingStep by remember { mutableFloatStateOf(0f) }
-    var processingStepNanos by remember { mutableLongStateOf(0L) }
-    var processingFrame by remember { mutableLongStateOf(0L) }
-    val processingCreep = remember { Animatable(0f) }
+    var processingStart by remember { mutableLongStateOf(0L) }
+    val processingDrain = remember { Animatable(1f) }
     LaunchedEffect(running) {
         if (running) {
-            processingCreep.snapTo(0f)
-            processingCreep.animateTo(0.6f, tween(30000, easing = LinearEasing))
+            processingDrain.snapTo(1f)
+            processingStart = System.nanoTime()
+            processingDrain.animateTo(0f, tween(ProcessingIdleMillis, easing = LinearEasing))
         }
     }
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        while (true) {
-            processingFrame = withFrameNanos { it }
-        }
+    LaunchedEffect(processingProgress) {
+        val progress = processingProgress
+        if (progress <= 0.02f) return@LaunchedEffect
+        val elapsedMillis = ((System.nanoTime() - processingStart) / 1_000_000L).coerceAtLeast(1L)
+        val remainingMillis = (elapsedMillis * (1f - progress) / progress)
+            .toLong()
+            .coerceIn(ProcessingFinishMillis.toLong(), ProcessingIdleMillis.toLong())
+        processingDrain.animateTo(0f, tween(remainingMillis.toInt(), easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -520,9 +521,6 @@ fun HomePage(
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
         processingProgress = 0f
-        processingStep = 0f
-        processingStepNanos = 0L
-        processingAnchor = System.nanoTime()
         val output = withContext(Dispatchers.IO) {
             runCatching {
                 val upscaler = UpscalerFactory.create(
@@ -531,22 +529,7 @@ fun HomePage(
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
-                upscaler.use {
-                    it.upscale(source) { value ->
-                        val now = System.nanoTime()
-                        val next = value.coerceIn(0f, 1f)
-                        val delta = next - processingProgress
-                        if (delta > 0.001f) {
-                            val elapsed = now - processingAnchor
-                            if (elapsed > 0L) {
-                                processingStep = delta
-                                processingStepNanos = elapsed
-                            }
-                            processingProgress = next
-                            processingAnchor = now
-                        }
-                    }
-                }
+                upscaler.use { it.upscale(source) { value -> processingProgress = value.coerceIn(0f, 1f) } }
             }.getOrNull()
         }
         if (output != null) {
@@ -554,10 +537,7 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            processingStep = 1f - processingProgress
-            processingStepNanos = ProcessingSmoothMillis * 1_000_000L
-            processingAnchor = System.nanoTime()
-            delay((ProcessingSmoothMillis + ImageFadeMillis).toLong())
+            delay((ProcessingFinishMillis + ImageFadeMillis).toLong())
         }
         running = false
     }
@@ -833,20 +813,7 @@ fun HomePage(
                                 ProcessingScene(
                                     matting = mattingModel,
                                     dyeColors = processingDye,
-                                    drain = {
-                                        val elapsed = (System.nanoTime() - processingAnchor).coerceAtLeast(0L)
-                                        val estimate = if (processingStepNanos > 0L && processingStep > 0f) {
-                                            (elapsed.toFloat() / processingStepNanos.toFloat()) * processingStep
-                                        } else {
-                                            0f
-                                        }
-                                        val limit = if (processingStep > 0f) processingStep else 0.02f
-                                        val predicted = processingProgress +
-                                            estimate.coerceIn(0f, limit)
-                                        val done = maxOf(predicted, processingCreep.value)
-                                        processingFrame
-                                        (1f - done).coerceIn(0f, 1f)
-                                    },
+                                    drain = { processingDrain.value },
                                 )
                             }
                         }
