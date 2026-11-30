@@ -73,6 +73,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -175,7 +177,7 @@ private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingFinishMillis = 500
-private const val ProcessingExitMillis = 220
+private const val ProcessingExitMillis = 200
 private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
 private const val ProcessingParticleEnterMillis = 220
@@ -183,6 +185,11 @@ private const val ProcessingParticleDelayMillis = 260
 private const val ProcessingBlurRadius = 42f
 private const val ProcessingDimAlpha = 0.42f
 private const val ProcessingParticleMillis = 9000
+private const val MattingDimEnterMillis = 360
+private const val MattingBrightUpMillis = 200
+private const val MattingBrightDownMillis = 260
+private const val MattingDimExitMillis = 320
+private const val MattingBrightGain = 0.15f
 private const val ProcessingParticleFew = 18
 private const val ProcessingParticleDefault = 36
 private const val ProcessingParticleMany = 60
@@ -465,6 +472,18 @@ fun HomePage(
     val processingScene = remember { Animatable(0f) }
     val processingBlur = remember { Animatable(0f) }
     val processingParticles = remember { Animatable(0f) }
+    var mattingReveal by remember { mutableIntStateOf(0) }
+    val mattingDim = remember { Animatable(0f) }
+    val mattingBright = remember { Animatable(0f) }
+    LaunchedEffect(mattingReveal) {
+        if (mattingReveal == 0) return@LaunchedEffect
+        mattingBright.snapTo(0f)
+        mattingDim.snapTo(0f)
+        mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
+        mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
+        mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
+        mattingDim.animateTo(0f, tween(MattingDimExitMillis, easing = LinearEasing))
+    }
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
@@ -565,6 +584,8 @@ fun HomePage(
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
         processingProgress = 0f
+        mattingDim.snapTo(0f)
+        mattingBright.snapTo(0f)
         delay(ProcessingSceneEnterMillis)
         val output = withContext(Dispatchers.IO) {
             runCatching {
@@ -591,6 +612,7 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
+            if (model.isMatting) mattingReveal += 1
         }
         running = false
     }
@@ -646,6 +668,8 @@ fun HomePage(
         }
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (sceneSource != shownSource) {
+            mattingDim.snapTo(0f)
+            mattingBright.snapTo(0f)
             scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
             shownBitmap = target
             shownSource = sceneSource
@@ -822,10 +846,34 @@ fun HomePage(
                                     .background(MiuixTheme.colorScheme.surfaceContainer)
                                     .graphicsLayer { alpha = scenePlaceholder.value },
                             )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = mattingDim.value },
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MiuixTheme.colorScheme.surfaceContainer),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.6f)),
+                                )
+                            }
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
+                                colorFilter = if (mattingBright.value > 0.001f) {
+                                    val scale = 1f + MattingBrightGain * mattingBright.value
+                                    ColorFilter.colorMatrix(
+                                        ColorMatrix().apply { setToScale(scale, scale, scale, 1f) },
+                                    )
+                                } else {
+                                    null
+                                },
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
