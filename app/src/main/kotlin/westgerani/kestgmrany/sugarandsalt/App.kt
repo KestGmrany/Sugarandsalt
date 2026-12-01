@@ -1,5 +1,8 @@
 package westgerani.kestgmrany.sugarandsalt
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
@@ -22,9 +26,25 @@ fun App(
     onColorModeChange: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val baseConfiguration = LocalConfiguration.current
     var appState by remember { mutableStateOf(AppStateStore.load(context)) }
     val updateAppState: ((AppState) -> AppState) -> Unit = remember {
         { transform -> appState = transform(appState) }
+    }
+
+    val localizedContext = remember(context, baseConfiguration, appState.language) {
+        val locales = when (appState.language) {
+            1 -> LocaleList.forLanguageTags("zh-CN")
+            2 -> LocaleList.forLanguageTags("en")
+            else -> Resources.getSystem().configuration.locales
+        }
+        val configuration = Configuration(baseConfiguration).apply {
+            setLocales(locales)
+        }
+        context.createConfigurationContext(configuration)
+    }
+    val localizedConfiguration = remember(localizedContext) {
+        localizedContext.resources.configuration
     }
 
     LaunchedEffect(appState) {
@@ -45,6 +65,8 @@ fun App(
             LocalAppState provides appState,
             LocalUpdateAppState provides updateAppState,
             LocalSquircleEnabled provides true,
+            LocalContext provides localizedContext,
+            LocalConfiguration provides localizedConfiguration,
         ) {
             AppContent(padding = padding)
         }

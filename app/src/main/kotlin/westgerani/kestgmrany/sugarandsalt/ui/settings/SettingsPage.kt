@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -39,7 +38,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
-import westgerani.kestgmrany.sugarandsalt.utils.applyAppLanguage
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
@@ -103,7 +101,6 @@ private fun SettingsContent(
 ) {
     val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
-    val context = LocalContext.current
     val appState = LocalAppState.current
     val updateAppState = LocalUpdateAppState.current
 
@@ -139,7 +136,6 @@ private fun SettingsContent(
                         selectedIndex = appState.language.coerceIn(0, 2),
                         onSelectedIndexChange = { index ->
                             updateAppState { state -> state.copy(language = index) }
-                            applyAppLanguage(context, index)
                         },
                     )
                 }
