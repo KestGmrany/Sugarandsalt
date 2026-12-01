@@ -10,10 +10,16 @@
   <img src="https://img.shields.io/badge/ONNX%20Runtime-1.31.1-005CED?logo=onnx&logoColor=white" alt="ONNX Runtime">
 </p>
 
-| | |
-| :---: | :---: |
-| <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> | <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> |
-| <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> | <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> |
+<table>
+  <tr>
+    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomepage.png"></td>
+    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomepage.png"></td>
+  </tr>
+  <tr>
+    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomepage.png"></td>
+    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomepage.png"></td>
+  </tr>
+</table>
 
 ## 砂糖
 
