@@ -43,7 +43,6 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 
@@ -65,6 +64,7 @@ fun OnnxSettingsPage(
     }
 
     var showNotice by remember { mutableStateOf(false) }
+    var noticeRes by remember { mutableStateOf(R.string.notice_tiling_upscale) }
 
     Scaffold(
         topBar = {
@@ -108,7 +108,7 @@ fun OnnxSettingsPage(
                             summary = stringResource(R.string.onnx_backend_desc),
                             items = UpscaleBackendOptions,
                             selectedIndex = appState.upscaleBackend,
-                            onSelectedIndexChange = { showNotice = true; updateAppState { state -> state.copy(upscaleBackend = it) } },
+                            onSelectedIndexChange = { noticeRes = R.string.notice_backend_cpu; showNotice = true; updateAppState { state -> state.copy(upscaleBackend = it) } },
                         )
                         AnimatedVisibility(visible = appState.upscaleBackend == 1) {
                             AdaptiveDropdownPreference(
@@ -126,26 +126,26 @@ fun OnnxSettingsPage(
                                     title = stringResource(R.string.onnx_nnapi_fp16),
                                     summary = stringResource(R.string.onnx_nnapi_fp16_desc),
                                     checked = appState.upscaleNnapiFp16,
-                                    onCheckedChange = { showNotice = true; updateAppState { state -> state.copy(upscaleNnapiFp16 = it) } },
+                                    onCheckedChange = { noticeRes = R.string.notice_nnapi_only; showNotice = true; updateAppState { state -> state.copy(upscaleNnapiFp16 = it) } },
                                 )
                                 SwitchPreference(
                                     title = stringResource(R.string.onnx_nnapi_nchw),
                                     summary = stringResource(R.string.onnx_nnapi_nchw_desc),
                                     checked = appState.upscaleNnapiNchw,
-                                    onCheckedChange = { showNotice = true; updateAppState { state -> state.copy(upscaleNnapiNchw = it) } },
+                                    onCheckedChange = { noticeRes = R.string.notice_nnapi_only; showNotice = true; updateAppState { state -> state.copy(upscaleNnapiNchw = it) } },
                                 )
                                 SwitchPreference(
                                     title = stringResource(R.string.onnx_nnapi_cpu_disabled),
                                     summary = stringResource(R.string.onnx_nnapi_cpu_disabled_desc),
                                     checked = appState.upscaleNnapiCpuDisabled,
-                                    onCheckedChange = { showNotice = true; updateAppState { state -> state.copy(upscaleNnapiCpuDisabled = it) } },
+                                    onCheckedChange = { noticeRes = R.string.notice_nnapi_only; showNotice = true; updateAppState { state -> state.copy(upscaleNnapiCpuDisabled = it) } },
                                     enabled = !appState.upscaleNnapiCpuOnly,
                                 )
                                 SwitchPreference(
                                     title = stringResource(R.string.onnx_nnapi_cpu_only),
                                     summary = stringResource(R.string.onnx_nnapi_cpu_only_desc),
                                     checked = appState.upscaleNnapiCpuOnly,
-                                    onCheckedChange = { showNotice = true; updateAppState { state -> state.copy(upscaleNnapiCpuOnly = it) } },
+                                    onCheckedChange = { noticeRes = R.string.notice_nnapi_only; showNotice = true; updateAppState { state -> state.copy(upscaleNnapiCpuOnly = it) } },
                                 )
                             }
                         }
@@ -292,7 +292,7 @@ fun OnnxSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                showNotice = true
+                                noticeRes = R.string.notice_tiling_upscale; showNotice = true
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleTileSize },
@@ -307,7 +307,7 @@ fun OnnxSettingsPage(
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleTileOverlap).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                showNotice = true
+                                noticeRes = R.string.notice_tiling_upscale; showNotice = true
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleTileOverlap },
@@ -328,7 +328,7 @@ fun OnnxSettingsPage(
                 show = showNotice,
                 onDismiss = { showNotice = false },
                 title = stringResource(R.string.engine_notice_title),
-                lines = stringArrayResource(R.array.onnx_notice).toList(),
+                message = stringResource(noticeRes),
                 confirm = stringResource(R.string.engine_notice_confirm),
                 backdrop = backdrop,
             )

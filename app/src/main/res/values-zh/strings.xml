@@ -257,20 +257,11 @@
     <string name="onnx_tile_overlap">分块重叠</string>
     <string name="engine_notice_title">用户须知</string>
     <string name="engine_notice_confirm">我已知晓</string>
-    <string-array name="ncnn_notice">
-        <item>抠图模型固定使用 CPU，XNNPACK / NNAPI 在动态尺寸抠图模型上会直接崩溃</item>
-        <item>分块大小、分块重叠仅对超分模型生效</item>
-        <item>GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存、FP16 打包需开启 Vulkan</item>
-        <item>INT8 各项仅对量化模型生效，BF16 需 CPU 支持</item>
-        <item>Winograd 2×3 / 4×3 / 6×3 需先开启 Winograd 卷积</item>
-        <item>修改后需重新运行模型才生效</item>
-    </string-array>
-    <string-array name="onnx_notice">
-        <item>抠图模型固定使用 CPU，XNNPACK / NNAPI 在动态尺寸抠图模型上会直接崩溃</item>
-        <item>分块大小、分块重叠仅对超分模型生效</item>
-        <item>NNAPI 各选项仅在后端为 NNAPI 时出现，「仅 CPU」优先于「禁用 CPU」</item>
-        <item>执行模式为顺序时，算子间线程数与算子间自旋不生效</item>
-        <item>优化后的模型与 Profiling 文件写入应用缓存目录</item>
-        <item>修改后需重新运行模型才生效</item>
-    </string-array>
+    <string name="notice_backend_cpu">抠图模型固定使用 CPU，XNNPACK 与 NNAPI 在动态尺寸抠图模型上可能直接崩溃。</string>
+    <string name="notice_nnapi_only">这些选项仅在推理后端为 NNAPI 时生效，且「仅 CPU」优先于「禁用 CPU」。</string>
+    <string name="notice_tiling_upscale">分块仅对超分模型生效，抠图模型始终整图单次推理。</string>
+    <string name="notice_vulkan_toggle">关闭 Vulkan 后，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包都不会生效。</string>
+    <string name="notice_vulkan_required">该选项仅在开启 Vulkan 时生效。</string>
+    <string name="notice_int8_quantized">INT8 相关选项仅对带 int8 权重的量化模型有效。</string>
+    <string name="notice_winograd_branch">该分支仅在开启 Winograd 卷积时生效。</string>
 </resources>

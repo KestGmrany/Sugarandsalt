@@ -1,12 +1,12 @@
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -18,7 +18,7 @@ internal fun EngineNoticeDialog(
     show: Boolean,
     onDismiss: () -> Unit,
     title: String,
-    lines: List<String>,
+    message: String,
     confirm: String,
     backdrop: LayerBackdrop?,
 ) {
@@ -29,27 +29,21 @@ internal fun EngineNoticeDialog(
         title = title,
         maxWidth = 340.dp,
     ) {
-        Column {
-            lines.forEach { line ->
-                Text(
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    text = line,
-                    fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-            GlassDialogButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-            ) {
-                Text(
-                    text = confirm,
-                    style = MiuixTheme.textStyles.button,
-                    color = MiuixTheme.colorScheme.primary,
-                )
-            }
+        Text(
+            modifier = Modifier.padding(bottom = 12.dp),
+            text = message,
+            fontSize = 13.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        GlassDialogButton(
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Text(
+                text = confirm,
+                style = MiuixTheme.textStyles.button,
+            )
         }
     }
 }
