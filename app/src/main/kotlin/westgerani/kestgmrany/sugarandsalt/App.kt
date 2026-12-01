@@ -1,5 +1,7 @@
 package westgerani.kestgmrany.sugarandsalt
 
+import android.app.LocaleManager
+import android.os.LocaleList
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +31,19 @@ fun App(
 
     LaunchedEffect(appState) {
         AppStateStore.save(context, appState)
+    }
+
+    LaunchedEffect(appState.language) {
+        val manager = context.getSystemService(LocaleManager::class.java) ?: return@LaunchedEffect
+        val locales = when (appState.language) {
+            1 -> LocaleList.forLanguageTags("zh-CN")
+            2 -> LocaleList.forLanguageTags("en")
+            else -> LocaleList.getEmptyLocaleList()
+        }
+        if (manager.applicationLocales != locales) {
+            AppStateStore.save(context, appState)
+            manager.applicationLocales = locales
+        }
     }
 
     val currentOnColorModeChange by rememberUpdatedState(onColorModeChange)

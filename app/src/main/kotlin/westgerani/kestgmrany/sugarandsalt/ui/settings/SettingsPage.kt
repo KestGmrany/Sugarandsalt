@@ -31,10 +31,13 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
@@ -98,6 +101,8 @@ private fun SettingsContent(
 ) {
     val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
+    val appState = LocalAppState.current
+    val updateAppState = LocalUpdateAppState.current
 
     val contentPadding = pageContentPadding(padding, padding)
     Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
@@ -123,6 +128,15 @@ private fun SettingsContent(
                     ArrowPreference(
                         title = stringResource(R.string.settings_processing),
                         onClick = { navigator.push(Route.ProcessingSettings) },
+                    )
+                    AdaptiveDropdownPreference(
+                        backdrop = backdrop,
+                        title = stringResource(R.string.settings_language),
+                        items = LanguageOptions.map { stringResource(it) },
+                        selectedIndex = appState.language.coerceIn(0, 2),
+                        onSelectedIndexChange = { index ->
+                            updateAppState { state -> state.copy(language = index) }
+                        },
                     )
                 }
             }
@@ -164,3 +178,5 @@ private fun SettingsContent(
     }
 }
 
+
+private val LanguageOptions = listOf(R.string.language_system, R.string.language_zh, R.string.language_en)
