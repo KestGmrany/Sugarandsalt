@@ -21,8 +21,12 @@ class MattingUpscaler(
 ) : Upscaler {
 
     private val environment: OrtEnvironment = OrtEnvironment.getEnvironment()
-    private val sessionOptions: OrtSession.SessionOptions =
-        buildOnnxSessionOptions(config, modelPath, workDir, UpscaleBackend.Cpu)
+    private val sessionOptions: OrtSession.SessionOptions = buildOnnxSessionOptions(
+        config = config,
+        modelPath = modelPath,
+        workDir = workDir,
+        backend = if (config.backend == UpscaleBackend.Nnapi) config.backend else UpscaleBackend.Cpu,
+    )
     private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
     private val inputName: String = session.inputNames.firstOrNull() ?: error("Model has no input node")
 
