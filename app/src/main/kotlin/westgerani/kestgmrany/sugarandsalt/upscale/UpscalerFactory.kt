@@ -16,7 +16,7 @@ object UpscalerFactory {
         )
         model.isNcnn -> {
             val weights = model.weightsFile
-                ?: error("NCNN 模型缺少 .bin 权重文件")
+                ?: error("NCNN model is missing its .bin weights")
             NcnnUpscaler(
                 paramFile = model.modelFile,
                 weightsFile = weights,

@@ -319,7 +319,7 @@ fun HomePage(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = "模型管理",
+                        text = stringResource(R.string.models_title),
                         selected = false,
                         onClick = {
                             showMoreMenu = false
@@ -351,7 +351,7 @@ fun HomePage(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = "图片详情",
+                        text = stringResource(R.string.image_detail_title),
                         selected = false,
                         onClick = {
                             showImageMenu = false
@@ -359,7 +359,7 @@ fun HomePage(
                         },
                     ),
                     DropdownItem(
-                        text = "图片对比",
+                        text = stringResource(R.string.image_compare_title),
                         selected = false,
                         enabled = imageState.processed,
                         onClick = {
@@ -416,7 +416,7 @@ fun HomePage(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = "输出质量",
+                        text = stringResource(R.string.home_output_quality),
                         selected = false,
                         enabled = qualityEnabled,
                         children = QualityOptions.map { quality ->
@@ -431,7 +431,7 @@ fun HomePage(
                         },
                     ),
                     DropdownItem(
-                        text = "输出格式",
+                        text = stringResource(R.string.home_output_format),
                         selected = false,
                         enabled = !appState.followSourceFormat && !mattingModel,
                         children = OutputFormats.mapIndexed { index, format ->
@@ -454,7 +454,7 @@ fun HomePage(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = "跟随原格式",
+                        text = stringResource(R.string.home_follow_source),
                         selected = appState.followSourceFormat,
                         enabled = !mattingModel,
                         onClick = {
@@ -628,7 +628,7 @@ fun HomePage(
         val saved = withContext(Dispatchers.IO) {
             runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }.getOrDefault(false)
         }
-        Toast.makeText(context, if (saved) "已保存到相册" else "保存失败", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, if (saved) stringResource(R.string.home_saved) else stringResource(R.string.home_save_failed), Toast.LENGTH_SHORT).show()
     }
 
     val isInDark = isInDarkTheme()
@@ -756,7 +756,7 @@ fun HomePage(
         } else {
             modelPackage.name
         }
-    } ?: "未选择模型"
+    } ?: stringResource(R.string.home_no_model)
     val canRun = !hasImage || running || hasModel
     val canSave = hasImage && !running && imageState.processed
 
@@ -809,7 +809,7 @@ fun HomePage(
                                 )
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
-                                    contentDescription = "选择模型",
+                                    contentDescription = stringResource(R.string.home_select_model),
                                     tint = Color(0xFF999999),
                                 )
                             }
@@ -818,7 +818,7 @@ fun HomePage(
                     actions = {
                         GlassTipIconButton(
                             onClick = { if (!mattingModel) showTunePopup = !showTunePopup },
-                            tooltip = "输出设置",
+                            tooltip = stringResource(R.string.home_output_settings),
                             size = GlassTopAppBarDefaults.ButtonSize,
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = tunePopupAnchor,
@@ -838,7 +838,7 @@ fun HomePage(
                         Spacer(Modifier.width(8.dp))
                         GlassTipIconButton(
                             onClick = { showMoreMenu = !showMoreMenu },
-                            tooltip = "更多",
+                            tooltip = stringResource(R.string.common_more),
                             size = GlassTopAppBarDefaults.ButtonSize,
                             modifier = Modifier.glassPopupAnchor(
                                 anchor = moreMenuAnchor,
@@ -893,7 +893,7 @@ fun HomePage(
                                 modifier = Modifier.size(96.dp),
                             )
                             Text(
-                                text = "无图片上传",
+                                text = stringResource(R.string.home_no_image),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
@@ -1014,7 +1014,7 @@ fun HomePage(
                     ) {
                         GlassTipIconButton(
                             onClick = { navigator.push(Route.Portfolio) },
-                            tooltip = "精选作品",
+                            tooltip = stringResource(R.string.home_portfolio),
                             backdrop = backdrop,
                             size = SideButtonSize,
                             modifier = Modifier.navTransitionSource(
@@ -1026,7 +1026,7 @@ fun HomePage(
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.ImageIcon.toImageVector(),
-                                contentDescription = "图片",
+                                contentDescription = stringResource(R.string.home_image),
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(28.dp),
                             )
@@ -1042,7 +1042,7 @@ fun HomePage(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             TooltipIconButton(
-                                tooltip = "删除图片",
+                                tooltip = stringResource(R.string.home_delete_image),
                                 onClick = {
                                     pendingDialog = PendingDialog.Delete
                                     toolbarVisible = false
@@ -1051,7 +1051,7 @@ fun HomePage(
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                                    contentDescription = "删除图片",
+                                    contentDescription = stringResource(R.string.home_delete_image),
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
                                         .size(28.dp)
@@ -1059,7 +1059,7 @@ fun HomePage(
                                 )
                             }
                             TooltipIconButton(
-                                tooltip = "保存图片",
+                                tooltip = stringResource(R.string.home_save_image),
                                 onClick = {
                                     pendingDialog = PendingDialog.Save
                                     toolbarVisible = false
@@ -1068,7 +1068,7 @@ fun HomePage(
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.Save.toImageVector(),
-                                    contentDescription = "保存图片",
+                                    contentDescription = stringResource(R.string.home_save_image),
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
                                         .size(28.dp)
@@ -1076,7 +1076,7 @@ fun HomePage(
                                 )
                             }
                             TooltipIconButton(
-                                tooltip = "更换图片",
+                                tooltip = stringResource(R.string.home_replace_image),
                                 onClick = {
                                     mediaPicker.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -1086,7 +1086,7 @@ fun HomePage(
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.Replace.toImageVector(),
-                                    contentDescription = "更换图片",
+                                    contentDescription = stringResource(R.string.home_replace_image),
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
                                         .size(28.dp)
@@ -1095,10 +1095,10 @@ fun HomePage(
                             }
                             TooltipIconButton(
                                 tooltip = when {
-                                    imageState.processed && !running -> "撤销处理"
-                                    imageState.uri == null -> "添加图片"
-                                    running -> "停止处理"
-                                    else -> "开始处理"
+                                    imageState.processed && !running -> stringResource(R.string.home_undo)
+                                    imageState.uri == null -> stringResource(R.string.home_add_image)
+                                    running -> stringResource(R.string.home_stop_processing)
+                                    else -> stringResource(R.string.home_start)
                                 },
                                 onClick = {
                                     when {
@@ -1145,10 +1145,10 @@ fun HomePage(
                                                 ToolbarAction.Undo -> MiuixIcons.Symbol.Undo.toImageVector()
                                             },
                                             contentDescription = when (action) {
-                                                ToolbarAction.Add -> "上传图片"
-                                                ToolbarAction.Play -> "运行模型"
-                                                ToolbarAction.Pause -> "停止运行"
-                                                ToolbarAction.Undo -> "撤销处理"
+                                                ToolbarAction.Add -> stringResource(R.string.home_upload_image)
+                                                ToolbarAction.Play -> stringResource(R.string.home_run)
+                                                ToolbarAction.Pause -> stringResource(R.string.home_stop_running)
+                                                ToolbarAction.Undo -> stringResource(R.string.home_undo)
                                             },
                                             tint = MiuixTheme.colorScheme.onSurface,
                                             modifier = Modifier
@@ -1170,7 +1170,7 @@ fun HomePage(
                     ) {
                         GlassTipIconButton(
                             onClick = { if (hasImage) showImageMenu = !showImageMenu },
-                            tooltip = "图片差异",
+                            tooltip = stringResource(R.string.home_image_diff),
                             backdrop = backdrop,
                             size = SideButtonSize,
                             modifier = Modifier.glassPopupAnchor(
@@ -1181,7 +1181,7 @@ fun HomePage(
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Create.toImageVector(),
-                                contentDescription = "分屏",
+                                contentDescription = stringResource(R.string.home_split),
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .size(28.dp)
@@ -1230,7 +1230,7 @@ fun HomePage(
                     anchorContent = {
                         Icon(
                             imageVector = MiuixIcons.Symbol.Create.toImageVector(),
-                            contentDescription = "分屏",
+                            contentDescription = stringResource(R.string.home_split),
                             modifier = Modifier.size(28.dp),
                         )
                     },
@@ -1269,7 +1269,7 @@ fun HomePage(
                                 )
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
-                                    contentDescription = "选择模型",
+                                    contentDescription = stringResource(R.string.home_select_model),
                                     tint = Color(0xFF999999),
                                 )
                             }
@@ -1280,7 +1280,7 @@ fun HomePage(
                     ) {
                         if (models.isEmpty() && modelsLoaded) {
                             GlassPopupItem(
-                                text = "还没有导入模型",
+                                text = stringResource(R.string.home_no_models),
                                 onClick = { showModelMenu = false },
                             )
                         } else if (models.isNotEmpty()) {
@@ -1369,8 +1369,8 @@ fun HomePage(
             show = showDeleteDialog,
             onDismissRequest = { showDeleteDialog = false },
             backdrop = backdrop,
-            title = "删除图片？",
-            summary = "删除后需要重新上传才能继续处理。",
+            title = stringResource(R.string.home_delete_image_title),
+            summary = stringResource(R.string.home_delete_desc),
             maxWidth = 340.dp,
             onDismissFinished = { toolbarVisible = true },
         ) {
@@ -1390,12 +1390,12 @@ fun HomePage(
                         imageState.processed = false
                         running = false
                         runToken = 0
-                        Toast.makeText(context, "已删除图片", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, stringResource(R.string.home_deleted), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Destructive,
                 ) {
-                    Text("删除", style = MiuixTheme.textStyles.button)
+                    Text(stringResource(R.string.common_delete), style = MiuixTheme.textStyles.button)
                 }
             }
         }
@@ -1403,8 +1403,8 @@ fun HomePage(
             show = showSaveDialog,
             onDismissRequest = { showSaveDialog = false },
             backdrop = backdrop,
-            title = "保存图片？",
-            summary = "将会保存到相册的 Sugarandsalt 文件夹。",
+            title = stringResource(R.string.home_save_image_title),
+            summary = stringResource(R.string.home_save_desc),
             maxWidth = 340.dp,
             onDismissFinished = { toolbarVisible = true },
         ) {
@@ -1422,7 +1422,7 @@ fun HomePage(
                     },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("保存", style = MiuixTheme.textStyles.button, color = MiuixTheme.colorScheme.primary)
+                    Text(stringResource(R.string.common_save), style = MiuixTheme.textStyles.button, color = MiuixTheme.colorScheme.primary)
                 }
             }
         }

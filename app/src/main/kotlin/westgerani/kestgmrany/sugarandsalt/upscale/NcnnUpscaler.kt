@@ -22,7 +22,7 @@ class NcnnUpscaler(
 
     init {
         if (handle == 0L) {
-            error("NCNN 模型加载失败（.param / .bin 不匹配或版本不支持）")
+            error("NCNN model failed to load (param/bin mismatch or unsupported version)")
         }
     }
 
@@ -67,7 +67,7 @@ class NcnnUpscaler(
                         pixelsToFloatArray(pixels),
                         tileWidth,
                         tileHeight,
-                    ) ?: error("NCNN 推理失败")
+                    ) ?: error("NCNN inference failed")
 
                     val outWidth = tileWidth * scale
                     val outHeight = tileHeight * scale

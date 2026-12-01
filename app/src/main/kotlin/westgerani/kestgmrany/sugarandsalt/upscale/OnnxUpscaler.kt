@@ -23,7 +23,7 @@ class OnnxUpscaler(
     private val environment: OrtEnvironment = OrtEnvironment.getEnvironment()
     private val sessionOptions: OrtSession.SessionOptions = buildSessionOptions()
     private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
-    private val inputName: String = session.inputNames.firstOrNull() ?: error("模型没有输入节点")
+    private val inputName: String = session.inputNames.firstOrNull() ?: error("Model has no input node")
 
     override val scale: Int = config.scale
 

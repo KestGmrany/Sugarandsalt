@@ -18,6 +18,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun ImageComparePage(
@@ -34,7 +36,7 @@ fun ImageComparePage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "图片对比",
+                    title = stringResource(R.string.image_compare_title),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,

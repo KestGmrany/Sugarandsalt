@@ -115,7 +115,7 @@ fun ModelPage(
                 Toast.makeText(
                     context,
                     when (result) {
-                        is ModelImportResult.Success -> "已导入：${result.manifest.name}"
+                        is ModelImportResult.Success -> context.getString(R.string.models_imported, result.manifest.name)
                         is ModelImportResult.Failure -> result.message
                     },
                     Toast.LENGTH_SHORT,
@@ -131,7 +131,11 @@ fun ModelPage(
             val deleted = withContext(Dispatchers.IO) { ModelStore.deleteModel(context, modelPackage) }
             Toast.makeText(
                 context,
-                if (deleted) "已删除：${modelPackage.name}" else "删除失败：${modelPackage.name}",
+                if (deleted) {
+                    context.getString(R.string.models_deleted, modelPackage.name)
+                } else {
+                    context.getString(R.string.models_delete_failed, modelPackage.name)
+                },
                 Toast.LENGTH_SHORT,
             ).show()
             reload()
@@ -146,7 +150,7 @@ fun ModelPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "模型管理",
+                    title = stringResource(R.string.models_title),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
@@ -159,7 +163,7 @@ fun ModelPage(
                         AdaptiveIconButton(
                             onClick = { packagePicker.launch(arrayOf("*/*")) },
                             icon = MiuixIcons.Symbol.Add.toImageVector(),
-                            contentDescription = "导入模型包",
+                            contentDescription = stringResource(R.string.models_import),
                             enabled = !importing,
                         )
                     },
@@ -186,7 +190,7 @@ fun ModelPage(
                         modifier = Modifier.size(96.dp),
                     )
                     Text(
-                        text = "还没有导入模型",
+                        text = stringResource(R.string.home_no_models),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -309,34 +313,34 @@ private fun ModelCard(
                 if (model.task == ModelTask.Upscale) {
                     ModelBadge(icon = MiuixIcons.Symbol.Photos.toImageVector(), text = "x" + model.scales)
                 }
-                ModelBadge(icon = MiuixIcons.Symbol.Ai.toImageVector(), text = "${model.variants} 个模型")
+                ModelBadge(icon = MiuixIcons.Symbol.Ai.toImageVector(), text = stringResource(R.string.models_variant_count, model.variants))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 TooltipIconButton(
-                    tooltip = "模型详情",
+                    tooltip = stringResource(R.string.model_detail_title),
                     onClick = onDetails,
                     backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                     cornerRadius = 20.dp,
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.Info.toImageVector(),
-                        contentDescription = "模型详情",
+                        contentDescription = stringResource(R.string.model_detail_title),
                         tint = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp),
                     )
                 }
                 TooltipIconButton(
-                    tooltip = "删除模型",
+                    tooltip = stringResource(R.string.models_delete),
                     onClick = onDelete,
                     backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                     cornerRadius = 20.dp,
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                        contentDescription = "删除模型",
+                        contentDescription = stringResource(R.string.models_delete),
                         tint = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp),
                     )

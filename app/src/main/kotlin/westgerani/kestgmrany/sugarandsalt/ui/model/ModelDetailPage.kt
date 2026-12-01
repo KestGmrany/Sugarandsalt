@@ -51,6 +51,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun ModelDetailPage(
@@ -81,7 +83,7 @@ fun ModelDetailPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = modelPackage?.name ?: "模型",
+                    title = modelPackage?.name ?: stringResource(R.string.model_model),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,
@@ -111,20 +113,20 @@ fun ModelDetailPage(
                 val current = modelPackage
                 if (current == null) {
                     item(key = "model_missing") {
-                        SmallTitle("模型")
+                        SmallTitle(stringResource(R.string.model_model))
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
                             BasicComponent(
-                                title = "找不到这个模型",
-                                summary = "可能已被删除，返回后刷新列表",
+                                title = stringResource(R.string.model_not_found),
+                                summary = stringResource(R.string.model_deleted_hint),
                             )
                         }
                     }
                 } else {
                     current.readme?.let { readme ->
                         item(key = "model_readme") {
-                            SmallTitle("自述")
+                            SmallTitle(stringResource(R.string.model_readme))
                             Card(
                                 modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                             ) {
@@ -149,10 +151,10 @@ fun ModelDetailPage(
                             ) {
                                 current.manifest.repository?.let { repository ->
                                     ArrowPreference(
-                                        title = "仓库",
+                                        title = stringResource(R.string.model_repository),
                                         endActions = {
                                             Text(
-                                                text = "点击跳转",
+                                                text = stringResource(R.string.model_tap_to_open),
                                                 style = MiuixTheme.textStyles.body2,
                                                 color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                                 maxLines = 1,
@@ -163,7 +165,7 @@ fun ModelDetailPage(
                                 }
                                 current.manifest.license?.let { license ->
                                     ArrowPreference(
-                                        title = "许可证",
+                                        title = stringResource(R.string.model_license),
                                         endActions = {
                                             Text(
                                                 text = license,
@@ -180,12 +182,12 @@ fun ModelDetailPage(
                         }
                     }
                     item(key = "model_specs") {
-                        SmallTitle("模型信息")
+                        SmallTitle(stringResource(R.string.model_info))
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
                             BasicComponent(
-                                title = "引擎",
+                                title = stringResource(R.string.model_engine),
                                 summary = if (current.manifest.engine.equals("ncnn", ignoreCase = true)) {
                                     "NCNN"
                                 } else {
@@ -193,21 +195,26 @@ fun ModelDetailPage(
                                 },
                             )
                             BasicComponent(
-                                title = "输入",
+                                title = stringResource(R.string.model_input),
                                 summary = with(current.manifest.input) {
-                                    "$layout · $dtype · $channels 通道 · $range" + if (dynamic) " · 动态尺寸" else ""
+                                    stringResource(R.string.model_input_summary, layout, dtype, channels, range) +
+                                        if (dynamic) stringResource(R.string.model_dynamic_suffix) else ""
                                 },
                             )
                             if (current.manifest.tiling.tileSize > 0) {
                                 BasicComponent(
-                                    title = "分块",
-                                    summary = "${current.manifest.tiling.tileSize} px · 重叠 ${current.manifest.tiling.overlap} px",
+                                    title = stringResource(R.string.model_tiling),
+                                    summary = stringResource(
+                                        R.string.model_tiling_summary,
+                                        current.manifest.tiling.tileSize,
+                                        current.manifest.tiling.overlap,
+                                    ),
                                 )
                             }
                         }
                     }
                     item(key = "model_variants") {
-                        SmallTitle("模型变体")
+                        SmallTitle(stringResource(R.string.model_variants))
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
@@ -228,27 +235,27 @@ fun ModelDetailPage(
                         }
                     }
                     item(key = "model_package") {
-                        SmallTitle("包信息")
+                        SmallTitle(stringResource(R.string.model_package_info))
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
-                            BasicComponent(title = "占用空间", summary = current.sizeBytes.toReadableSize())
+                            BasicComponent(title = stringResource(R.string.model_size), summary = current.sizeBytes.toReadableSize())
                             if (current.tags.isNotEmpty()) {
                                 BasicComponent(
-                                    title = "标签",
+                                    title = stringResource(R.string.model_tags),
                                     summary = current.tags.first(),
                                 )
                             }
                             current.manifest.author?.let { author ->
                                 if (author.name.isNotBlank()) {
-                                    BasicComponent(title = "作者", summary = author.name)
+                                    BasicComponent(title = stringResource(R.string.model_author), summary = author.name)
                                 }
                                 if (author.github.isNotBlank()) {
                                     ArrowPreference(
-                                        title = "作者主页",
+                                        title = stringResource(R.string.model_author_page),
                                         endActions = {
                                             Text(
-                                                text = "点击跳转",
+                                                text = stringResource(R.string.model_tap_to_open),
                                                 style = MiuixTheme.textStyles.body2,
                                                 color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                                 maxLines = 1,
@@ -262,13 +269,13 @@ fun ModelDetailPage(
                     }
                     if (current.manifest.params.isNotEmpty()) {
                         item(key = "model_params") {
-                            SmallTitle("模型参数")
+                            SmallTitle(stringResource(R.string.model_params))
                             Card(
                                 modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                             ) {
                                 BasicComponent(
-                                    title = "暂未接入推理",
-                                    summary = "以下参数由模型包声明，后续会生成可调控件",
+                                    title = stringResource(R.string.model_inference_soon),
+                                    summary = stringResource(R.string.model_params_hint),
                                 )
                                 current.manifest.params.forEach { param ->
                                     BasicComponent(
@@ -291,12 +298,14 @@ fun ModelDetailPage(
     }
 }
 
-private fun ModelParamSpec.describe(): String = buildString {
-    append(type)
-    min?.let { append(" · 最小 ").append(it) }
-    max?.let { append(" · 最大 ").append(it) }
-    step?.let { append(" · 步长 ").append(it) }
-    default?.let { append(" · 默认 ").append(it.toString()) }
+@Composable
+private fun ModelParamSpec.describe(): String {
+    val parts = mutableListOf(type)
+    min?.let { parts += stringResource(R.string.model_param_min, it) }
+    max?.let { parts += stringResource(R.string.model_param_max, it) }
+    step?.let { parts += stringResource(R.string.model_param_step, it) }
+    default?.let { parts += stringResource(R.string.model_param_default, it.toString()) }
+    return parts.joinToString(" · ")
 }
 
 private fun licenseUrl(license: String): String {

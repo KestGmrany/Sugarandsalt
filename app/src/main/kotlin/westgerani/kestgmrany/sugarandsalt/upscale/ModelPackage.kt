@@ -5,6 +5,7 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import westgerani.kestgmrany.sugarandsalt.R
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -26,50 +27,50 @@ object ModelPackage {
         val tempDir = File(context.filesDir, "models/.import_${System.currentTimeMillis()}")
         return try {
             if (!copyToCache(context, uri, cacheFile)) {
-                return ModelImportResult.Failure("无法读取压缩包")
+                return ModelImportResult.Failure(context.getString(R.string.model_err_read_archive))
             }
-            val extractError = extract(cacheFile, tempDir)
+            val extractError = extract(context, cacheFile, tempDir)
             if (extractError != null) return ModelImportResult.Failure(extractError)
 
-            val root = resolveRoot(tempDir) ?: return ModelImportResult.Failure("压缩包是空的")
-            val manifest = readManifest(root) ?: return ModelImportResult.Failure("缺少 info.json 且找不到模型文件")
+            val root = resolveRoot(tempDir) ?: return ModelImportResult.Failure(context.getString(R.string.model_err_empty_archive))
+            val manifest = readManifest(root) ?: return ModelImportResult.Failure(context.getString(R.string.model_err_no_manifest))
             val variants = if (manifest.models.isNotEmpty()) {
                 manifest.models
             } else {
                 listOf(ModelVariant(files = manifest.files))
             }
             if (variants.size > 16) {
-                return ModelImportResult.Failure("变体过多（> 16）")
+                return ModelImportResult.Failure(context.getString(R.string.model_err_too_many_variants))
             }
             val isNcnn = manifest.engine.equals("ncnn", ignoreCase = true)
             variants.forEach { variant ->
                 val files = variant.files ?: manifest.files
-                    ?: return ModelImportResult.Failure("变体缺少 files")
+                    ?: return ModelImportResult.Failure(context.getString(R.string.model_err_variant_no_files))
                 val modelFile = File(root, files.model)
                 if (!modelFile.isFile) {
-                    return ModelImportResult.Failure("模型文件不存在：${files.model}")
+                    return ModelImportResult.Failure(context.getString(R.string.model_err_model_missing, files.model))
                 }
                 if (isNcnn) {
                     val weightsName = files.weights
-                        ?: return ModelImportResult.Failure("NCNN 变体缺少 .bin：${files.model}")
+                        ?: return ModelImportResult.Failure(context.getString(R.string.model_err_ncnn_no_bin, files.model))
                     val weightsFile = File(root, weightsName)
                     if (!weightsFile.isFile) {
-                        return ModelImportResult.Failure("缺少权重文件：$weightsName")
+                        return ModelImportResult.Failure(context.getString(R.string.model_err_weights_missing, weightsName))
                     }
                     if (!NcnnUpscaler.probe(modelFile, weightsFile, 2)) {
                         return ModelImportResult.Failure(
-                            "NCNN 模型加载失败：${files.model}（.param / .bin 不匹配或版本不支持）",
+                            context.getString(R.string.model_err_ncnn_load, files.model),
                         )
                     }
                 } else {
                     files.external.forEach { name ->
                         if (!File(root, name).isFile) {
-                            return ModelImportResult.Failure("缺少外部权重文件：$name")
+                            return ModelImportResult.Failure(context.getString(R.string.model_err_external_missing, name))
                         }
                     }
                     val sessionError = verify(modelFile)
                     if (sessionError != null) {
-                        return ModelImportResult.Failure("模型无法加载：${files.model}：$sessionError")
+                        return ModelImportResult.Failure(context.getString(R.string.model_err_onnx_load, files.model, sessionError))
                     }
                 }
             }
@@ -77,7 +78,7 @@ object ModelPackage {
             val target = File(File(context.filesDir, "models"), sanitizeId(manifest.id))
             if (target.exists()) target.deleteRecursively()
             if (!root.copyRecursively(target, overwrite = true)) {
-                return ModelImportResult.Failure("写入模型目录失败")
+                return ModelImportResult.Failure(context.getString(R.string.model_err_write))
             }
             val targetInfo = File(target, "info.json")
             if (!targetInfo.isFile) {
@@ -101,14 +102,14 @@ object ModelPackage {
         uris: List<Uri>,
         scale: Int = 4,
     ): ModelImportResult {
-        if (uris.isEmpty()) return ModelImportResult.Failure("没有选择文件")
+        if (uris.isEmpty()) return ModelImportResult.Failure(context.getString(R.string.model_err_no_files))
         val files = ArrayList<Pair<Uri, String>>(uris.size)
         uris.forEach { uri ->
-            val name = displayName(context, uri) ?: return ModelImportResult.Failure("无法读取文件名")
+            val name = displayName(context, uri) ?: return ModelImportResult.Failure(context.getString(R.string.model_err_no_name))
             files.add(uri to name)
         }
         val onnx = files.filter { it.second.endsWith(".onnx", ignoreCase = true) }
-        if (onnx.size != 1) return ModelImportResult.Failure("需要且只能有一个 .onnx 文件")
+        if (onnx.size != 1) return ModelImportResult.Failure(context.getString(R.string.model_err_single_onnx))
         val modelFileName = onnx.first().second
         val externalNames = files.map { it.second }.filter { it != modelFileName }
         val baseName = modelFileName.substringBeforeLast('.').ifEmpty { "onnx" }
@@ -120,10 +121,10 @@ object ModelPackage {
             suffix++
         }
         return try {
-            if (!target.mkdirs()) return ModelImportResult.Failure("无法创建目录")
+            if (!target.mkdirs()) return ModelImportResult.Failure(context.getString(R.string.model_err_mkdir))
             files.forEach { entry ->
                 val input = context.contentResolver.openInputStream(entry.first)
-                    ?: return ModelImportResult.Failure("无法读取 ${entry.second}")
+                    ?: return ModelImportResult.Failure(context.getString(R.string.model_err_read_file, entry.second))
                 input.use { source ->
                     File(target, entry.second).outputStream().use { sink -> source.copyTo(sink) }
                 }
@@ -180,12 +181,12 @@ object ModelPackage {
         target.length() > 0L
     }.getOrDefault(false)
 
-    private fun extract(archive: File, target: File): String? {
+    private fun extract(context: Context, archive: File, target: File): String? {
         return runCatching {
             target.mkdirs()
             ZipFile(archive).use { zip ->
                 val entries = zip.entries().toList().filter { !it.isDirectory }
-                if (entries.size > MAX_ENTRIES) return "压缩包条目过多（> $MAX_ENTRIES）"
+                if (entries.size > MAX_ENTRIES) return context.getString(R.string.model_err_too_many_entries, MAX_ENTRIES)
                 val prefix = commonPrefix(entries.map { it.name })
                 val rootPath = target.canonicalPath + File.separator
                 var total = 0L
@@ -194,7 +195,7 @@ object ModelPackage {
                     if (relative.isNotBlank() && !isIgnored(relative)) {
                         val outFile = File(target, relative)
                         if (!outFile.canonicalPath.startsWith(rootPath)) {
-                            return "压缩包内含非法路径：${entry.name}"
+                            return context.getString(R.string.model_err_bad_path, entry.name)
                         }
                         outFile.parentFile?.mkdirs()
                         zip.getInputStream(entry).use { input ->
@@ -207,7 +208,7 @@ object ModelPackage {
                                     written += read
                                     total += read
                                     if (written > MAX_SINGLE_BYTES || total > MAX_TOTAL_BYTES) {
-                                        return "压缩包解压后体积过大"
+                                        return context.getString(R.string.model_err_too_large)
                                     }
                                     output.write(buffer, 0, read)
                                 }
