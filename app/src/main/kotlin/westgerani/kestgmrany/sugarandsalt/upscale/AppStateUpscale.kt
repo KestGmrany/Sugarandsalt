@@ -29,8 +29,8 @@ fun AppState.toUpscaleConfig(): UpscaleConfig = UpscaleConfig(
     logVerbosity = UpscalePresets.intAt(UpscalePresets.LogVerbosity, upscaleLogVerbosity, 0),
     optimizedModelCopy = upscaleOptimizedModel,
     profiling = upscaleProfiling,
-    tileSize = UpscalePresets.intAt(UpscalePresets.TileSizes, upscaleTileSize, 256),
-    tileOverlap = UpscalePresets.intAt(UpscalePresets.TileOverlaps, upscaleTileOverlap, 16),
+    tileSize = upscaleTileSize,
+    tileOverlap = upscaleTileOverlap,
 )
 
 fun AppState.toNcnnOptions(): NcnnOptions = NcnnOptions(
@@ -61,6 +61,6 @@ fun AppState.toNcnnOptions(): NcnnOptions = NcnnOptions(
     weightsInHostMemory = upscaleNcnnWeightsInHostMemory,
     mappedModelLoading = upscaleNcnnMappedModelLoading,
     a53a55Kernel = upscaleNcnnA53A55Kernel,
-    tileSize = UpscalePresets.intAt(UpscalePresets.TileSizes, upscaleNcnnTileSize, 256),
-    tileOverlap = UpscalePresets.intAt(UpscalePresets.TileOverlaps, upscaleNcnnTileOverlap, 16),
+    tileSize = upscaleNcnnTileSize,
+    tileOverlap = upscaleNcnnTileOverlap,
 )

@@ -17,6 +17,8 @@ internal val UpscaleExecutionModeOptions = listOf(
 )
 internal val UpscaleThreadValues = UpscalePresets.XnnpackThreads
 internal val UpscaleInterOpValues = UpscalePresets.InterOpThreads
+internal val UpscaleTileValues = UpscalePresets.TileSizes
+internal val UpscaleTileOverlapValues = UpscalePresets.TileOverlaps
 internal val UpscaleTileSizeOptions = UpscalePresets.TileSizes.map { "$it px" }
 internal val UpscaleTileOverlapOptions = UpscalePresets.TileOverlaps.map { "$it px" }
 internal val UpscaleOpenmpOptions = UpscalePresets.OpenmpBlocktime.map { "$it ms" }

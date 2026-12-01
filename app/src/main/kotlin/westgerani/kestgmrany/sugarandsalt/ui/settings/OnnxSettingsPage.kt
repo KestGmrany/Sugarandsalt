@@ -282,16 +282,28 @@ fun OnnxSettingsPage(
                             title = stringResource(R.string.onnx_tile_size),
                             summary = stringResource(R.string.onnx_tile_size_desc),
                             items = UpscaleTileSizeOptions,
-                            selectedIndex = appState.upscaleTileSize,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleTileSize = it) } },
+                            selectedIndex = UpscaleTileValues.indexOf(appState.upscaleTileSize).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleTileSize },
+                                    )
+                                }
+                            },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.onnx_tile_overlap),
                             summary = stringResource(R.string.onnx_tile_overlap_desc),
                             items = UpscaleTileOverlapOptions,
-                            selectedIndex = appState.upscaleTileOverlap,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleTileOverlap = it) } },
+                            selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleTileOverlap).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleTileOverlap },
+                                    )
+                                }
+                            },
                         )
                     }
                 }

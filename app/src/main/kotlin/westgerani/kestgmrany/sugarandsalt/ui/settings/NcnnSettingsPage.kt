@@ -336,16 +336,28 @@ fun NcnnSettingsPage(
                             title = stringResource(R.string.ncnn_tile_size),
                             summary = stringResource(R.string.ncnn_tile_size_desc),
                             items = UpscaleTileSizeOptions,
-                            selectedIndex = appState.upscaleNcnnTileSize,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileSize = it) } },
+                            selectedIndex = UpscaleTileValues.indexOf(appState.upscaleNcnnTileSize).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleNcnnTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleNcnnTileSize },
+                                    )
+                                }
+                            },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.ncnn_tile_overlap),
                             summary = stringResource(R.string.ncnn_tile_overlap_desc),
                             items = UpscaleTileOverlapOptions,
-                            selectedIndex = appState.upscaleNcnnTileOverlap,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileOverlap = it) } },
+                            selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleNcnnTileOverlap).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleNcnnTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleNcnnTileOverlap },
+                                    )
+                                }
+                            },
                         )
                     }
                 }
