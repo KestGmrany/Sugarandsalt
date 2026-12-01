@@ -30,6 +30,9 @@ sealed interface Route : NavKey {
     data object ThemeSettings : Route
 
     @Serializable
+    data object ProcessingSettings : Route
+
+    @Serializable
     data object Portfolio : Route
 
     @Serializable

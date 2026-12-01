@@ -21,6 +21,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.model.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.AboutPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.NcnnSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.settings.ProcessingSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.SettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.ThemeSettingsPage
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
@@ -179,6 +180,9 @@ private fun AppNavHost(
         }
         entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
             ThemeSettingsPage(padding = padding)
+        }
+        entry<Route.ProcessingSettings>(swipeDismiss = swipeBackDirection) {
+            ProcessingSettingsPage(padding = padding)
         }
         entry<Route.Portfolio>(
             swipeDismiss = swipeBackDirection,
