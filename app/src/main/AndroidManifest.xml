@@ -15,6 +15,7 @@
         android:theme="@style/Theme.Sugarandsalt">
         <activity
             android:name=".MainActivity"
+            android:configChanges="locale|layoutDirection"
             android:exported="true"
             android:label="@string/app_name"
             android:resizeableActivity="false"
