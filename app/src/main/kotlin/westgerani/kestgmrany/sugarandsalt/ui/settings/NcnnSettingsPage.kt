@@ -44,6 +44,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun NcnnSettingsPage(
@@ -67,7 +69,8 @@ fun NcnnSettingsPage(
         gpuDevices = withContext(Dispatchers.IO) { NcnnUpscaler.gpuDevices() }
     }
 
-    val gpuDeviceItems = remember(gpuDevices) { listOf("自动（优先独显）") + gpuDevices }
+    val gpuAutoLabel = stringResource(R.string.ncnn_gpu_auto)
+    val gpuDeviceItems = remember(gpuDevices, gpuAutoLabel) { listOf(gpuAutoLabel) + gpuDevices }
 
     Scaffold(
         topBar = {
@@ -105,18 +108,18 @@ fun NcnnSettingsPage(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
                         SwitchPreference(
-                            title = "启用 Vulkan",
-                            summary = "用 GPU 推理；设备没有可用 Vulkan 时会自动退回 CPU",
+                            title = stringResource(R.string.ncnn_vulkan),
+                            summary = stringResource(R.string.ncnn_vulkan_desc),
                             checked = appState.upscaleVulkan,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleVulkan = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "GPU 设备",
+                            title = stringResource(R.string.ncnn_gpu_device),
                             summary = when {
-                                gpuDevices.isEmpty() -> "没有检测到 Vulkan 设备，只能走 CPU"
-                                gpuDevices.size == 1 -> "只有 1 个设备：${gpuDevices.first()}"
-                                else -> "检测到 ${gpuDevices.size} 个设备，一般保持自动"
+                                gpuDevices.isEmpty() -> stringResource(R.string.ncnn_gpu_none)
+                                gpuDevices.size == 1 -> stringResource(R.string.ncnn_gpu_single, gpuDevices.first())
+                                else -> stringResource(R.string.ncnn_gpu_count, gpuDevices.size)
                             },
                             items = gpuDeviceItems,
                             selectedIndex = (appState.upscaleNcnnGpuDevice + 1)
@@ -132,171 +135,171 @@ fun NcnnSettingsPage(
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "线程数",
-                            summary = "CPU 推理线程数，一般等于大核数量",
-                            items = UpscaleThreadOptions,
+                            title = stringResource(R.string.ncnn_threads),
+                            summary = stringResource(R.string.ncnn_threads_desc),
+                            items = UpscaleThreadValues.map { stringResource(R.string.engine_threads_format, it) },
                             selectedIndex = appState.upscaleNcnnThreads,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnThreads = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "分块大小",
-                            summary = "每块边长：越大越快，内存占用和 OOM 风险也越大",
+                            title = stringResource(R.string.ncnn_tile_size),
+                            summary = stringResource(R.string.ncnn_tile_size_desc),
                             items = UpscaleTileSizeOptions,
                             selectedIndex = appState.upscaleNcnnTileSize,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileSize = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "分块重叠",
-                            summary = "相邻块共享的像素：越大接缝越少，计算量增加",
+                            title = stringResource(R.string.ncnn_tile_overlap),
+                            summary = stringResource(R.string.ncnn_tile_overlap_desc),
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = appState.upscaleNcnnTileOverlap,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileOverlap = it) } },
                         )
                         SwitchPreference(
-                            title = "FP16 打包",
-                            summary = "GPU 上以半精度打包权重，省显存；个别模型会掉精度",
+                            title = stringResource(R.string.ncnn_fp16_packed),
+                            summary = stringResource(R.string.ncnn_fp16_packed_desc),
                             checked = appState.upscaleNcnnFp16Packed,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Packed = it) } },
                         )
                         SwitchPreference(
-                            title = "FP16 存储",
-                            summary = "中间张量用半精度存储，省内存",
+                            title = stringResource(R.string.ncnn_fp16_storage),
+                            summary = stringResource(R.string.ncnn_fp16_storage_desc),
                             checked = appState.upscaleNcnnFp16Storage,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Storage = it) } },
                         )
                         SwitchPreference(
-                            title = "FP16 运算",
-                            summary = "用半精度做算术，最快但精度最低",
+                            title = stringResource(R.string.ncnn_fp16_arithmetic),
+                            summary = stringResource(R.string.ncnn_fp16_arithmetic_desc),
                             checked = appState.upscaleNcnnFp16Arithmetic,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Arithmetic = it) } },
                         )
                         SwitchPreference(
-                            title = "打包布局",
-                            summary = "把通道打包进向量寄存器，通常应保持开启",
+                            title = stringResource(R.string.ncnn_packing_layout),
+                            summary = stringResource(R.string.ncnn_packing_layout_desc),
                             checked = appState.upscaleNcnnPackingLayout,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnPackingLayout = it) } },
                         )
                         SwitchPreference(
-                            title = "BF16 存储",
-                            summary = "用 bfloat16 存中间张量，兼顾精度与内存",
+                            title = stringResource(R.string.ncnn_bf16_storage),
+                            summary = stringResource(R.string.ncnn_bf16_storage_desc),
                             checked = appState.upscaleNcnnBf16Storage,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnBf16Storage = it) } },
                         )
                         SwitchPreference(
-                            title = "BF16 打包",
-                            summary = "bfloat16 打包权重，仅在支持 BF16 的设备上有意义",
+                            title = stringResource(R.string.ncnn_bf16_packed),
+                            summary = stringResource(R.string.ncnn_bf16_packed_desc),
                             checked = appState.upscaleNcnnBf16Packed,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnBf16Packed = it) } },
                         )
                         SwitchPreference(
-                            title = "INT8 推理",
-                            summary = "启用低精度整型推理路径，仅量化模型有效",
+                            title = stringResource(R.string.ncnn_int8_inference),
+                            summary = stringResource(R.string.ncnn_int8_inference_desc),
                             checked = appState.upscaleNcnnInt8Inference,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnInt8Inference = it) } },
                         )
                         SwitchPreference(
-                            title = "INT8 存储",
-                            summary = "中间张量用 int8 存储",
+                            title = stringResource(R.string.ncnn_int8_storage),
+                            summary = stringResource(R.string.ncnn_int8_storage_desc),
                             checked = appState.upscaleNcnnInt8Storage,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnInt8Storage = it) } },
                         )
                         SwitchPreference(
-                            title = "INT8 打包",
-                            summary = "int8 权重打包布局",
+                            title = stringResource(R.string.ncnn_int8_packed),
+                            summary = stringResource(R.string.ncnn_int8_packed_desc),
                             checked = appState.upscaleNcnnInt8Packed,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnInt8Packed = it) } },
                         )
                         SwitchPreference(
-                            title = "INT8 运算",
-                            summary = "int8 算术指令，需要设备支持 dot 指令",
+                            title = stringResource(R.string.ncnn_int8_arithmetic),
+                            summary = stringResource(R.string.ncnn_int8_arithmetic_desc),
                             checked = appState.upscaleNcnnInt8Arithmetic,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = it) } },
                         )
                         SwitchPreference(
-                            title = "Winograd 卷积",
-                            summary = "用小卷积核变换加速 3×3 卷积",
+                            title = stringResource(R.string.ncnn_winograd),
+                            summary = stringResource(R.string.ncnn_winograd_desc),
                             checked = appState.upscaleNcnnWinograd,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWinograd = it) } },
                         )
                         SwitchPreference(
-                            title = "SGEMM 卷积",
-                            summary = "1×1 卷积走矩阵乘，通常更快",
+                            title = stringResource(R.string.ncnn_sgemm),
+                            summary = stringResource(R.string.ncnn_sgemm_desc),
                             checked = appState.upscaleNcnnSgemm,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSgemm = it) } },
                         )
                         SwitchPreference(
                             title = "Winograd 2×3",
-                            summary = "2×3 变换分支，调试或对比时用",
+                            summary = stringResource(R.string.ncnn_winograd23),
                             checked = appState.upscaleNcnnWinograd23,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWinograd23 = it) } },
                         )
                         SwitchPreference(
                             title = "Winograd 4×3",
-                            summary = "4×3 变换分支",
+                            summary = stringResource(R.string.ncnn_winograd43),
                             checked = appState.upscaleNcnnWinograd43,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWinograd43 = it) } },
                         )
                         SwitchPreference(
                             title = "Winograd 6×3",
-                            summary = "6×3 变换分支，寄存器压力最大",
+                            summary = stringResource(R.string.ncnn_winograd63),
                             checked = appState.upscaleNcnnWinograd63,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWinograd63 = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "OpenMP 自旋等待",
-                            summary = "线程空闲后自旋等待下一批任务的时间，0 表示不自旋",
+                            title = stringResource(R.string.ncnn_openmp_blocktime),
+                            summary = stringResource(R.string.ncnn_openmp_blocktime_desc),
                             items = UpscaleOpenmpOptions,
                             selectedIndex = appState.upscaleNcnnOpenmpBlocktime,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnOpenmpBlocktime = it) } },
                         )
                         SwitchPreference(
-                            title = "本地内存池",
-                            summary = "每层自行分配内存池，减少锁竞争",
+                            title = stringResource(R.string.ncnn_local_pool_allocator),
+                            summary = stringResource(R.string.ncnn_local_pool_allocator_desc),
                             checked = appState.upscaleNcnnLocalPoolAllocator,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnLocalPoolAllocator = it) } },
                         )
                         SwitchPreference(
-                            title = "精简加载模式",
-                            summary = "只解析模型实际用到的层，加载更快",
+                            title = stringResource(R.string.ncnn_lightmode),
+                            summary = stringResource(R.string.ncnn_lightmode_desc),
                             checked = appState.upscaleNcnnLightmode,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnLightmode = it) } },
                         )
                         SwitchPreference(
-                            title = "Shader 本地内存",
-                            summary = "GPU 上用本地内存做暂存，可提速",
+                            title = stringResource(R.string.ncnn_shader_local_memory),
+                            summary = stringResource(R.string.ncnn_shader_local_memory_desc),
                             checked = appState.upscaleNcnnShaderLocalMemory,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnShaderLocalMemory = it) } },
                         )
                         SwitchPreference(
-                            title = "协同矩阵",
-                            summary = "GPU 上用矩阵指令加速，需要设备支持",
+                            title = stringResource(R.string.ncnn_cooperative_matrix),
+                            summary = stringResource(R.string.ncnn_cooperative_matrix_desc),
                             checked = appState.upscaleNcnnCooperativeMatrix,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnCooperativeMatrix = it) } },
                         )
                         SwitchPreference(
-                            title = "Subgroup 优化",
-                            summary = "GPU 上用 subgroup 指令，部分驱动上反而更慢",
+                            title = stringResource(R.string.ncnn_subgroup_ops),
+                            summary = stringResource(R.string.ncnn_subgroup_ops_desc),
                             checked = appState.upscaleNcnnSubgroupOps,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
                         )
                         SwitchPreference(
-                            title = "权重放主机内存",
-                            summary = "GPU 推理时权重留在主机侧，省显存但每次要上传",
+                            title = stringResource(R.string.ncnn_weights_host_memory),
+                            summary = stringResource(R.string.ncnn_weights_host_memory_desc),
                             checked = appState.upscaleNcnnWeightsInHostMemory,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWeightsInHostMemory = it) } },
                         )
                         SwitchPreference(
-                            title = "mmap 加载模型",
-                            summary = "用内存映射读取权重，加载更快、峰值内存更低",
+                            title = stringResource(R.string.ncnn_mapped_model_loading),
+                            summary = stringResource(R.string.ncnn_mapped_model_loading_desc),
                             checked = appState.upscaleNcnnMappedModelLoading,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnMappedModelLoading = it) } },
                         )
                         SwitchPreference(
-                            title = "A53/A55 优化内核",
-                            summary = "针对小核调优的卷积实现，小核设备上更省电",
+                            title = stringResource(R.string.ncnn_a53a55),
+                            summary = stringResource(R.string.ncnn_a53a55_desc),
                             checked = appState.upscaleNcnnA53A55Kernel,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnA53A55Kernel = it) } },
                         )

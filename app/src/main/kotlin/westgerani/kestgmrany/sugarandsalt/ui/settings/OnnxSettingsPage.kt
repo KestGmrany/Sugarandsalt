@@ -40,6 +40,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun OnnxSettingsPage(
@@ -95,8 +97,8 @@ fun OnnxSettingsPage(
                     ) {
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "推理后端",
-                            summary = "CPU 最通用；XNNPACK 加速 ONNX 推理；NNAPI 尝试用手机 NPU（兼容性差，可能更慢）",
+                            title = stringResource(R.string.onnx_backend),
+                            summary = stringResource(R.string.onnx_backend_desc),
                             items = UpscaleBackendOptions,
                             selectedIndex = appState.upscaleBackend,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleBackend = it) } },
@@ -104,9 +106,9 @@ fun OnnxSettingsPage(
                         AnimatedVisibility(visible = appState.upscaleBackend == 1) {
                             AdaptiveDropdownPreference(
                                 backdrop = backdrop,
-                                title = "XNNPACK 线程数",
-                                summary = "XNNPACK 的并行线程数，一般等于 CPU 大核数；开太大反而更慢",
-                                items = UpscaleThreadOptions,
+                                title = stringResource(R.string.onnx_xnnpack_threads),
+                                summary = stringResource(R.string.onnx_xnnpack_threads_desc),
+                                items = UpscaleThreadValues.map { stringResource(R.string.engine_threads_format, it) },
                                 selectedIndex = appState.upscaleXnnpackThreads,
                                 onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleXnnpackThreads = it) } },
                             )
@@ -114,26 +116,26 @@ fun OnnxSettingsPage(
                         AnimatedVisibility(visible = appState.upscaleBackend == 2) {
                             Column {
                                 SwitchPreference(
-                                    title = "NNAPI 半精度（FP16）",
-                                    summary = "允许 NNAPI 用半精度计算，省内存；个别模型会有精度损失",
+                                    title = stringResource(R.string.onnx_nnapi_fp16),
+                                    summary = stringResource(R.string.onnx_nnapi_fp16_desc),
                                     checked = appState.upscaleNnapiFp16,
                                     onCheckedChange = { updateAppState { state -> state.copy(upscaleNnapiFp16 = it) } },
                                 )
                                 SwitchPreference(
-                                    title = "NNAPI 强制 NCHW 布局",
-                                    summary = "强制 NCHW 数据排布，仅用于调试，一般不用开",
+                                    title = stringResource(R.string.onnx_nnapi_nchw),
+                                    summary = stringResource(R.string.onnx_nnapi_nchw_desc),
                                     checked = appState.upscaleNnapiNchw,
                                     onCheckedChange = { updateAppState { state -> state.copy(upscaleNnapiNchw = it) } },
                                 )
                                 SwitchPreference(
-                                    title = "NNAPI 禁用 CPU",
-                                    summary = "强制只用加速器执行，不支持全部算子时整台机器会失败",
+                                    title = stringResource(R.string.onnx_nnapi_cpu_disabled),
+                                    summary = stringResource(R.string.onnx_nnapi_cpu_disabled_desc),
                                     checked = appState.upscaleNnapiCpuDisabled,
                                     onCheckedChange = { updateAppState { state -> state.copy(upscaleNnapiCpuDisabled = it) } },
                                 )
                                 SwitchPreference(
-                                    title = "NNAPI 仅用 CPU",
-                                    summary = "只走 NNAPI 的 CPU 参考实现，用于排查加速器问题",
+                                    title = stringResource(R.string.onnx_nnapi_cpu_only),
+                                    summary = stringResource(R.string.onnx_nnapi_cpu_only_desc),
                                     checked = appState.upscaleNnapiCpuOnly,
                                     onCheckedChange = { updateAppState { state -> state.copy(upscaleNnapiCpuOnly = it) } },
                                 )
@@ -141,108 +143,108 @@ fun OnnxSettingsPage(
                         }
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "图优化级别",
-                            summary = "ONNX 计算图优化强度：越高越快，但首次加载更久",
-                            items = UpscaleGraphOptOptions,
+                            title = stringResource(R.string.onnx_graph_opt),
+                            summary = stringResource(R.string.onnx_graph_opt_desc),
+                            items = UpscaleGraphOptOptions.map { stringResource(it) },
                             selectedIndex = appState.upscaleGraphOptLevel,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleGraphOptLevel = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "执行模式",
-                            summary = "顺序：一次算一个算子，省内存；并行：多算子同时跑，可能更快",
-                            items = UpscaleExecutionModeOptions,
+                            title = stringResource(R.string.onnx_execution_mode),
+                            summary = stringResource(R.string.onnx_execution_mode_desc),
+                            items = UpscaleExecutionModeOptions.map { stringResource(it) },
                             selectedIndex = appState.upscaleExecutionMode,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleExecutionMode = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "算子内线程数",
-                            summary = "单个算子内部的并行线程数，主要影响卷积速度",
-                            items = UpscaleThreadOptions,
+                            title = stringResource(R.string.onnx_intra_op_threads),
+                            summary = stringResource(R.string.onnx_intra_op_threads_desc),
+                            items = UpscaleThreadValues.map { stringResource(R.string.engine_threads_format, it) },
                             selectedIndex = appState.upscaleIntraOpThreads,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleIntraOpThreads = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "算子间线程数",
-                            summary = "多个算子同时执行的线程数，模型分支多时才有用",
-                            items = UpscaleInterOpOptions,
+                            title = stringResource(R.string.onnx_inter_op_threads),
+                            summary = stringResource(R.string.onnx_inter_op_threads_desc),
+                            items = UpscaleInterOpValues.map { stringResource(R.string.engine_threads_format, it) },
                             selectedIndex = appState.upscaleInterOpThreads,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleInterOpThreads = it) } },
                         )
                         SwitchPreference(
-                            title = "禁用会话线程池",
-                            summary = "每个会话自建线程池，关掉则共用全局线程池",
+                            title = stringResource(R.string.onnx_disable_per_session_threads),
+                            summary = stringResource(R.string.onnx_disable_per_session_threads_desc),
                             checked = appState.upscaleDisablePerSessionThreads,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleDisablePerSessionThreads = it) } },
                         )
                         SwitchPreference(
-                            title = "CPU 内存池",
-                            summary = "复用内存分配，减少碎片，一般保持开启",
+                            title = stringResource(R.string.onnx_cpu_mem_arena),
+                            summary = stringResource(R.string.onnx_cpu_mem_arena_desc),
                             checked = appState.upscaleCpuMemArena,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleCpuMemArena = it) } },
                         )
                         SwitchPreference(
-                            title = "内存复用（MemPattern）",
-                            summary = "预先规划中间张量内存，减少反复分配",
+                            title = stringResource(R.string.onnx_mem_pattern),
+                            summary = stringResource(R.string.onnx_mem_pattern_desc),
                             checked = appState.upscaleMemoryPattern,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleMemoryPattern = it) } },
                         )
                         SwitchPreference(
-                            title = "确定性计算",
-                            summary = "固定计算顺序，结果每次完全一致，但会变慢",
+                            title = stringResource(R.string.onnx_deterministic),
+                            summary = stringResource(R.string.onnx_deterministic_desc),
                             checked = appState.upscaleDeterministic,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleDeterministic = it) } },
                         )
                         SwitchPreference(
-                            title = "非规格化数归零",
-                            summary = "把极小的浮点值直接当 0，部分设备上更快",
+                            title = stringResource(R.string.onnx_denormal_as_zero),
+                            summary = stringResource(R.string.onnx_denormal_as_zero_desc),
                             checked = appState.upscaleDenormalAsZero,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleDenormalAsZero = it) } },
                         )
                         SwitchPreference(
-                            title = "算子内自旋",
-                            summary = "线程空转等待下一批任务，减少唤醒开销，但更耗电",
+                            title = stringResource(R.string.onnx_intra_spinning),
+                            summary = stringResource(R.string.onnx_intra_spinning_desc),
                             checked = appState.upscaleIntraOpSpinning,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleIntraOpSpinning = it) } },
                         )
                         SwitchPreference(
-                            title = "算子间自旋",
-                            summary = "算子之间空转等待，多算子流水线时有收益",
+                            title = stringResource(R.string.onnx_inter_spinning),
+                            summary = stringResource(R.string.onnx_inter_spinning_desc),
                             checked = appState.upscaleInterOpSpinning,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleInterOpSpinning = it) } },
                         )
                         SwitchPreference(
-                            title = "BF16 GEMM 快速路径",
-                            summary = "arm64 上用 bfloat16 矩阵乘加速，个别机型精度略降",
+                            title = stringResource(R.string.onnx_mlas_bf16),
+                            summary = stringResource(R.string.onnx_mlas_bf16_desc),
                             checked = appState.upscaleMlasBf16Gemm,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleMlasBf16Gemm = it) } },
                         )
                         SwitchPreference(
-                            title = "缓存优化后的模型",
-                            summary = "把优化结果写到缓存目录，下次打开模型更快",
+                            title = stringResource(R.string.onnx_optimized_model),
+                            summary = stringResource(R.string.onnx_optimized_model_desc),
                             checked = appState.upscaleOptimizedModel,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleOptimizedModel = it) } },
                         )
                         SwitchPreference(
-                            title = "Profiling",
-                            summary = "记录每个算子的耗时到缓存目录 profiles/",
+                            title = stringResource(R.string.onnx_profiling_title),
+                            summary = stringResource(R.string.onnx_profiling),
                             checked = appState.upscaleProfiling,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleProfiling = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "分块大小",
-                            summary = "每次推理的图像块边长：越大越快，但内存占用和 OOM 风险也越大",
+                            title = stringResource(R.string.ncnn_tile_size),
+                            summary = stringResource(R.string.onnx_tile_size_desc),
                             items = UpscaleTileSizeOptions,
                             selectedIndex = appState.upscaleTileSize,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleTileSize = it) } },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = "分块重叠",
-                            summary = "相邻块共享的像素：越大拼接缝越少，但计算量增加",
+                            title = stringResource(R.string.ncnn_tile_overlap),
+                            summary = stringResource(R.string.onnx_tile_overlap_desc),
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = appState.upscaleTileOverlap,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleTileOverlap = it) } },

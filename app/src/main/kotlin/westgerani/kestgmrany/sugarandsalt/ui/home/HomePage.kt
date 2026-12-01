@@ -168,6 +168,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 private val CardCollapsedHeight = 400.dp
 private val SideButtonSlot = 64.dp
@@ -325,7 +327,7 @@ fun HomePage(
                         },
                     ),
                     DropdownItem(
-                        text = "应用设置",
+                        text = stringResource(R.string.settings_title),
                         selected = false,
                         onClick = {
                             showMoreMenu = false
@@ -1377,7 +1379,7 @@ fun HomePage(
                     onClick = { showDeleteDialog = false },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("取消", style = MiuixTheme.textStyles.button)
+                    Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
                 }
                 GlassDialogButton(
                     onClick = {
@@ -1411,7 +1413,7 @@ fun HomePage(
                     onClick = { showSaveDialog = false },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("取消", style = MiuixTheme.textStyles.button)
+                    Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
                 }
                 GlassDialogButton(
                     onClick = {

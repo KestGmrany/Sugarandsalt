@@ -42,6 +42,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun ProcessingSettingsPage(
@@ -62,7 +64,7 @@ fun ProcessingSettingsPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "处理设置",
+                    title = stringResource(R.string.settings_processing),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
@@ -112,13 +114,13 @@ private fun ProcessingSettingsContent(
             contentPadding = contentPadding,
         ) {
             item(key = "processingMatting") {
-                SmallTitle("抠图")
+                SmallTitle(stringResource(R.string.processing_matting))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     SwitchPreference(
-                        title = "自动裁剪",
-                        summary = "保存时按主体范围裁掉四周的透明区域",
+                        title = stringResource(R.string.processing_auto_crop),
+                        summary = stringResource(R.string.processing_auto_crop_desc),
                         checked = appState.mattingAutoCrop,
                         onCheckedChange = { value ->
                             updateAppState { state -> state.copy(mattingAutoCrop = value) }
@@ -127,17 +129,17 @@ private fun ProcessingSettingsContent(
                 }
             }
             item(key = "processingAnimation") {
-                SmallTitle("处理动画")
+                SmallTitle(stringResource(R.string.processing_animation))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     AdaptiveDropdownPreference(
                         backdrop = backdrop,
-                        title = "粒子数量",
-                        summary = "运行处理动画时显示的粒子密度",
-                        items = ProcessingParticleOptions,
+                        title = stringResource(R.string.processing_particles),
+                        summary = stringResource(R.string.processing_particles_desc),
+                        items = ProcessingParticleRes.map { stringResource(it) },
                         selectedIndex = appState.processingParticles
-                            .coerceIn(0, ProcessingParticleOptions.lastIndex),
+                            .coerceIn(0, ProcessingParticleRes.lastIndex),
                         onSelectedIndexChange = { index ->
                             updateAppState { state -> state.copy(processingParticles = index) }
                         },
@@ -154,4 +156,4 @@ private fun ProcessingSettingsContent(
     }
 }
 
-private val ProcessingParticleOptions = listOf("较少", "适中", "较多")
+private val ProcessingParticleRes = listOf(R.string.processing_particles_few, R.string.processing_particles_medium, R.string.processing_particles_many)

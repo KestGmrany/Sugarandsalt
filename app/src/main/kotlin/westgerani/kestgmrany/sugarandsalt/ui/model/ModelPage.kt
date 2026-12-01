@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -76,6 +77,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun ModelPage(
@@ -231,9 +234,9 @@ private data class ModelCardData(
     val description: String,
 )
 
-private enum class ModelTask(val label: String) {
-    Upscale("超分"),
-    Matting("抠图"),
+private enum class ModelTask(@StringRes val labelRes: Int) {
+    Upscale(R.string.model_task_upscale),
+    Matting(R.string.processing_matting),
 }
 
 private fun UpscalePackage.toCardData(): ModelCardData = ModelCardData(
@@ -301,7 +304,7 @@ private fun ModelCard(
             ) {
                 ModelBadge(
                     icon = if (model.task == ModelTask.Matting) MiuixIcons.Symbol.Cutout.toImageVector() else MiuixIcons.Symbol.AiScan.toImageVector(),
-                    text = model.task.label,
+                    text = stringResource(model.task.labelRes),
                 )
                 if (model.task == ModelTask.Upscale) {
                     ModelBadge(icon = MiuixIcons.Symbol.Photos.toImageVector(), text = "x" + model.scales)

@@ -1,12 +1,22 @@
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
+import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePresets
 
 internal val UpscaleBackendOptions = listOf("CPU", "XNNPACK", "NNAPI")
-internal val UpscaleGraphOptOptions = listOf("关闭", "基础", "扩展", "全部", "仅布局")
-internal val UpscaleExecutionModeOptions = listOf("顺序", "并行")
-internal val UpscaleThreadOptions = UpscalePresets.XnnpackThreads.map { "$it 线程" }
-internal val UpscaleInterOpOptions = UpscalePresets.InterOpThreads.map { "$it 线程" }
+internal val UpscaleGraphOptOptions = listOf(
+    R.string.graph_opt_disable,
+    R.string.graph_opt_basic,
+    R.string.graph_opt_extended,
+    R.string.graph_opt_all,
+    R.string.graph_opt_layout,
+)
+internal val UpscaleExecutionModeOptions = listOf(
+    R.string.execution_sequential,
+    R.string.execution_parallel,
+)
+internal val UpscaleThreadValues = UpscalePresets.XnnpackThreads
+internal val UpscaleInterOpValues = UpscalePresets.InterOpThreads
 internal val UpscaleTileSizeOptions = UpscalePresets.TileSizes.map { "$it px" }
 internal val UpscaleTileOverlapOptions = UpscalePresets.TileOverlaps.map { "$it px" }
 internal val UpscaleOpenmpOptions = UpscalePresets.OpenmpBlocktime.map { "$it ms" }

@@ -136,7 +136,7 @@ fun AboutPage(
             Box(modifier = if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier) {
                 BlurredBar(backdrop, blurActive) {
                     AdaptiveTopAppBar(
-                        title = "关于",
+                        title = stringResource(R.string.settings_about),
                         showTopAppBar = true,
                         isWideScreen = LocalIsWideScreen.current,
                         expandable = false,
@@ -236,7 +236,7 @@ private fun AboutContent(
         push.animateTo(1f, tween(durationMillis = HOLD_MS.toInt(), easing = LinearEasing))
         Toast.makeText(
             context,
-            "暂无功能",
+            stringResource(R.string.about_no_feature),
             Toast.LENGTH_SHORT,
         ).show()
         push.animateTo(0f, tween(durationMillis = 520, easing = FastOutSlowInEasing))
@@ -366,7 +366,7 @@ private fun AboutContent(
                     Column(
                         modifier = Modifier.padding(bottom = scrollPadding.calculateBottomPadding()),
                     ) {
-                        SmallTitle("应用信息")
+                        SmallTitle(stringResource(R.string.about_app_info))
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp)
                                 .then(
@@ -392,7 +392,7 @@ private fun AboutContent(
                             ),
                         ) {
                             ArrowPreference(
-                                title = "查看源代码",
+                                title = stringResource(R.string.about_source),
                                 endActions = {
                                     Text(
                                         text = "GitHub",
@@ -430,7 +430,7 @@ private fun AboutContent(
                             ),
                         ) {
                             ArrowPreference(
-                                title = "开源许可证",
+                                title = stringResource(R.string.about_license),
                                 endActions = {
                                     Text(
                                         text = "Apache-2.0",
@@ -441,12 +441,12 @@ private fun AboutContent(
                                 onClick = {},
                             )
                             ArrowPreference(
-                                title = "第三方许可",
+                                title = stringResource(R.string.about_third_party),
                                 onClick = {},
                             )
                         }
                         SmallTitle(
-                            "社区交流",
+                            stringResource(R.string.about_community),
                             modifier = Modifier.padding(top = 12.dp),
                         )
                         Card(
@@ -478,7 +478,7 @@ private fun AboutContent(
                                 title = "QQ",
                                 endActions = {
                                     Text(
-                                        text = "点击加入",
+                                        text = stringResource(R.string.about_join),
                                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                     )
@@ -489,7 +489,7 @@ private fun AboutContent(
                                 title = "Telegram",
                                 endActions = {
                                     Text(
-                                        text = "点击加入",
+                                        text = stringResource(R.string.about_join),
                                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                     )

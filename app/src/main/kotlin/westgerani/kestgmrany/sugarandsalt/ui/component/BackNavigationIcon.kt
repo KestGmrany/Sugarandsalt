@@ -13,6 +13,8 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun BackNavigationIcon(
@@ -22,7 +24,7 @@ fun BackNavigationIcon(
     val layoutDirection = LocalLayoutDirection.current
     GlassTipIconButton(
         onClick = onClick,
-        tooltip = "返回",
+        tooltip = stringResource(R.string.common_back),
         modifier = modifier,
     ) {
         Icon(

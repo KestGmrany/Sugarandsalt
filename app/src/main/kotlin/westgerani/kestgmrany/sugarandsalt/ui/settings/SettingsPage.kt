@@ -40,6 +40,8 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
 fun SettingsPage(
@@ -60,7 +62,7 @@ fun SettingsPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "应用设置",
+                    title = stringResource(R.string.settings_title),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
@@ -110,44 +112,44 @@ private fun SettingsContent(
             contentPadding = contentPadding,
         ) {
             item(key = "settingsPersonalization") {
-                SmallTitle("个性化")
+                SmallTitle(stringResource(R.string.settings_personalization))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
-                        title = "主题设置",
+                        title = stringResource(R.string.settings_theme),
                         onClick = { navigator.push(Route.ThemeSettings) },
                     )
                     ArrowPreference(
-                        title = "处理设置",
+                        title = stringResource(R.string.settings_processing),
                         onClick = { navigator.push(Route.ProcessingSettings) },
                     )
                 }
             }
             item(key = "settingsEngines") {
-                SmallTitle("推理引擎")
+                SmallTitle(stringResource(R.string.settings_engines))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
                         title = "NCNN",
-                        summary = "Vulkan / CPU、FP16、INT8、Winograd、分块",
+                        summary = stringResource(R.string.settings_ncnn_desc),
                         onClick = { navigator.push(Route.NcnnSettings) },
                     )
                     ArrowPreference(
                         title = "ONNX Runtime",
-                        summary = "推理后端、线程、图优化、NNAPI、日志、Profiling、分块",
+                        summary = stringResource(R.string.settings_onnx_desc),
                         onClick = { navigator.push(Route.OnnxSettings) },
                     )
                 }
             }
             item(key = "settingsOther") {
-                SmallTitle("其他")
+                SmallTitle(stringResource(R.string.settings_other))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
-                        title = "关于",
+                        title = stringResource(R.string.settings_about),
                         onClick = { navigator.push(Route.About) },
                     )
                 }

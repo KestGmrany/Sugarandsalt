@@ -42,8 +42,10 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringResource
+import westgerani.kestgmrany.sugarandsalt.R
 
-private val ThemeModeOptions = listOf("跟随系统", "浅色主题", "深色主题")
+private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)
 private val NavTransitionStyleOptions = listOf("Miuix", "AOSP")
 
 @Composable
@@ -65,7 +67,7 @@ fun ThemeSettingsPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "主题设置",
+                    title = stringResource(R.string.settings_theme),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
@@ -116,38 +118,38 @@ private fun ThemeSettingsContent(
             contentPadding = contentPadding,
         ) {
             item(key = "themeAppearance") {
-                SmallTitle("外观")
+                SmallTitle(stringResource(R.string.theme_appearance))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     AdaptiveDropdownPreference(
                         backdrop = backdrop,
-                        title = "主题模式",
-                        items = ThemeModeOptions,
+                        title = stringResource(R.string.theme_mode),
+                        items = ThemeModeRes.map { stringResource(it) },
                         selectedIndex = appState.colorMode.coerceIn(0, 2),
                         onSelectedIndexChange = { updateAppState { state -> state.copy(colorMode = it) } },
                     )
                     SwitchPreference(
-                        title = "启用模糊效果",
+                        title = stringResource(R.string.theme_blur),
                         checked = appState.blurEnabled,
                         onCheckedChange = { updateAppState { state -> state.copy(blurEnabled = it) } },
                     )
                 }
             }
             item(key = "themeNavigation") {
-                SmallTitle("导航")
+                SmallTitle(stringResource(R.string.theme_navigation))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     AdaptiveDropdownPreference(
                         backdrop = backdrop,
-                        title = "页面转场样式",
+                        title = stringResource(R.string.theme_nav_style),
                         items = NavTransitionStyleOptions,
                         selectedIndex = appState.navTransitionStyle,
                         onSelectedIndexChange = { updateAppState { state -> state.copy(navTransitionStyle = it) } },
                     )
                     SwitchPreference(
-                        title = "转场期间屏蔽输入",
+                        title = stringResource(R.string.theme_block_input),
                         checked = appState.blockInputDuringTransition,
                         onCheckedChange = { updateAppState { state -> state.copy(blockInputDuringTransition = it) } },
                     )
