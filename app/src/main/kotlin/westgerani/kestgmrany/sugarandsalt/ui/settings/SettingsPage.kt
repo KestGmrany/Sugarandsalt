@@ -116,12 +116,10 @@ private fun SettingsContent(
                 ) {
                     ArrowPreference(
                         title = "主题设置",
-                        summary = "主题模式、模糊效果、页面转场样式",
                         onClick = { navigator.push(Route.ThemeSettings) },
                     )
                     ArrowPreference(
                         title = "处理设置",
-                        summary = "抠图自动裁剪",
                         onClick = { navigator.push(Route.ProcessingSettings) },
                     )
                 }

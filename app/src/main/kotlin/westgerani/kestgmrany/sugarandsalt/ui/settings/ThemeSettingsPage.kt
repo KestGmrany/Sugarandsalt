@@ -134,24 +134,6 @@ private fun ThemeSettingsContent(
                     )
                 }
             }
-            item(key = "themeProcessing") {
-                SmallTitle("处理动画")
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                ) {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = "粒子数量",
-                        summary = "运行处理动画时显示的粒子密度",
-                        items = ProcessingParticleOptions,
-                        selectedIndex = appState.processingParticles
-                            .coerceIn(0, ProcessingParticleOptions.lastIndex),
-                        onSelectedIndexChange = { index ->
-                            updateAppState { state -> state.copy(processingParticles = index) }
-                        },
-                    )
-                }
-            }
             item(key = "themeNavigation") {
                 SmallTitle("导航")
                 Card(
@@ -180,5 +162,3 @@ private fun ThemeSettingsContent(
         )
     }
 }
-
-private val ProcessingParticleOptions = listOf("较少", "适中", "较多")
