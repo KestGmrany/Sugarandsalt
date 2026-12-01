@@ -65,6 +65,14 @@ fun OnnxSettingsPage(
 
     var showNotice by remember { mutableStateOf(false) }
     var noticeRes by remember { mutableStateOf(R.string.notice_backend_cpu) }
+    var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
+    val showNoticeOnce: (Int) -> Unit = { res ->
+        if (res !in shownNotices) {
+            noticeRes = res
+            showNotice = true
+            shownNotices = shownNotices + res
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -109,10 +117,7 @@ fun OnnxSettingsPage(
                             items = UpscaleBackendOptions,
                             selectedIndex = appState.upscaleBackend,
                             onSelectedIndexChange = { index ->
-                                if (index != 0) {
-                                    noticeRes = R.string.notice_backend_cpu
-                                    showNotice = true
-                                }
+                                if (index != 0) showNoticeOnce(R.string.notice_backend_cpu)
                                 updateAppState { state -> state.copy(upscaleBackend = index) }
                             },
                         )

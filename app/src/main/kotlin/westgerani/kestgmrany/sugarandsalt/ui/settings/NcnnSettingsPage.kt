@@ -75,6 +75,14 @@ fun NcnnSettingsPage(
 
     var showNotice by remember { mutableStateOf(false) }
     var noticeRes by remember { mutableStateOf(R.string.notice_vulkan_toggle) }
+    var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
+    val showNoticeOnce: (Int) -> Unit = { res ->
+        if (res !in shownNotices) {
+            noticeRes = res
+            showNotice = true
+            shownNotices = shownNotices + res
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -117,10 +125,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_vulkan_desc),
                             checked = appState.upscaleVulkan,
                             onCheckedChange = { on ->
-                                if (!on) {
-                                    noticeRes = R.string.notice_vulkan_toggle
-                                    showNotice = true
-                                }
+                                if (!on) showNoticeOnce(R.string.notice_vulkan_toggle)
                                 updateAppState { state -> state.copy(upscaleVulkan = on) }
                             },
                         )
@@ -251,10 +256,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_inference_desc),
                             checked = appState.upscaleNcnnInt8Inference,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    noticeRes = R.string.notice_int8_quantized
-                                    showNotice = true
-                                }
+                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Inference = on) }
                             },
                         )
@@ -263,10 +265,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_storage_desc),
                             checked = appState.upscaleNcnnInt8Storage,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    noticeRes = R.string.notice_int8_quantized
-                                    showNotice = true
-                                }
+                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Storage = on) }
                             },
                         )
@@ -275,10 +274,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_packed_desc),
                             checked = appState.upscaleNcnnInt8Packed,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    noticeRes = R.string.notice_int8_quantized
-                                    showNotice = true
-                                }
+                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Packed = on) }
                             },
                         )
@@ -287,10 +283,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_arithmetic_desc),
                             checked = appState.upscaleNcnnInt8Arithmetic,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    noticeRes = R.string.notice_int8_quantized
-                                    showNotice = true
-                                }
+                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = on) }
                             },
                         )
@@ -318,10 +311,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_winograd23),
                             checked = appState.upscaleNcnnWinograd23,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    noticeRes = R.string.notice_winograd_branch
-                                    showNotice = true
-                                }
+                                if (on) showNoticeOnce(R.string.notice_winograd_branch)
                                 updateAppState { state -> state.copy(upscaleNcnnWinograd23 = on) }
                             },
                             enabled = appState.upscaleNcnnWinograd,
@@ -331,10 +321,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_winograd43),
                             checked = appState.upscaleNcnnWinograd43,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    noticeRes = R.string.notice_winograd_branch
-                                    showNotice = true
-                                }
+                                if (on) showNoticeOnce(R.string.notice_winograd_branch)
                                 updateAppState { state -> state.copy(upscaleNcnnWinograd43 = on) }
                             },
                             enabled = appState.upscaleNcnnWinograd,
@@ -344,10 +331,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_winograd63),
                             checked = appState.upscaleNcnnWinograd63,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    noticeRes = R.string.notice_winograd_branch
-                                    showNotice = true
-                                }
+                                if (on) showNoticeOnce(R.string.notice_winograd_branch)
                                 updateAppState { state -> state.copy(upscaleNcnnWinograd63 = on) }
                             },
                             enabled = appState.upscaleNcnnWinograd,
