@@ -314,12 +314,14 @@ fun HomePage(
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
 
-    val moreEntries = remember(navigator) {
+    val modelsLabel = stringResource(R.string.models_title)
+    val settingsLabel = stringResource(R.string.settings_title)
+    val moreEntries = remember(navigator, modelsLabel, settingsLabel) {
         listOf(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = stringResource(R.string.models_title),
+                        text = modelsLabel,
                         selected = false,
                         onClick = {
                             showMoreMenu = false
@@ -327,7 +329,7 @@ fun HomePage(
                         },
                     ),
                     DropdownItem(
-                        text = stringResource(R.string.settings_title),
+                        text = settingsLabel,
                         selected = false,
                         onClick = {
                             showMoreMenu = false
@@ -346,12 +348,14 @@ fun HomePage(
             pendingRoute = null
         }
     }
-    val imageEntries = remember(navigator, imageState.processed) {
+    val imageDetailLabel = stringResource(R.string.image_detail_title)
+    val imageCompareLabel = stringResource(R.string.image_compare_title)
+    val imageEntries = remember(navigator, imageState.processed, imageDetailLabel, imageCompareLabel) {
         listOf(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = stringResource(R.string.image_detail_title),
+                        text = imageDetailLabel,
                         selected = false,
                         onClick = {
                             showImageMenu = false
@@ -359,7 +363,7 @@ fun HomePage(
                         },
                     ),
                     DropdownItem(
-                        text = stringResource(R.string.image_compare_title),
+                        text = imageCompareLabel,
                         selected = false,
                         enabled = imageState.processed,
                         onClick = {
@@ -405,18 +409,24 @@ fun HomePage(
             }
         }
     }
+    val outputQualityLabel = stringResource(R.string.home_output_quality)
+    val outputFormatLabel = stringResource(R.string.home_output_format)
+    val followSourceLabel = stringResource(R.string.home_follow_source)
     val tuneEntries = remember(
         appState.outputFormat,
         appState.outputQuality,
         appState.followSourceFormat,
         effectiveFormat,
         mattingModel,
+        outputQualityLabel,
+        outputFormatLabel,
+        followSourceLabel,
     ) {
         listOf(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = stringResource(R.string.home_output_quality),
+                        text = outputQualityLabel,
                         selected = false,
                         enabled = qualityEnabled,
                         children = QualityOptions.map { quality ->
@@ -431,7 +441,7 @@ fun HomePage(
                         },
                     ),
                     DropdownItem(
-                        text = stringResource(R.string.home_output_format),
+                        text = outputFormatLabel,
                         selected = false,
                         enabled = !appState.followSourceFormat && !mattingModel,
                         children = OutputFormats.mapIndexed { index, format ->
@@ -454,7 +464,7 @@ fun HomePage(
             DropdownEntry(
                 items = listOf(
                     DropdownItem(
-                        text = stringResource(R.string.home_follow_source),
+                        text = followSourceLabel,
                         selected = appState.followSourceFormat,
                         enabled = !mattingModel,
                         onClick = {
@@ -628,7 +638,11 @@ fun HomePage(
         val saved = withContext(Dispatchers.IO) {
             runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }.getOrDefault(false)
         }
-        Toast.makeText(context, if (saved) stringResource(R.string.home_saved) else stringResource(R.string.home_save_failed), Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            context,
+            context.getString(if (saved) R.string.home_saved else R.string.home_save_failed),
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 
     val isInDark = isInDarkTheme()
@@ -1390,7 +1404,7 @@ fun HomePage(
                         imageState.processed = false
                         running = false
                         runToken = 0
-                        Toast.makeText(context, stringResource(R.string.home_deleted), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.home_deleted), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Destructive,

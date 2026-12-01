@@ -236,7 +236,7 @@ private fun AboutContent(
         push.animateTo(1f, tween(durationMillis = HOLD_MS.toInt(), easing = LinearEasing))
         Toast.makeText(
             context,
-            stringResource(R.string.about_no_feature),
+            context.getString(R.string.about_no_feature),
             Toast.LENGTH_SHORT,
         ).show()
         push.animateTo(0f, tween(durationMillis = 520, easing = FastOutSlowInEasing))
