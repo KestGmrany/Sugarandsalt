@@ -13,6 +13,8 @@ object UpscalerFactory {
         model.isMatting -> MattingUpscaler(
             modelPath = model.modelFile.absolutePath,
             spec = model.manifest.matting ?: MattingSpec(),
+            config = onnxConfig,
+            workDir = workDir,
         )
         model.isNcnn -> {
             val weights = model.weightsFile

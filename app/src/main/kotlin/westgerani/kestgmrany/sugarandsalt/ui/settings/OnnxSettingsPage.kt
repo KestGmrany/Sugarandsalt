@@ -134,6 +134,7 @@ fun OnnxSettingsPage(
                                     summary = stringResource(R.string.onnx_nnapi_cpu_disabled_desc),
                                     checked = appState.upscaleNnapiCpuDisabled,
                                     onCheckedChange = { updateAppState { state -> state.copy(upscaleNnapiCpuDisabled = it) } },
+                                    enabled = !appState.upscaleNnapiCpuOnly,
                                 )
                                 SwitchPreference(
                                     title = stringResource(R.string.onnx_nnapi_cpu_only),
@@ -165,6 +166,7 @@ fun OnnxSettingsPage(
                             items = UpscaleInterOpValues.map { stringResource(R.string.engine_threads_format, it) },
                             selectedIndex = appState.upscaleInterOpThreads,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleInterOpThreads = it) } },
+                            enabled = appState.upscaleExecutionMode != 0,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_intra_spinning),
@@ -177,6 +179,7 @@ fun OnnxSettingsPage(
                             summary = stringResource(R.string.onnx_inter_spinning_desc),
                             checked = appState.upscaleInterOpSpinning,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleInterOpSpinning = it) } },
+                            enabled = appState.upscaleExecutionMode != 0,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_disable_per_session_threads),
