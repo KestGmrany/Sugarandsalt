@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -103,7 +104,8 @@ fun NcnnSettingsPage(
                     scrollBehavior,
                 ),
             ) {
-                item(key = "ncnnOptions") {
+                item(key = "ncnnVulkan") {
+                    SmallTitle(stringResource(R.string.ncnn_group_gpu))
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
@@ -133,6 +135,37 @@ fun NcnnSettingsPage(
                                 }
                             },
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_shader_local_memory),
+                            summary = stringResource(R.string.ncnn_shader_local_memory_desc),
+                            checked = appState.upscaleNcnnShaderLocalMemory,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnShaderLocalMemory = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_cooperative_matrix),
+                            summary = stringResource(R.string.ncnn_cooperative_matrix_desc),
+                            checked = appState.upscaleNcnnCooperativeMatrix,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnCooperativeMatrix = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_subgroup_ops),
+                            summary = stringResource(R.string.ncnn_subgroup_ops_desc),
+                            checked = appState.upscaleNcnnSubgroupOps,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_weights_host_memory),
+                            summary = stringResource(R.string.ncnn_weights_host_memory_desc),
+                            checked = appState.upscaleNcnnWeightsInHostMemory,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWeightsInHostMemory = it) } },
+                        )
+                    }
+                }
+                item(key = "ncnnCpu") {
+                    SmallTitle(stringResource(R.string.ncnn_group_cpu))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.ncnn_threads),
@@ -143,20 +176,25 @@ fun NcnnSettingsPage(
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = stringResource(R.string.ncnn_tile_size),
-                            summary = stringResource(R.string.ncnn_tile_size_desc),
-                            items = UpscaleTileSizeOptions,
-                            selectedIndex = appState.upscaleNcnnTileSize,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileSize = it) } },
+                            title = stringResource(R.string.ncnn_openmp_blocktime),
+                            summary = stringResource(R.string.ncnn_openmp_blocktime_desc),
+                            items = UpscaleOpenmpOptions,
+                            selectedIndex = appState.upscaleNcnnOpenmpBlocktime,
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnOpenmpBlocktime = it) } },
                         )
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = stringResource(R.string.ncnn_tile_overlap),
-                            summary = stringResource(R.string.ncnn_tile_overlap_desc),
-                            items = UpscaleTileOverlapOptions,
-                            selectedIndex = appState.upscaleNcnnTileOverlap,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileOverlap = it) } },
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_a53a55),
+                            summary = stringResource(R.string.ncnn_a53a55_desc),
+                            checked = appState.upscaleNcnnA53A55Kernel,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnA53A55Kernel = it) } },
                         )
+                    }
+                }
+                item(key = "ncnnFloat") {
+                    SmallTitle(stringResource(R.string.ncnn_group_float))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_fp16_packed),
                             summary = stringResource(R.string.ncnn_fp16_packed_desc),
@@ -176,12 +214,6 @@ fun NcnnSettingsPage(
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Arithmetic = it) } },
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.ncnn_packing_layout),
-                            summary = stringResource(R.string.ncnn_packing_layout_desc),
-                            checked = appState.upscaleNcnnPackingLayout,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnPackingLayout = it) } },
-                        )
-                        SwitchPreference(
                             title = stringResource(R.string.ncnn_bf16_storage),
                             summary = stringResource(R.string.ncnn_bf16_storage_desc),
                             checked = appState.upscaleNcnnBf16Storage,
@@ -193,6 +225,13 @@ fun NcnnSettingsPage(
                             checked = appState.upscaleNcnnBf16Packed,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnBf16Packed = it) } },
                         )
+                    }
+                }
+                item(key = "ncnnQuant") {
+                    SmallTitle(stringResource(R.string.ncnn_group_quant))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int8_inference),
                             summary = stringResource(R.string.ncnn_int8_inference_desc),
@@ -217,6 +256,13 @@ fun NcnnSettingsPage(
                             checked = appState.upscaleNcnnInt8Arithmetic,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = it) } },
                         )
+                    }
+                }
+                item(key = "ncnnConv") {
+                    SmallTitle(stringResource(R.string.ncnn_group_conv))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_winograd),
                             summary = stringResource(R.string.ncnn_winograd_desc),
@@ -247,13 +293,18 @@ fun NcnnSettingsPage(
                             checked = appState.upscaleNcnnWinograd63,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWinograd63 = it) } },
                         )
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = stringResource(R.string.ncnn_openmp_blocktime),
-                            summary = stringResource(R.string.ncnn_openmp_blocktime_desc),
-                            items = UpscaleOpenmpOptions,
-                            selectedIndex = appState.upscaleNcnnOpenmpBlocktime,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnOpenmpBlocktime = it) } },
+                    }
+                }
+                item(key = "ncnnMemory") {
+                    SmallTitle(stringResource(R.string.ncnn_group_memory))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_packing_layout),
+                            summary = stringResource(R.string.ncnn_packing_layout_desc),
+                            checked = appState.upscaleNcnnPackingLayout,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnPackingLayout = it) } },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_local_pool_allocator),
@@ -262,46 +313,39 @@ fun NcnnSettingsPage(
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnLocalPoolAllocator = it) } },
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.ncnn_lightmode),
-                            summary = stringResource(R.string.ncnn_lightmode_desc),
-                            checked = appState.upscaleNcnnLightmode,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnLightmode = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.ncnn_shader_local_memory),
-                            summary = stringResource(R.string.ncnn_shader_local_memory_desc),
-                            checked = appState.upscaleNcnnShaderLocalMemory,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnShaderLocalMemory = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.ncnn_cooperative_matrix),
-                            summary = stringResource(R.string.ncnn_cooperative_matrix_desc),
-                            checked = appState.upscaleNcnnCooperativeMatrix,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnCooperativeMatrix = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.ncnn_subgroup_ops),
-                            summary = stringResource(R.string.ncnn_subgroup_ops_desc),
-                            checked = appState.upscaleNcnnSubgroupOps,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.ncnn_weights_host_memory),
-                            summary = stringResource(R.string.ncnn_weights_host_memory_desc),
-                            checked = appState.upscaleNcnnWeightsInHostMemory,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWeightsInHostMemory = it) } },
-                        )
-                        SwitchPreference(
                             title = stringResource(R.string.ncnn_mapped_model_loading),
                             summary = stringResource(R.string.ncnn_mapped_model_loading_desc),
                             checked = appState.upscaleNcnnMappedModelLoading,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnMappedModelLoading = it) } },
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.ncnn_a53a55),
-                            summary = stringResource(R.string.ncnn_a53a55_desc),
-                            checked = appState.upscaleNcnnA53A55Kernel,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnA53A55Kernel = it) } },
+                            title = stringResource(R.string.ncnn_lightmode),
+                            summary = stringResource(R.string.ncnn_lightmode_desc),
+                            checked = appState.upscaleNcnnLightmode,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnLightmode = it) } },
+                        )
+                    }
+                }
+                item(key = "ncnnTiling") {
+                    SmallTitle(stringResource(R.string.ncnn_group_tiling))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.ncnn_tile_size),
+                            summary = stringResource(R.string.ncnn_tile_size_desc),
+                            items = UpscaleTileSizeOptions,
+                            selectedIndex = appState.upscaleNcnnTileSize,
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileSize = it) } },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.ncnn_tile_overlap),
+                            summary = stringResource(R.string.ncnn_tile_overlap_desc),
+                            items = UpscaleTileOverlapOptions,
+                            selectedIndex = appState.upscaleNcnnTileOverlap,
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnTileOverlap = it) } },
                         )
                     }
                 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -91,7 +92,8 @@ fun OnnxSettingsPage(
                     scrollBehavior,
                 ),
             ) {
-                item(key = "onnxOptions") {
+                item(key = "onnxBackend") {
+                    SmallTitle(stringResource(R.string.onnx_group_backend))
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
@@ -141,22 +143,13 @@ fun OnnxSettingsPage(
                                 )
                             }
                         }
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = stringResource(R.string.onnx_graph_opt),
-                            summary = stringResource(R.string.onnx_graph_opt_desc),
-                            items = UpscaleGraphOptOptions.map { stringResource(it) },
-                            selectedIndex = appState.upscaleGraphOptLevel,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleGraphOptLevel = it) } },
-                        )
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = stringResource(R.string.onnx_execution_mode),
-                            summary = stringResource(R.string.onnx_execution_mode_desc),
-                            items = UpscaleExecutionModeOptions.map { stringResource(it) },
-                            selectedIndex = appState.upscaleExecutionMode,
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleExecutionMode = it) } },
-                        )
+                    }
+                }
+                item(key = "onnxThreads") {
+                    SmallTitle(stringResource(R.string.onnx_group_threads))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.onnx_intra_op_threads),
@@ -174,36 +167,6 @@ fun OnnxSettingsPage(
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleInterOpThreads = it) } },
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.onnx_disable_per_session_threads),
-                            summary = stringResource(R.string.onnx_disable_per_session_threads_desc),
-                            checked = appState.upscaleDisablePerSessionThreads,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisablePerSessionThreads = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_cpu_mem_arena),
-                            summary = stringResource(R.string.onnx_cpu_mem_arena_desc),
-                            checked = appState.upscaleCpuMemArena,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleCpuMemArena = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_mem_pattern),
-                            summary = stringResource(R.string.onnx_mem_pattern_desc),
-                            checked = appState.upscaleMemoryPattern,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleMemoryPattern = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_deterministic),
-                            summary = stringResource(R.string.onnx_deterministic_desc),
-                            checked = appState.upscaleDeterministic,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDeterministic = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_denormal_as_zero),
-                            summary = stringResource(R.string.onnx_denormal_as_zero_desc),
-                            checked = appState.upscaleDenormalAsZero,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDenormalAsZero = it) } },
-                        )
-                        SwitchPreference(
                             title = stringResource(R.string.onnx_intra_spinning),
                             summary = stringResource(R.string.onnx_intra_spinning_desc),
                             checked = appState.upscaleIntraOpSpinning,
@@ -216,10 +179,39 @@ fun OnnxSettingsPage(
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleInterOpSpinning = it) } },
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.onnx_mlas_bf16),
-                            summary = stringResource(R.string.onnx_mlas_bf16_desc),
-                            checked = appState.upscaleMlasBf16Gemm,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleMlasBf16Gemm = it) } },
+                            title = stringResource(R.string.onnx_disable_per_session_threads),
+                            summary = stringResource(R.string.onnx_disable_per_session_threads_desc),
+                            checked = appState.upscaleDisablePerSessionThreads,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisablePerSessionThreads = it) } },
+                        )
+                    }
+                }
+                item(key = "onnxGraph") {
+                    SmallTitle(stringResource(R.string.onnx_group_graph))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_graph_opt),
+                            summary = stringResource(R.string.onnx_graph_opt_desc),
+                            items = UpscaleGraphOptOptions.map { stringResource(it) },
+                            selectedIndex = appState.upscaleGraphOptLevel,
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleGraphOptLevel = it) } },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_execution_mode),
+                            summary = stringResource(R.string.onnx_execution_mode_desc),
+                            items = UpscaleExecutionModeOptions.map { stringResource(it) },
+                            selectedIndex = appState.upscaleExecutionMode,
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleExecutionMode = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_deterministic),
+                            summary = stringResource(R.string.onnx_deterministic_desc),
+                            checked = appState.upscaleDeterministic,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDeterministic = it) } },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_optimized_model),
@@ -227,15 +219,67 @@ fun OnnxSettingsPage(
                             checked = appState.upscaleOptimizedModel,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleOptimizedModel = it) } },
                         )
+                    }
+                }
+                item(key = "onnxMemory") {
+                    SmallTitle(stringResource(R.string.onnx_group_memory))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_cpu_mem_arena),
+                            summary = stringResource(R.string.onnx_cpu_mem_arena_desc),
+                            checked = appState.upscaleCpuMemArena,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleCpuMemArena = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_mem_pattern),
+                            summary = stringResource(R.string.onnx_mem_pattern_desc),
+                            checked = appState.upscaleMemoryPattern,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleMemoryPattern = it) } },
+                        )
+                    }
+                }
+                item(key = "onnxMath") {
+                    SmallTitle(stringResource(R.string.onnx_group_math))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_denormal_as_zero),
+                            summary = stringResource(R.string.onnx_denormal_as_zero_desc),
+                            checked = appState.upscaleDenormalAsZero,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDenormalAsZero = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_mlas_bf16),
+                            summary = stringResource(R.string.onnx_mlas_bf16_desc),
+                            checked = appState.upscaleMlasBf16Gemm,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleMlasBf16Gemm = it) } },
+                        )
+                    }
+                }
+                item(key = "onnxDiagnostics") {
+                    SmallTitle(stringResource(R.string.onnx_group_diagnostics))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         SwitchPreference(
                             title = stringResource(R.string.onnx_profiling_title),
                             summary = stringResource(R.string.onnx_profiling),
                             checked = appState.upscaleProfiling,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleProfiling = it) } },
                         )
+                    }
+                }
+                item(key = "onnxTiling") {
+                    SmallTitle(stringResource(R.string.onnx_group_tiling))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = stringResource(R.string.ncnn_tile_size),
+                            title = stringResource(R.string.onnx_tile_size),
                             summary = stringResource(R.string.onnx_tile_size_desc),
                             items = UpscaleTileSizeOptions,
                             selectedIndex = appState.upscaleTileSize,
@@ -243,7 +287,7 @@ fun OnnxSettingsPage(
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
-                            title = stringResource(R.string.ncnn_tile_overlap),
+                            title = stringResource(R.string.onnx_tile_overlap),
                             summary = stringResource(R.string.onnx_tile_overlap_desc),
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = appState.upscaleTileOverlap,

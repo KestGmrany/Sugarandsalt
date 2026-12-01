@@ -239,4 +239,20 @@
     <string name="language_system">System</string>
     <string name="language_zh">简体中文</string>
     <string name="language_en">English</string>
+    <string name="ncnn_group_gpu">Vulkan &amp; GPU</string>
+    <string name="ncnn_group_cpu">CPU &amp; threads</string>
+    <string name="ncnn_group_float">Floating point precision</string>
+    <string name="ncnn_group_quant">Quantization</string>
+    <string name="ncnn_group_conv">Convolution kernels</string>
+    <string name="ncnn_group_memory">Memory &amp; loading</string>
+    <string name="ncnn_group_tiling">Tiling</string>
+    <string name="onnx_group_backend">Backend &amp; accelerators</string>
+    <string name="onnx_group_threads">Threads</string>
+    <string name="onnx_group_graph">Graph &amp; execution</string>
+    <string name="onnx_group_memory">Memory</string>
+    <string name="onnx_group_math">Numerics &amp; precision</string>
+    <string name="onnx_group_diagnostics">Diagnostics</string>
+    <string name="onnx_group_tiling">Tiling</string>
+    <string name="onnx_tile_size">Tile size</string>
+    <string name="onnx_tile_overlap">Tile overlap</string>
 </resources>
