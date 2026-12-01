@@ -35,12 +35,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.ui.home.HomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.home.ImageComparePage
-import westgerani.kestgmrany.sugarandsalt.ui.home.ImageDetailPage
 import westgerani.kestgmrany.sugarandsalt.ui.home.LocalHomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.home.LocalPortfolioState
-import westgerani.kestgmrany.sugarandsalt.ui.home.PortfolioPage
-import westgerani.kestgmrany.sugarandsalt.ui.home.PortfolioState
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.LocalTopLayer
@@ -61,7 +56,6 @@ fun AppContent(
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
-    val portfolioState = remember { PortfolioState() }
     val homeImageState = remember { HomeImageState() }
 
     val isWideScreen = shouldShowSplitPane()
@@ -79,7 +73,6 @@ fun AppContent(
         LocalAppPageInsets provides pageInsets,
         LocalTopLayer provides topLayerState,
         LocalHomeImageState provides homeImageState,
-        LocalPortfolioState provides portfolioState,
     ) {
 
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
@@ -146,7 +139,6 @@ private fun AppNavHost(
     swipeBackDirection: NavSwipeDirection,
     padding: PaddingValues,
 ) {
-    val portfolioTransition = NavTransitions.expansion(containerColor = MiuixTheme.colorScheme.surface)
 
     NavDisplay(
         backStack = backStack,
@@ -183,18 +175,6 @@ private fun AppNavHost(
         }
         entry<Route.ProcessingSettings>(swipeDismiss = swipeBackDirection) {
             ProcessingSettingsPage(padding = padding)
-        }
-        entry<Route.Portfolio>(
-            swipeDismiss = swipeBackDirection,
-            transition = portfolioTransition,
-        ) {
-            PortfolioPage(padding = padding)
-        }
-        entry<Route.ImageDetail>(swipeDismiss = swipeBackDirection) {
-            ImageDetailPage(padding = padding)
-        }
-        entry<Route.ImageCompare>(swipeDismiss = swipeBackDirection) {
-            ImageComparePage(padding = padding)
         }
     }
 }

@@ -131,11 +131,9 @@ import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
-import top.yukonga.miuix.kmp.icon.symbol.Create
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
-import top.yukonga.miuix.kmp.icon.symbol.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
@@ -147,7 +145,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -172,8 +169,7 @@ import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 
 private val CardCollapsedHeight = 400.dp
-private val SideButtonSlot = 64.dp
-private val SideButtonSize = 56.dp
+private val ToolbarBottomInset = 56.dp
 private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
@@ -235,7 +231,6 @@ fun HomePage(
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val navScope = LocalNavTransitionScope.current
-    val portfolioState = LocalPortfolioState.current
     val imageState = LocalHomeImageState.current
     val appState = LocalAppState.current
     val updateAppState = LocalUpdateAppState.current
@@ -308,8 +303,6 @@ fun HomePage(
     val modelMenuPrimaryBackdrop = rememberLayerBackdrop()
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreMenuAnchor = rememberGlassPopupAnchor()
-    var showImageMenu by remember { mutableStateOf(false) }
-    val imageMenuAnchor = rememberGlassPopupAnchor()
     var pendingRoute by remember { mutableStateOf<Route?>(null) }
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
@@ -340,40 +333,13 @@ fun HomePage(
             ),
         )
     }
-    LaunchedEffect(pendingRoute, showMoreMenu, showImageMenu) {
+    LaunchedEffect(pendingRoute, showMoreMenu) {
         val route = pendingRoute ?: return@LaunchedEffect
-        if (!showMoreMenu && !showImageMenu) {
+        if (!showMoreMenu) {
             delay(220)
             navigator.push(route)
             pendingRoute = null
         }
-    }
-    val imageDetailLabel = stringResource(R.string.image_detail_title)
-    val imageCompareLabel = stringResource(R.string.image_compare_title)
-    val imageEntries = remember(navigator, imageState.processed, imageDetailLabel, imageCompareLabel) {
-        listOf(
-            DropdownEntry(
-                items = listOf(
-                    DropdownItem(
-                        text = imageDetailLabel,
-                        selected = false,
-                        onClick = {
-                            showImageMenu = false
-                            pendingRoute = Route.ImageDetail
-                        },
-                    ),
-                    DropdownItem(
-                        text = imageCompareLabel,
-                        selected = false,
-                        enabled = imageState.processed,
-                        onClick = {
-                            showImageMenu = false
-                            pendingRoute = Route.ImageCompare
-                        },
-                    ),
-                ),
-            ),
-        )
     }
     val mattingModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.isMatting == true
     val selectedFormat = OutputFormats.getOrNull(appState.outputFormat) ?: OutputFormats.first()
@@ -775,12 +741,6 @@ fun HomePage(
     val canSave = hasImage && !running && imageState.processed
 
     Scaffold(
-        modifier = Modifier.graphicsLayer {
-            val depth = navScope.relativeDepth.coerceIn(0f, 1f)
-            val scale = if (portfolioState.open) 1f - 0.06f * depth else 1f
-            scaleX = scale
-            scaleY = scale
-        },
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
@@ -877,7 +837,7 @@ fun HomePage(
         val contentPadding = pageContentPadding(
             innerPadding = innerPadding,
             outerPadding = padding,
-            extraBottom = 24.dp + outsideBottom + SideButtonSize + CardVerticalGap,
+            extraBottom = 24.dp + outsideBottom + ToolbarBottomInset + CardVerticalGap,
         )
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -1022,30 +982,6 @@ fun HomePage(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier.size(SideButtonSlot),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GlassTipIconButton(
-                            onClick = { navigator.push(Route.Portfolio) },
-                            tooltip = stringResource(R.string.home_portfolio),
-                            backdrop = backdrop,
-                            size = SideButtonSize,
-                            modifier = Modifier.navTransitionSource(
-                                Route.Portfolio,
-                                cornerRadius = SideButtonSize / 2,
-                                containerColor = GlassTopAppBarDefaults.buttonFill(),
-                                sourceKey = "portfolio",
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.ImageIcon.toImageVector(),
-                                contentDescription = stringResource(R.string.home_image),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                    }
                     GlassFloatingToolbar(
                         backdrop = backdrop,
                         cornerRadius = 24.dp,
@@ -1178,32 +1114,6 @@ fun HomePage(
                             }
                         }
                     }
-                    Box(
-                        modifier = Modifier.size(SideButtonSlot),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GlassTipIconButton(
-                            onClick = { if (hasImage) showImageMenu = !showImageMenu },
-                            tooltip = stringResource(R.string.home_image_diff),
-                            backdrop = backdrop,
-                            size = SideButtonSize,
-                            modifier = Modifier.glassPopupAnchor(
-                                anchor = imageMenuAnchor,
-                                cornerRadius = SideButtonSize / 2,
-                                floating = true,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Create.toImageVector(),
-                                contentDescription = stringResource(R.string.home_split),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .alpha(if (hasImage) 1f else 0.38f)
-                                    .glassPopupAnchorContent(imageMenuAnchor),
-                            )
-                        }
-                    }
                 }
             }
             TopLayer {
@@ -1234,21 +1144,6 @@ fun HomePage(
                         )
                     },
                     entries = moreEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = true,
-                )
-                GlassIconDropdownMenu(
-                    show = showImageMenu && hasImage,
-                    onDismissRequest = { showImageMenu = false },
-                    anchor = imageMenuAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Create.toImageVector(),
-                            contentDescription = stringResource(R.string.home_split),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    },
-                    entries = imageEntries,
                     backdrop = backdrop,
                     collapseOnSelection = true,
                 )

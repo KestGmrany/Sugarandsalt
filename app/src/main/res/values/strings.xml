@@ -156,20 +156,16 @@
     <string name="home_saved">Saved to gallery</string>
     <string name="home_stop_processing">Stop processing</string>
     <string name="home_stop_running">Stop</string>
-    <string name="home_split">Split view</string>
     <string name="home_delete_image">Delete image</string>
     <string name="home_delete_image_title">Delete image?</string>
     <string name="home_delete_desc">You need to upload it again to keep processing.</string>
     <string name="home_deleted">Image deleted</string>
-    <string name="home_image">Image</string>
-    <string name="home_image_diff">Difference</string>
     <string name="home_start">Start</string>
     <string name="home_undo">Undo</string>
     <string name="home_no_image">No image uploaded</string>
     <string name="home_replace_image">Replace image</string>
     <string name="home_no_model">No model selected</string>
     <string name="home_add_image">Add image</string>
-    <string name="home_portfolio">Featured work</string>
     <string name="home_follow_source">Match source format</string>
     <string name="home_output_format">Output format</string>
     <string name="home_output_settings">Output settings</string>
@@ -177,9 +173,6 @@
     <string name="home_run">Run model</string>
     <string name="home_no_models">No model imported yet</string>
     <string name="home_select_model">Select model</string>
-    <string name="portfolio_title">Portfolio</string>
-    <string name="image_compare_title">Compare</string>
-    <string name="image_detail_title">Details</string>
     <string name="models_title">Models</string>
     <string name="models_delete">Delete model</string>
     <string name="models_import">Import model package</string>
@@ -257,9 +250,9 @@
     <string name="onnx_tile_overlap">Tile overlap</string>
     <string name="engine_notice_title">Please read</string>
     <string name="engine_notice_confirm">Got it</string>
-    <string name="notice_backend_cpu">XNNPACK only accepts static input shapes and a limited operator set, while matting models are usually dynamic and rely on operators such as GridSample or deformable convolution, so handing them to XNNPACK aborts natively and matting always falls back to the CPU. NNAPI is implemented by the device vendor and can run matting models as well, but when the device has no NPU, or the driver does not expose it to apps, NNAPI cannot take effect and inference falls back to the CPU.</string>
-    <string name="notice_vulkan_toggle">Turning Vulkan off sends ncnn back to a pure CPU path: the GPU device, shader local memory, cooperative matrix, subgroup ops, weights in host memory and FP16 packing are all ignored, so GPU acceleration and the related memory savings are lost.</string>
-    <string name="notice_int8_quantized">ncnn only takes the int8 path when the model actually ships int8 weights; the layers of a plain fp32 model have no int8 parameters, so these switches change neither speed nor accuracy.</string>
-    <string name="notice_winograd_branch">The 2x3, 4x3 and 6x3 variants are sub-branches of Winograd convolution and are only selected while it is enabled; with the main switch off they are ignored.</string>
-    <string name="notice_tiling_upscale">Tiling applies to upscale models only: the ncnn and ONNX Runtime upscalers run tile by tile with the configured edge and overlap, while matting models must process the whole image in a single pass to keep the alpha boundary coherent, so both options are ignored there.</string>
+    <string name="notice_backend_cpu">XNNPACK does not support dynamic shapes or operators such as GridSample, so matting aborts natively on it and stays on the CPU. NNAPI can run matting, but falls back to the CPU without an NPU the driver exposes.</string>
+    <string name="notice_vulkan_toggle">With Vulkan off, ncnn runs on a pure CPU path: the GPU device, shader local memory, cooperative matrix, subgroup ops, host-side weights and FP16 packing all stop applying.</string>
+    <string name="notice_int8_quantized">ncnn only takes the int8 path for models with int8 weights; on a plain fp32 model these switches change nothing.</string>
+    <string name="notice_winograd_branch">The 2x3, 4x3 and 6x3 variants belong to Winograd convolution and only apply while it is enabled.</string>
+    <string name="notice_tiling_upscale">Tiling is for upscale models only; matting needs the whole image in one pass to keep its alpha boundary coherent, so both options are ignored there.</string>
 </resources>

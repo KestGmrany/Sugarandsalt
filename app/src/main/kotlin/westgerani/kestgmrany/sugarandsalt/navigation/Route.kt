@@ -31,13 +31,4 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object ProcessingSettings : Route
-
-    @Serializable
-    data object Portfolio : Route
-
-    @Serializable
-    data object ImageDetail : Route
-
-    @Serializable
-    data object ImageCompare : Route
 }

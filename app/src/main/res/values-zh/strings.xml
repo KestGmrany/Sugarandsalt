@@ -156,20 +156,16 @@
     <string name="home_saved">已保存到相册</string>
     <string name="home_stop_processing">停止处理</string>
     <string name="home_stop_running">停止运行</string>
-    <string name="home_split">分屏</string>
     <string name="home_delete_image">删除图片</string>
     <string name="home_delete_image_title">删除图片？</string>
     <string name="home_delete_desc">删除后需要重新上传才能继续处理。</string>
     <string name="home_deleted">已删除图片</string>
-    <string name="home_image">图片</string>
-    <string name="home_image_diff">图片差异</string>
     <string name="home_start">开始处理</string>
     <string name="home_undo">撤销处理</string>
     <string name="home_no_image">无图片上传</string>
     <string name="home_replace_image">更换图片</string>
     <string name="home_no_model">未选择模型</string>
     <string name="home_add_image">添加图片</string>
-    <string name="home_portfolio">精选作品</string>
     <string name="home_follow_source">跟随原格式</string>
     <string name="home_output_format">输出格式</string>
     <string name="home_output_settings">输出设置</string>
@@ -177,9 +173,6 @@
     <string name="home_run">运行模型</string>
     <string name="home_no_models">还没有导入模型</string>
     <string name="home_select_model">选择模型</string>
-    <string name="portfolio_title">作品集</string>
-    <string name="image_compare_title">图片对比</string>
-    <string name="image_detail_title">图片详情</string>
     <string name="models_title">模型管理</string>
     <string name="models_delete">删除模型</string>
     <string name="models_import">导入模型包</string>
@@ -257,9 +250,9 @@
     <string name="onnx_tile_overlap">分块重叠</string>
     <string name="engine_notice_title">用户须知</string>
     <string name="engine_notice_confirm">我已知晓</string>
-    <string name="notice_backend_cpu">XNNPACK 只接受静态输入形状和有限的算子集合，而抠图模型通常是动态尺寸并使用 GridSample、可变形卷积这类算子，交给它执行会在原生层直接崩溃，因此抠图遇到 XNNPACK 一律回退 CPU。NNAPI 由设备厂商实现，同样可以执行抠图模型；但如果设备没有 NPU，或驱动没有把 NPU 暴露给应用，NNAPI 就无法生效，此时会退回 CPU 执行。</string>
-    <string name="notice_vulkan_toggle">关闭 Vulkan 后 ncnn 退回纯 CPU 路径，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包全部不再参与计算，GPU 加速与对应的显存优化同时失效。</string>
-    <string name="notice_int8_quantized">ncnn 只有在模型本身带有 int8 权重时才会走 int8 路径；普通 fp32 模型的层没有 int8 参数，打开这些选项既不改变速度也不改变精度。</string>
-    <string name="notice_winograd_branch">2×3、4×3、6×3 是 Winograd 卷积的子分支，只有在启用 Winograd 卷积时才会被选用；关闭主开关后这些分支一律忽略。</string>
-    <string name="notice_tiling_upscale">分块只对超分模型生效：ncnn 与 ONNX Runtime 的超分器按设定的切块边长与重叠逐块推理，而抠图模型必须整图一次前向才能保证 alpha 与主体边界连续，因此这两个选项在抠图时会被忽略。</string>
+    <string name="notice_backend_cpu">XNNPACK 不支持动态形状与 GridSample 这类算子，抠图在它上面会原生崩溃，因此强制走 CPU。NNAPI 可以运行抠图，但设备没有 NPU 或驱动未向应用暴露 NPU 时会退回 CPU。</string>
+    <string name="notice_vulkan_toggle">关闭 Vulkan 后 ncnn 回到纯 CPU 路径，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包全部失效。</string>
+    <string name="notice_int8_quantized">仅当模型带有 int8 权重时 ncnn 才走 int8 路径；普通 fp32 模型打开这些选项不改变速度与精度。</string>
+    <string name="notice_winograd_branch">2×3、4×3、6×3 属于 Winograd 卷积的子分支，仅在开启 Winograd 卷积时生效。</string>
+    <string name="notice_tiling_upscale">分块仅用于超分模型；抠图需整图一次前向以保证 alpha 边界连续，这两个选项会被忽略。</string>
 </resources>
