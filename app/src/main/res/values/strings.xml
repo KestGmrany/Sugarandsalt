@@ -55,9 +55,9 @@
     <string name="ncnn_lightmode">Lite loading mode</string>
     <string name="ncnn_lightmode_desc">Parse used layers only</string>
     <string name="ncnn_tile_size">Tile size</string>
-    <string name="ncnn_tile_size_desc">Tile edge, larger is faster but costs memory</string>
+    <string name="ncnn_tile_size_desc">Tile edge, larger is faster but costs memory (upscale only)</string>
     <string name="ncnn_tile_overlap">Tile overlap</string>
-    <string name="ncnn_tile_overlap_desc">Neighbor overlap, larger hides seams</string>
+    <string name="ncnn_tile_overlap_desc">Neighbor overlap, larger hides seams (upscale only)</string>
     <string name="onnx_backend">Backend</string>
     <string name="onnx_backend_desc">CPU universal, XNNPACK accelerated, NNAPI NPU</string>
     <string name="onnx_xnnpack_threads">XNNPACK threads</string>
@@ -98,8 +98,8 @@
     <string name="onnx_optimized_model_desc">Cache the optimized graph</string>
     <string name="onnx_profiling">Write per-op timings to profiles/</string>
     <string name="onnx_profiling_title">Profiling</string>
-    <string name="onnx_tile_size_desc">Tile edge, larger is faster but costs memory</string>
-    <string name="onnx_tile_overlap_desc">Neighbor overlap, larger hides seams</string>
+    <string name="onnx_tile_size_desc">Tile edge, larger is faster but costs memory (upscale only)</string>
+    <string name="onnx_tile_overlap_desc">Neighbor overlap, larger hides seams (upscale only)</string>
     <string name="settings_title">Settings</string>
     <string name="settings_personalization">Personalization</string>
     <string name="settings_theme">Theme</string>
@@ -258,10 +258,7 @@
     <string name="engine_notice_title">Please read</string>
     <string name="engine_notice_confirm">Got it</string>
     <string name="notice_backend_cpu">Matting models always run on the CPU; XNNPACK and NNAPI can crash on dynamic-shape matting models.</string>
-    <string name="notice_nnapi_only">These options only apply with the NNAPI backend, and CPU only takes precedence over disable CPU.</string>
-    <string name="notice_tiling_upscale">Tiling applies to upscale models only; matting always runs the whole image once.</string>
     <string name="notice_vulkan_toggle">With Vulkan off, the GPU device, shader local memory, cooperative matrix, subgroup ops, weights in host memory and FP16 packing all stop working.</string>
-    <string name="notice_vulkan_required">This option only works while Vulkan is on.</string>
     <string name="notice_int8_quantized">INT8 options only affect models with int8 weights.</string>
     <string name="notice_winograd_branch">This branch only works while Winograd convolution is on.</string>
 </resources>

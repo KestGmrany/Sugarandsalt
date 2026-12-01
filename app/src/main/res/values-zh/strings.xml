@@ -55,9 +55,9 @@
     <string name="ncnn_lightmode">精简加载模式</string>
     <string name="ncnn_lightmode_desc">仅解析实际用到的层</string>
     <string name="ncnn_tile_size">分块大小</string>
-    <string name="ncnn_tile_size_desc">切块边长，越大越快、内存越高</string>
+    <string name="ncnn_tile_size_desc">切块边长，越大越快、内存越高（仅超分）</string>
     <string name="ncnn_tile_overlap">分块重叠</string>
-    <string name="ncnn_tile_overlap_desc">相邻块重叠，越大接缝越少</string>
+    <string name="ncnn_tile_overlap_desc">相邻块重叠，越大接缝越少（仅超分）</string>
     <string name="onnx_backend">推理后端</string>
     <string name="onnx_backend_desc">CPU 通用、XNNPACK 加速、NNAPI 走 NPU</string>
     <string name="onnx_xnnpack_threads">XNNPACK 线程数</string>
@@ -98,8 +98,8 @@
     <string name="onnx_optimized_model_desc">缓存优化后的图</string>
     <string name="onnx_profiling">记录算子耗时到 profiles/</string>
     <string name="onnx_profiling_title">Profiling</string>
-    <string name="onnx_tile_size_desc">切块边长，越大越快、内存越高</string>
-    <string name="onnx_tile_overlap_desc">相邻块重叠，越大接缝越少</string>
+    <string name="onnx_tile_size_desc">切块边长，越大越快、内存越高（仅超分）</string>
+    <string name="onnx_tile_overlap_desc">相邻块重叠，越大接缝越少（仅超分）</string>
     <string name="settings_title">应用设置</string>
     <string name="settings_personalization">个性化</string>
     <string name="settings_theme">主题设置</string>
@@ -258,10 +258,7 @@
     <string name="engine_notice_title">用户须知</string>
     <string name="engine_notice_confirm">我已知晓</string>
     <string name="notice_backend_cpu">抠图模型固定使用 CPU，XNNPACK 与 NNAPI 在动态尺寸抠图模型上可能直接崩溃。</string>
-    <string name="notice_nnapi_only">这些选项仅在推理后端为 NNAPI 时生效，且「仅 CPU」优先于「禁用 CPU」。</string>
-    <string name="notice_tiling_upscale">分块仅对超分模型生效，抠图模型始终整图单次推理。</string>
     <string name="notice_vulkan_toggle">关闭 Vulkan 后，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包都不会生效。</string>
-    <string name="notice_vulkan_required">该选项仅在开启 Vulkan 时生效。</string>
     <string name="notice_int8_quantized">INT8 相关选项仅对带 int8 权重的量化模型有效。</string>
     <string name="notice_winograd_branch">该分支仅在开启 Winograd 卷积时生效。</string>
 </resources>

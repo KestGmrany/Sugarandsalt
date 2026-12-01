@@ -74,7 +74,7 @@ fun NcnnSettingsPage(
     val gpuDeviceItems = remember(gpuDevices, gpuAutoLabel) { listOf(gpuAutoLabel) + gpuDevices }
 
     var showNotice by remember { mutableStateOf(false) }
-    var noticeRes by remember { mutableStateOf(R.string.notice_tiling_upscale) }
+    var noticeRes by remember { mutableStateOf(R.string.notice_vulkan_toggle) }
 
     Scaffold(
         topBar = {
@@ -116,7 +116,13 @@ fun NcnnSettingsPage(
                             title = stringResource(R.string.ncnn_vulkan),
                             summary = stringResource(R.string.ncnn_vulkan_desc),
                             checked = appState.upscaleVulkan,
-                            onCheckedChange = { noticeRes = R.string.notice_vulkan_toggle; showNotice = true; updateAppState { state -> state.copy(upscaleVulkan = it) } },
+                            onCheckedChange = { on ->
+                                if (!on) {
+                                    noticeRes = R.string.notice_vulkan_toggle
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleVulkan = on) }
+                            },
                         )
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
@@ -131,7 +137,6 @@ fun NcnnSettingsPage(
                                 .coerceIn(0, gpuDeviceItems.size - 1),
                             enabled = appState.upscaleVulkan && gpuDevices.size > 1,
                             onSelectedIndexChange = { index ->
-                                noticeRes = R.string.notice_vulkan_required; showNotice = true
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleNcnnGpuDevice = if (index == 0) -1 else index - 1,
@@ -143,28 +148,28 @@ fun NcnnSettingsPage(
                             title = stringResource(R.string.ncnn_shader_local_memory),
                             summary = stringResource(R.string.ncnn_shader_local_memory_desc),
                             checked = appState.upscaleNcnnShaderLocalMemory,
-                            onCheckedChange = { noticeRes = R.string.notice_vulkan_required; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnShaderLocalMemory = it) } },
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnShaderLocalMemory = it) } },
                             enabled = appState.upscaleVulkan,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_cooperative_matrix),
                             summary = stringResource(R.string.ncnn_cooperative_matrix_desc),
                             checked = appState.upscaleNcnnCooperativeMatrix,
-                            onCheckedChange = { noticeRes = R.string.notice_vulkan_required; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnCooperativeMatrix = it) } },
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnCooperativeMatrix = it) } },
                             enabled = appState.upscaleVulkan,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_subgroup_ops),
                             summary = stringResource(R.string.ncnn_subgroup_ops_desc),
                             checked = appState.upscaleNcnnSubgroupOps,
-                            onCheckedChange = { noticeRes = R.string.notice_vulkan_required; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
                             enabled = appState.upscaleVulkan,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_weights_host_memory),
                             summary = stringResource(R.string.ncnn_weights_host_memory_desc),
                             checked = appState.upscaleNcnnWeightsInHostMemory,
-                            onCheckedChange = { noticeRes = R.string.notice_vulkan_required; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnWeightsInHostMemory = it) } },
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWeightsInHostMemory = it) } },
                             enabled = appState.upscaleVulkan,
                         )
                     }
@@ -207,7 +212,7 @@ fun NcnnSettingsPage(
                             title = stringResource(R.string.ncnn_fp16_packed),
                             summary = stringResource(R.string.ncnn_fp16_packed_desc),
                             checked = appState.upscaleNcnnFp16Packed,
-                            onCheckedChange = { noticeRes = R.string.notice_vulkan_required; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnFp16Packed = it) } },
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Packed = it) } },
                             enabled = appState.upscaleVulkan,
                         )
                         SwitchPreference(
@@ -245,25 +250,49 @@ fun NcnnSettingsPage(
                             title = stringResource(R.string.ncnn_int8_inference),
                             summary = stringResource(R.string.ncnn_int8_inference_desc),
                             checked = appState.upscaleNcnnInt8Inference,
-                            onCheckedChange = { noticeRes = R.string.notice_int8_quantized; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnInt8Inference = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    noticeRes = R.string.notice_int8_quantized
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleNcnnInt8Inference = on) }
+                            },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int8_storage),
                             summary = stringResource(R.string.ncnn_int8_storage_desc),
                             checked = appState.upscaleNcnnInt8Storage,
-                            onCheckedChange = { noticeRes = R.string.notice_int8_quantized; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnInt8Storage = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    noticeRes = R.string.notice_int8_quantized
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleNcnnInt8Storage = on) }
+                            },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int8_packed),
                             summary = stringResource(R.string.ncnn_int8_packed_desc),
                             checked = appState.upscaleNcnnInt8Packed,
-                            onCheckedChange = { noticeRes = R.string.notice_int8_quantized; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnInt8Packed = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    noticeRes = R.string.notice_int8_quantized
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleNcnnInt8Packed = on) }
+                            },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int8_arithmetic),
                             summary = stringResource(R.string.ncnn_int8_arithmetic_desc),
                             checked = appState.upscaleNcnnInt8Arithmetic,
-                            onCheckedChange = { noticeRes = R.string.notice_int8_quantized; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    noticeRes = R.string.notice_int8_quantized
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = on) }
+                            },
                         )
                     }
                 }
@@ -288,21 +317,39 @@ fun NcnnSettingsPage(
                             title = "Winograd 2×3",
                             summary = stringResource(R.string.ncnn_winograd23),
                             checked = appState.upscaleNcnnWinograd23,
-                            onCheckedChange = { noticeRes = R.string.notice_winograd_branch; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnWinograd23 = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    noticeRes = R.string.notice_winograd_branch
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleNcnnWinograd23 = on) }
+                            },
                             enabled = appState.upscaleNcnnWinograd,
                         )
                         SwitchPreference(
                             title = "Winograd 4×3",
                             summary = stringResource(R.string.ncnn_winograd43),
                             checked = appState.upscaleNcnnWinograd43,
-                            onCheckedChange = { noticeRes = R.string.notice_winograd_branch; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnWinograd43 = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    noticeRes = R.string.notice_winograd_branch
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleNcnnWinograd43 = on) }
+                            },
                             enabled = appState.upscaleNcnnWinograd,
                         )
                         SwitchPreference(
                             title = "Winograd 6×3",
                             summary = stringResource(R.string.ncnn_winograd63),
                             checked = appState.upscaleNcnnWinograd63,
-                            onCheckedChange = { noticeRes = R.string.notice_winograd_branch; showNotice = true; updateAppState { state -> state.copy(upscaleNcnnWinograd63 = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    noticeRes = R.string.notice_winograd_branch
+                                    showNotice = true
+                                }
+                                updateAppState { state -> state.copy(upscaleNcnnWinograd63 = on) }
+                            },
                             enabled = appState.upscaleNcnnWinograd,
                         )
                     }
@@ -350,7 +397,6 @@ fun NcnnSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleNcnnTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                noticeRes = R.string.notice_tiling_upscale; showNotice = true
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleNcnnTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleNcnnTileSize },
@@ -365,7 +411,6 @@ fun NcnnSettingsPage(
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleNcnnTileOverlap).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                noticeRes = R.string.notice_tiling_upscale; showNotice = true
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleNcnnTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleNcnnTileOverlap },
