@@ -15,7 +15,7 @@
 | <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> | <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> |
 | <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> | <img src="images/screenshot/ApplicationHomepage.png" width="260" alt="砂糖と塩"> |
 
-## 已实现
+## 砂糖
 
 - [x] **双引擎超分**：ONNX Runtime（`.onnx` / `.ort`）与 NCNN（`.param` + `.bin`），同一套流程自由切换
 - [x] **抠图**：`task = "matting"` 的模型输出带 alpha 通道的前景图
@@ -29,21 +29,6 @@
 - [x] **外观**：玻璃（Glass）风格、浅色 / 深色 / 跟随系统、模糊效果、处理动画的粒子数量、页面转场样式
 - [x] **关于页**：应用图标、版本信息与源码入口
 
-## 未实现
+## 塩
 
-- [ ] 界面文案目前只有中文，没有多语言
-- [ ] 只构建 `arm64-v8a`，没有 `armeabi-v7a` / `x86_64`
-- [ ] 模型只能从本地 zip 导入，没有在线模型仓库或一键下载
-- [ ] 不支持批量处理多张图片
-- [ ] 关于页的「开源许可证」「第三方许可」页面与 QQ / Telegram 群入口尚未接通，点击无响应
-- [ ] 仓库不包含任何模型权重文件，需要自行准备并按模型包格式导入
-
-## 待办
-
-- 补齐首页以外页面的截图，替换 README 里重复的占位图
-- 模型在线仓库：浏览、下载与更新
-- 批量导入与批量处理
-- 许可证、第三方许可页面与社区交流入口
-- 多语言界面
-- 更多 ABI 与设备兼容性适配
-- 按模型记忆上一次的输出格式与质量
+- [x]
