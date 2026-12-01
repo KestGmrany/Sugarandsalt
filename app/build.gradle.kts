@@ -78,12 +78,11 @@ dependencies {
 
     implementation(libs.miuix.ui.android)
     implementation(libs.miuix.preference.android)
-    implementation(libs.miuix.icons.android)
+    implementation(libs.miuix.icons.symbol.android)
     implementation(libs.miuix.blur.android)
     implementation(libs.miuix.squircle.android)
     implementation(libs.miuix.nav.android)
     implementation(libs.miuix.glass.android)
-    implementation(libs.miuix.glass.icons.android)
     implementation(libs.miuix.material.android)
 
     implementation(libs.androidx.datastore.preferences)

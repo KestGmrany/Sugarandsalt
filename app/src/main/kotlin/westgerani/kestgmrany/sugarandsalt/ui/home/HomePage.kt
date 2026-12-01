@@ -129,22 +129,22 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
-import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
-import top.yukonga.miuix.kmp.icon.extended.Photos
-import top.yukonga.miuix.kmp.icon.extended.Undo
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.AiScan
-import top.yukonga.miuix.kmp.icon.glass.Create
-import top.yukonga.miuix.kmp.icon.glass.Cutout
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.ImageFill
-import top.yukonga.miuix.kmp.icon.glass.More
-import top.yukonga.miuix.kmp.icon.glass.Pause
-import top.yukonga.miuix.kmp.icon.glass.Play
-import top.yukonga.miuix.kmp.icon.glass.Replace
-import top.yukonga.miuix.kmp.icon.glass.Save
-import top.yukonga.miuix.kmp.icon.glass.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.AiScan
+import top.yukonga.miuix.kmp.icon.symbol.Create
+import top.yukonga.miuix.kmp.icon.symbol.Cutout
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
+import top.yukonga.miuix.kmp.icon.symbol.Image as ImageIcon
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Pause
+import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.icon.symbol.Replace
+import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Undo
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
@@ -379,9 +379,9 @@ fun HomePage(
     val qualityEnabled = effectiveFormat.compressFormat != Bitmap.CompressFormat.PNG
     fun taskIcon(modelPackage: UpscalePackage): ImageVector =
         if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
-            MiuixIcons.Glass.Cutout
+            MiuixIcons.Symbol.Cutout.toImageVector()
         } else {
-            MiuixIcons.Glass.AiScan
+            MiuixIcons.Symbol.AiScan.toImageVector()
         }
     val modelMenuSecondaryBackdrop = remember(backdrop, modelMenuPrimaryBackdrop) {
         backdrop?.let { scene ->
@@ -797,7 +797,7 @@ fun HomePage(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = MiuixIcons.Basic.ArrowUpDown,
+                                    imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
                                     contentDescription = "选择模型",
                                     tint = Color(0xFF999999),
                                 )
@@ -816,7 +816,7 @@ fun HomePage(
                             ),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Glass.Tune,
+                                imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
                                 contentDescription = "Tune",
                                 modifier = Modifier
                                     .size(28.dp)
@@ -836,7 +836,7 @@ fun HomePage(
                             ),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Glass.More,
+                                imageVector = MiuixIcons.Symbol.More.toImageVector(),
                                 contentDescription = "More",
                                 modifier = Modifier
                                     .size(28.dp)
@@ -876,7 +876,7 @@ fun HomePage(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Photos,
+                                imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
                                 contentDescription = null,
                                 tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
                                 modifier = Modifier.size(96.dp),
@@ -1014,7 +1014,7 @@ fun HomePage(
                             ),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.ImageIcon,
+                                imageVector = MiuixIcons.Symbol.ImageIcon.toImageVector(),
                                 contentDescription = "图片",
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(28.dp),
@@ -1039,7 +1039,7 @@ fun HomePage(
                                 enabled = imageState.uri != null && !running,
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.Delete,
+                                    imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                                     contentDescription = "删除图片",
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
@@ -1056,7 +1056,7 @@ fun HomePage(
                                 enabled = canSave,
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.Save,
+                                    imageVector = MiuixIcons.Symbol.Save.toImageVector(),
                                     contentDescription = "保存图片",
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
@@ -1074,7 +1074,7 @@ fun HomePage(
                                 enabled = imageState.uri != null && !running,
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.Replace,
+                                    imageVector = MiuixIcons.Symbol.Replace.toImageVector(),
                                     contentDescription = "更换图片",
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
@@ -1128,10 +1128,10 @@ fun HomePage(
                                     ) { action ->
                                         Icon(
                                             imageVector = when (action) {
-                                                ToolbarAction.Add -> MiuixIcons.Glass.Add
-                                                ToolbarAction.Play -> MiuixIcons.Glass.Play
-                                                ToolbarAction.Pause -> MiuixIcons.Glass.Pause
-                                                ToolbarAction.Undo -> MiuixIcons.Undo
+                                                ToolbarAction.Add -> MiuixIcons.Symbol.Add.toImageVector()
+                                                ToolbarAction.Play -> MiuixIcons.Symbol.Play.toImageVector()
+                                                ToolbarAction.Pause -> MiuixIcons.Symbol.Pause.toImageVector()
+                                                ToolbarAction.Undo -> MiuixIcons.Symbol.Undo.toImageVector()
                                             },
                                             contentDescription = when (action) {
                                                 ToolbarAction.Add -> "上传图片"
@@ -1169,7 +1169,7 @@ fun HomePage(
                             ),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Glass.Create,
+                                imageVector = MiuixIcons.Symbol.Create.toImageVector(),
                                 contentDescription = "分屏",
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
@@ -1188,7 +1188,7 @@ fun HomePage(
                     anchor = tunePopupAnchor,
                     anchorContent = {
                         Icon(
-                            imageVector = MiuixIcons.Glass.Tune,
+                            imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
                             contentDescription = "Tune",
                             modifier = Modifier.size(28.dp),
                         )
@@ -1203,7 +1203,7 @@ fun HomePage(
                     anchor = moreMenuAnchor,
                     anchorContent = {
                         Icon(
-                            imageVector = MiuixIcons.Glass.More,
+                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
                             contentDescription = "More",
                             modifier = Modifier.size(28.dp),
                         )
@@ -1218,7 +1218,7 @@ fun HomePage(
                     anchor = imageMenuAnchor,
                     anchorContent = {
                         Icon(
-                            imageVector = MiuixIcons.Glass.Create,
+                            imageVector = MiuixIcons.Symbol.Create.toImageVector(),
                             contentDescription = "分屏",
                             modifier = Modifier.size(28.dp),
                         )
@@ -1257,7 +1257,7 @@ fun HomePage(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = MiuixIcons.Basic.ArrowUpDown,
+                                    imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
                                     contentDescription = "选择模型",
                                     tint = Color(0xFF999999),
                                 )

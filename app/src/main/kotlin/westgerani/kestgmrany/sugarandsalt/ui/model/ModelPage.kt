@@ -50,13 +50,14 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Photos
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Ai
-import top.yukonga.miuix.kmp.icon.glass.AiScan
-import top.yukonga.miuix.kmp.icon.glass.Cutout
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.Info
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Ai
+import top.yukonga.miuix.kmp.icon.symbol.AiScan
+import top.yukonga.miuix.kmp.icon.symbol.Cutout
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -154,7 +155,7 @@ fun ModelPage(
                     actions = {
                         AdaptiveIconButton(
                             onClick = { packagePicker.launch(arrayOf("*/*")) },
-                            icon = MiuixIcons.Glass.Add,
+                            icon = MiuixIcons.Symbol.Add.toImageVector(),
                             contentDescription = "导入模型包",
                             enabled = !importing,
                         )
@@ -176,7 +177,7 @@ fun ModelPage(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Glass.Ai,
+                        imageVector = MiuixIcons.Symbol.Ai.toImageVector(),
                         contentDescription = null,
                         tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
                         modifier = Modifier.size(96.dp),
@@ -299,13 +300,13 @@ private fun ModelCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ModelBadge(
-                    icon = if (model.task == ModelTask.Matting) MiuixIcons.Glass.Cutout else MiuixIcons.Glass.AiScan,
+                    icon = if (model.task == ModelTask.Matting) MiuixIcons.Symbol.Cutout.toImageVector() else MiuixIcons.Symbol.AiScan.toImageVector(),
                     text = model.task.label,
                 )
                 if (model.task == ModelTask.Upscale) {
-                    ModelBadge(icon = MiuixIcons.Photos, text = "x" + model.scales)
+                    ModelBadge(icon = MiuixIcons.Symbol.Photos.toImageVector(), text = "x" + model.scales)
                 }
-                ModelBadge(icon = MiuixIcons.Glass.Ai, text = "${model.variants} 个模型")
+                ModelBadge(icon = MiuixIcons.Symbol.Ai.toImageVector(), text = "${model.variants} 个模型")
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -318,7 +319,7 @@ private fun ModelCard(
                     cornerRadius = 20.dp,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Glass.Info,
+                        imageVector = MiuixIcons.Symbol.Info.toImageVector(),
                         contentDescription = "模型详情",
                         tint = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp),
@@ -331,7 +332,7 @@ private fun ModelCard(
                     cornerRadius = 20.dp,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Glass.Delete,
+                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                         contentDescription = "删除模型",
                         tint = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp),
