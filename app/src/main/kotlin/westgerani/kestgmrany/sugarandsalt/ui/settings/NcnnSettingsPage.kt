@@ -381,6 +381,7 @@ fun NcnnSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleNcnnTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
+                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleNcnnTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleNcnnTileSize },
@@ -395,6 +396,7 @@ fun NcnnSettingsPage(
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleNcnnTileOverlap).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
+                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleNcnnTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleNcnnTileOverlap },

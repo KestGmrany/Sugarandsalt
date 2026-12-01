@@ -303,6 +303,7 @@ fun OnnxSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
+                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleTileSize },
@@ -317,6 +318,7 @@ fun OnnxSettingsPage(
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleTileOverlap).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
+                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleTileOverlap },

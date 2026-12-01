@@ -55,9 +55,9 @@
     <string name="ncnn_lightmode">精简加载模式</string>
     <string name="ncnn_lightmode_desc">仅解析实际用到的层</string>
     <string name="ncnn_tile_size">分块大小</string>
-    <string name="ncnn_tile_size_desc">切块边长，越大越快、内存越高（仅超分）</string>
+    <string name="ncnn_tile_size_desc">切块边长，越大越快、内存越高</string>
     <string name="ncnn_tile_overlap">分块重叠</string>
-    <string name="ncnn_tile_overlap_desc">相邻块重叠，越大接缝越少（仅超分）</string>
+    <string name="ncnn_tile_overlap_desc">相邻块重叠，越大接缝越少</string>
     <string name="onnx_backend">推理后端</string>
     <string name="onnx_backend_desc">CPU 通用、XNNPACK 加速、NNAPI 走 NPU</string>
     <string name="onnx_xnnpack_threads">XNNPACK 线程数</string>
@@ -98,8 +98,8 @@
     <string name="onnx_optimized_model_desc">缓存优化后的图</string>
     <string name="onnx_profiling">记录算子耗时到 profiles/</string>
     <string name="onnx_profiling_title">Profiling</string>
-    <string name="onnx_tile_size_desc">切块边长，越大越快、内存越高（仅超分）</string>
-    <string name="onnx_tile_overlap_desc">相邻块重叠，越大接缝越少（仅超分）</string>
+    <string name="onnx_tile_size_desc">切块边长，越大越快、内存越高</string>
+    <string name="onnx_tile_overlap_desc">相邻块重叠，越大接缝越少</string>
     <string name="settings_title">应用设置</string>
     <string name="settings_personalization">个性化</string>
     <string name="settings_theme">主题设置</string>
@@ -257,8 +257,9 @@
     <string name="onnx_tile_overlap">分块重叠</string>
     <string name="engine_notice_title">用户须知</string>
     <string name="engine_notice_confirm">我已知晓</string>
-    <string name="notice_backend_cpu">抠图模型固定使用 CPU，XNNPACK 与 NNAPI 在动态尺寸抠图模型上可能直接崩溃。</string>
-    <string name="notice_vulkan_toggle">关闭 Vulkan 后，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包都不会生效。</string>
-    <string name="notice_int8_quantized">INT8 相关选项仅对带 int8 权重的量化模型有效。</string>
-    <string name="notice_winograd_branch">该分支仅在开启 Winograd 卷积时生效。</string>
+    <string name="notice_backend_cpu">XNNPACK 与 NNAPI 只接受静态输入形状和有限的算子集合，而抠图模型通常是动态尺寸并使用 GridSample、可变形卷积这类算子，交给它们执行会在原生层直接崩溃。因此抠图模型固定以 CPU 推理，超分模型不受影响，仍按所选后端运行。</string>
+    <string name="notice_vulkan_toggle">关闭 Vulkan 后 ncnn 退回纯 CPU 路径，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包全部不再参与计算，GPU 加速与对应的显存优化同时失效。</string>
+    <string name="notice_int8_quantized">ncnn 只有在模型本身带有 int8 权重时才会走 int8 路径；普通 fp32 模型的层没有 int8 参数，打开这些选项既不改变速度也不改变精度。</string>
+    <string name="notice_winograd_branch">2×3、4×3、6×3 是 Winograd 卷积的子分支，只有在启用 Winograd 卷积时才会被选用；关闭主开关后这些分支一律忽略。</string>
+    <string name="notice_tiling_upscale">分块只对超分模型生效：ncnn 与 ONNX Runtime 的超分器按设定的切块边长与重叠逐块推理，而抠图模型必须整图一次前向才能保证 alpha 与主体边界连续，因此这两个选项在抠图时会被忽略。</string>
 </resources>
