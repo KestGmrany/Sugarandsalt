@@ -23,8 +23,8 @@ internal fun EngineNoticeCard(
     modifier: Modifier = Modifier,
 ) {
     val isDark = isInDarkTheme()
-    val background = if (isDark) Color(0x332970FF) else Color(0x14175DD6)
-    val accent = if (isDark) Color(0xFF7FB6FF) else Color(0xFF1650C8)
+    val background = if (isDark) Color(0x1A3B82F6) else Color(0x0F2563EB)
+    val accent = if (isDark) Color(0xFF5AA6FF) else Color(0xFF1A56DB)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -43,7 +43,7 @@ internal fun EngineNoticeCard(
         lines.forEach { line ->
             Text(
                 modifier = Modifier.padding(top = 6.dp),
-                text = "· $line",
+                text = line,
                 color = accent,
                 fontSize = 12.sp,
             )
