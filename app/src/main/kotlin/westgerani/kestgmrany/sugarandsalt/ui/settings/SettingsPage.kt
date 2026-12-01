@@ -150,7 +150,7 @@ private fun SettingsContent(
                 ) {
                     SwitchPreference(
                         title = "自动裁剪",
-                        summary = "按主体范围裁掉四周的透明区域",
+                        summary = "保存时按主体范围裁掉四周的透明区域",
                         checked = appState.mattingAutoCrop,
                         onCheckedChange = { value ->
                             updateAppState { state -> state.copy(mattingAutoCrop = value) }

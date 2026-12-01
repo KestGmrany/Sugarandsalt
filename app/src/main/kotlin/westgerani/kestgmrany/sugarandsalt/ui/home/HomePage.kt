@@ -605,23 +605,9 @@ fun HomePage(
             }.getOrNull()
         }
         if (output != null) {
-            var result = output
-            var base = if (model.isMatting) source else null
-            if (model.isMatting && appState.mattingAutoCrop) {
-                val bounds = withContext(Dispatchers.Default) { alphaBounds(output) }
-                if (bounds != null) {
-                    val cropped = Bitmap.createBitmap(output, bounds[0], bounds[1], bounds[2], bounds[3])
-                    if (cropped !== output) {
-                        result = cropped
-                        base = base
-                            ?.takeIf { it.width == output.width && it.height == output.height }
-                            ?.let { Bitmap.createBitmap(it, bounds[0], bounds[1], bounds[2], bounds[3]) }
-                    }
-                }
-            }
             processingSwap = true
-            imageState.mattingBase = base
-            imageState.bitmap = result
+            imageState.mattingBase = if (model.isMatting) source else null
+            imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
         }
@@ -630,8 +616,13 @@ fun HomePage(
 
     LaunchedEffect(saveToken) {
         if (saveToken == 0) return@LaunchedEffect
-        val bitmap = imageState.bitmap ?: return@LaunchedEffect
+        val source = imageState.bitmap ?: return@LaunchedEffect
         val format = effectiveFormat
+        val bitmap = if (mattingModel && appState.mattingAutoCrop) {
+            withContext(Dispatchers.Default) { cropAlphaBounds(source) }
+        } else {
+            source
+        }
         val saved = withContext(Dispatchers.IO) {
             runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }.getOrDefault(false)
         }
@@ -1545,4 +1536,9 @@ private fun alphaBounds(bitmap: Bitmap): IntArray? {
     if (right < left || bottom < top) return null
     if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1) return null
     return intArrayOf(left, top, right - left + 1, bottom - top + 1)
+}
+
+private fun cropAlphaBounds(bitmap: Bitmap): Bitmap {
+    val bounds = alphaBounds(bitmap) ?: return bitmap
+    return Bitmap.createBitmap(bitmap, bounds[0], bounds[1], bounds[2], bounds[3])
 }
