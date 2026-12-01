@@ -1,5 +1,7 @@
 package westgerani.kestgmrany.sugarandsalt
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
@@ -32,7 +34,7 @@ fun App(
         { transform -> appState = transform(appState) }
     }
 
-    val localizedContext = remember(context, baseConfiguration, appState.language) {
+    val localizedResources = remember(context, baseConfiguration, appState.language) {
         val locales = when (appState.language) {
             1 -> LocaleList.forLanguageTags("zh-CN")
             2 -> LocaleList.forLanguageTags("en")
@@ -41,10 +43,13 @@ fun App(
         val configuration = Configuration(baseConfiguration).apply {
             setLocales(locales)
         }
-        context.createConfigurationContext(configuration)
+        context.createConfigurationContext(configuration).resources
     }
-    val localizedConfiguration = remember(localizedContext) {
-        localizedContext.resources.configuration
+    val localizedContext = remember(context, localizedResources) {
+        LocalizedContext(context, localizedResources)
+    }
+    val localizedConfiguration = remember(localizedResources) {
+        localizedResources.configuration
     }
 
     LaunchedEffect(appState) {
@@ -71,4 +76,11 @@ fun App(
             AppContent(padding = padding)
         }
     }
+}
+
+private class LocalizedContext(
+    base: Context,
+    private val localizedResources: Resources,
+) : ContextWrapper(base) {
+    override fun getResources(): Resources = localizedResources
 }
