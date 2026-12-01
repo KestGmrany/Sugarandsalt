@@ -255,4 +255,21 @@
     <string name="onnx_group_tiling">Tiling</string>
     <string name="onnx_tile_size">Tile size</string>
     <string name="onnx_tile_overlap">Tile overlap</string>
+    <string name="engine_notice_title">Notes</string>
+    <string-array name="ncnn_notice">
+        <item>Matting models always run on the CPU; XNNPACK and NNAPI can crash on dynamic-shape matting models</item>
+        <item>Tile size and tile overlap apply to upscale models only</item>
+        <item>GPU device, shader local memory, cooperative matrix, subgroup ops, weights in host memory and FP16 packing require Vulkan</item>
+        <item>INT8 options apply to quantized models only; BF16 needs CPU support</item>
+        <item>Winograd 2x3 / 4x3 / 6x3 require Winograd convolution to be on</item>
+        <item>Changes take effect on the next model run</item>
+    </string-array>
+    <string-array name="onnx_notice">
+        <item>Matting models always run on the CPU; XNNPACK and NNAPI can crash on dynamic-shape matting models</item>
+        <item>Tile size and tile overlap apply to upscale models only</item>
+        <item>NNAPI options appear only with the NNAPI backend, and CPU only takes precedence over disable CPU</item>
+        <item>Inter-op threads and inter-op spin do nothing in sequential execution mode</item>
+        <item>The optimized model cache and profiling files are written to the app cache directory</item>
+        <item>Changes take effect on the next model run</item>
+    </string-array>
 </resources>

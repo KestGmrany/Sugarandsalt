@@ -41,6 +41,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 
@@ -92,6 +93,9 @@ fun OnnxSettingsPage(
                     scrollBehavior,
                 ),
             ) {
+                item(key = "onnxNotice") {
+                    EngineNoticeCard(lines = stringArrayResource(R.array.onnx_notice).toList())
+                }
                 item(key = "onnxBackend") {
                     SmallTitle(stringResource(R.string.onnx_group_backend))
                     Card(

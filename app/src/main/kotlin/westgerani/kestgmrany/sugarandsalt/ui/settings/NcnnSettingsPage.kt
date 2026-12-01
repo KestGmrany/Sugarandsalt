@@ -45,6 +45,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 
@@ -104,6 +105,9 @@ fun NcnnSettingsPage(
                     scrollBehavior,
                 ),
             ) {
+                item(key = "ncnnNotice") {
+                    EngineNoticeCard(lines = stringArrayResource(R.array.ncnn_notice).toList())
+                }
                 item(key = "ncnnVulkan") {
                     SmallTitle(stringResource(R.string.ncnn_group_gpu))
                     Card(
