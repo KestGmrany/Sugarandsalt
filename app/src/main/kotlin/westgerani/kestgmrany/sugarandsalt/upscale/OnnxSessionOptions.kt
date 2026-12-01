@@ -10,6 +10,7 @@ internal fun buildOnnxSessionOptions(
     config: UpscaleConfig,
     modelPath: String,
     workDir: File?,
+    backend: UpscaleBackend = config.backend,
 ): OrtSession.SessionOptions = OrtSession.SessionOptions().apply {
     setOptimizationLevel(
         when (config.graphOptLevel) {
@@ -67,7 +68,7 @@ internal fun buildOnnxSessionOptions(
         val dir = File(workDir, "profiles").apply { mkdirs() }
         enableProfiling(File(dir, "profile_${System.currentTimeMillis()}.json").absolutePath)
     }
-    when (config.backend) {
+    when (backend) {
         UpscaleBackend.Cpu -> Unit
         UpscaleBackend.Xnnpack -> addXnnpack(
             mapOf("intra_op_num_threads" to config.xnnpackThreads.toString()),

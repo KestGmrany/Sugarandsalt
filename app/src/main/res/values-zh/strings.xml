@@ -55,11 +55,11 @@
     <string name="ncnn_lightmode">精简加载模式</string>
     <string name="ncnn_lightmode_desc">仅解析实际用到的层</string>
     <string name="ncnn_tile_size">分块大小</string>
-    <string name="ncnn_tile_size_desc">切块边长，越大越快、内存越高</string>
+    <string name="ncnn_tile_size_desc">切块边长，越大越快、内存越高（仅超分）</string>
     <string name="ncnn_tile_overlap">分块重叠</string>
-    <string name="ncnn_tile_overlap_desc">相邻块重叠，越大接缝越少</string>
+    <string name="ncnn_tile_overlap_desc">相邻块重叠，越大接缝越少（仅超分）</string>
     <string name="onnx_backend">推理后端</string>
-    <string name="onnx_backend_desc">CPU 通用、XNNPACK 加速、NNAPI 走 NPU</string>
+    <string name="onnx_backend_desc">CPU 通用、XNNPACK 加速、NNAPI 走 NPU；抠图固定 CPU</string>
     <string name="onnx_xnnpack_threads">XNNPACK 线程数</string>
     <string name="onnx_xnnpack_threads_desc">XNNPACK 线程数，等于大核数</string>
     <string name="onnx_nnapi_fp16">NNAPI 半精度（FP16）</string>
@@ -98,8 +98,8 @@
     <string name="onnx_optimized_model_desc">缓存优化后的图</string>
     <string name="onnx_profiling">记录算子耗时到 profiles/</string>
     <string name="onnx_profiling_title">Profiling</string>
-    <string name="onnx_tile_size_desc">切块边长，越大越快、内存越高</string>
-    <string name="onnx_tile_overlap_desc">相邻块重叠，越大接缝越少</string>
+    <string name="onnx_tile_size_desc">切块边长，越大越快、内存越高（仅超分）</string>
+    <string name="onnx_tile_overlap_desc">相邻块重叠，越大接缝越少（仅超分）</string>
     <string name="settings_title">应用设置</string>
     <string name="settings_personalization">个性化</string>
     <string name="settings_theme">主题设置</string>
