@@ -257,7 +257,7 @@
     <string name="onnx_tile_overlap">分块重叠</string>
     <string name="engine_notice_title">用户须知</string>
     <string name="engine_notice_confirm">我已知晓</string>
-    <string name="notice_backend_cpu">XNNPACK 只接受静态输入形状和有限的算子集合，而抠图模型通常是动态尺寸并使用 GridSample、可变形卷积这类算子，交给它执行会在原生层直接崩溃，因此抠图遇到 XNNPACK 一律回退 CPU。NNAPI 由设备厂商实现，兼容性因机型与模型而异：后端选 NNAPI 时抠图会尝试走 NNAPI，如果出现闪退请改回 CPU。</string>
+    <string name="notice_backend_cpu">XNNPACK 只接受静态输入形状和有限的算子集合，而抠图模型通常是动态尺寸并使用 GridSample、可变形卷积这类算子，交给它执行会在原生层直接崩溃，因此抠图遇到 XNNPACK 一律回退 CPU。NNAPI 由设备厂商实现，实测可以正常执行抠图模型，是可选的加速后端；「仅 CPU」与「禁用 CPU」只影响加速器与 CPU 之间的调度策略，可按需调整。</string>
     <string name="notice_vulkan_toggle">关闭 Vulkan 后 ncnn 退回纯 CPU 路径，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包全部不再参与计算，GPU 加速与对应的显存优化同时失效。</string>
     <string name="notice_int8_quantized">ncnn 只有在模型本身带有 int8 权重时才会走 int8 路径；普通 fp32 模型的层没有 int8 参数，打开这些选项既不改变速度也不改变精度。</string>
     <string name="notice_winograd_branch">2×3、4×3、6×3 是 Winograd 卷积的子分支，只有在启用 Winograd 卷积时才会被选用；关闭主开关后这些分支一律忽略。</string>
