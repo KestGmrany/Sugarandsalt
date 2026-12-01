@@ -16,6 +16,8 @@ class HomeImageState {
     var revealed by mutableStateOf(false)
     var processed by mutableStateOf(false)
     var mimeType by mutableStateOf<String?>(null)
+    var mattingBase by mutableStateOf<Bitmap?>(null)
+    var originalBitmap by mutableStateOf<Bitmap?>(null)
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }

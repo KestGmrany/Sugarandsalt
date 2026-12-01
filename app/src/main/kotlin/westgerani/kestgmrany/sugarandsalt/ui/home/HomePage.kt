@@ -473,9 +473,11 @@ fun HomePage(
     val processingScene = remember { Animatable(0f) }
     val processingBlur = remember { Animatable(0f) }
     val processingParticles = remember { Animatable(0f) }
-    var mattingBase by remember { mutableStateOf<Bitmap?>(null) }
     val mattingDim = remember { Animatable(0f) }
     val mattingBright = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        mattingDim.snapTo(if (imageState.mattingBase != null) 1f else 0f)
+    }
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
@@ -577,7 +579,7 @@ fun HomePage(
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
         running = true
         processingProgress = 0f
-        mattingBase = null
+        imageState.mattingBase = null
         mattingDim.snapTo(0f)
         mattingBright.snapTo(0f)
         delay(ProcessingSceneEnterMillis)
@@ -603,7 +605,7 @@ fun HomePage(
         }
         if (output != null) {
             processingSwap = true
-            mattingBase = if (model.isMatting) source else null
+            imageState.mattingBase = if (model.isMatting) source else null
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
@@ -631,14 +633,13 @@ fun HomePage(
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
 
-    var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var undoRequest by remember { mutableIntStateOf(0) }
     var undoSwap by remember { mutableStateOf(false) }
     var undoOverlay by remember { mutableStateOf<Bitmap?>(null) }
     val undoAlpha = remember { Animatable(0f) }
     LaunchedEffect(undoRequest) {
         if (undoRequest == 0) return@LaunchedEffect
-        val original = originalBitmap ?: return@LaunchedEffect
+        val original = imageState.originalBitmap ?: return@LaunchedEffect
         if (mattingDim.value > 0.001f) {
             mattingDim.animateTo(0f, tween(MattingDimEnterMillis, easing = LinearEasing))
         }
@@ -651,7 +652,7 @@ fun HomePage(
         imageState.processed = false
         undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
         undoOverlay = null
-        mattingBase = null
+        imageState.mattingBase = null
     }
     var shownPick by remember { mutableIntStateOf(0) }
     LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
@@ -663,8 +664,8 @@ fun HomePage(
             }
             shownBitmap = null
             shownSource = null
-            originalBitmap = null
-            mattingBase = null
+            imageState.originalBitmap = null
+            imageState.mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             shownPick = pickToken
@@ -690,7 +691,7 @@ fun HomePage(
             sceneAlpha.snapTo(1f)
             mattingBright.snapTo(0f)
             mattingDim.snapTo(0f)
-            if (mattingBase != null) {
+            if (imageState.mattingBase != null) {
                 while (
                     processingScene.value > 0.001f ||
                     processingParticles.value > 0.001f ||
@@ -710,7 +711,9 @@ fun HomePage(
             shownBitmap = target
             shownSource = sceneSource
             shownPick = pickToken
-            originalBitmap = target
+            if (imageState.originalBitmap == null) {
+                imageState.originalBitmap = target
+            }
             sceneRatio.snapTo(ratio)
             sceneAlpha.snapTo(0f)
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
@@ -719,14 +722,14 @@ fun HomePage(
         val repick = pickToken != shownPick
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (repick || sceneSource != shownSource) {
-            mattingBase = null
+            imageState.mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
             shownBitmap = target
             shownSource = sceneSource
             shownPick = pickToken
-            originalBitmap = target
+            imageState.originalBitmap = target
             sceneRatio.animateTo(ratio, tween(ImageMorphMillis))
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             scenePlaceholder.animateTo(0f, tween(ImageFadeMillis))
@@ -900,7 +903,7 @@ fun HomePage(
                                     .background(MiuixTheme.colorScheme.surfaceContainer)
                                     .graphicsLayer { alpha = scenePlaceholder.value },
                             )
-                            mattingBase?.let { base ->
+                            imageState.mattingBase?.let { base ->
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     Image(
                                         bitmap = base.asImageBitmap(),
