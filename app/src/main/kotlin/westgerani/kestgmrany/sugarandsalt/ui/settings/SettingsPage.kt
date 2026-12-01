@@ -30,9 +30,12 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -96,6 +99,8 @@ private fun SettingsContent(
 ) {
     val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
+    val appState = LocalAppState.current
+    val updateAppState = LocalUpdateAppState.current
 
     val contentPadding = pageContentPadding(padding, padding)
     Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
@@ -135,6 +140,21 @@ private fun SettingsContent(
                         title = "ONNX Runtime",
                         summary = "推理后端、线程、图优化、NNAPI、日志、Profiling、分块",
                         onClick = { navigator.push(Route.OnnxSettings) },
+                    )
+                }
+            }
+            item(key = "settingsMatting") {
+                SmallTitle("抠图")
+                Card(
+                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                ) {
+                    SwitchPreference(
+                        title = "自动裁剪",
+                        summary = "按主体范围裁掉四周的透明区域",
+                        checked = appState.mattingAutoCrop,
+                        onCheckedChange = { value ->
+                            updateAppState { state -> state.copy(mattingAutoCrop = value) }
+                        },
                     )
                 }
             }

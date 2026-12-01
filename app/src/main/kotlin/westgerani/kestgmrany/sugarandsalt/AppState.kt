@@ -70,6 +70,7 @@ data class AppState(
     val outputFormat: Int = 0,
     val outputQuality: Int = 95,
     val followSourceFormat: Boolean = false,
+    val mattingAutoCrop: Boolean = true,
 
     val blurEnabled: Boolean = false,
 

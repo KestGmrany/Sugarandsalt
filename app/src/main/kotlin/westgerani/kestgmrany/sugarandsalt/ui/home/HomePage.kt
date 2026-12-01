@@ -191,6 +191,7 @@ private const val MattingDimHoldMillis = 120L
 private const val MattingBrightUpMillis = 240
 private const val MattingBrightDownMillis = 320
 private const val MattingBrightGain = 0.15f
+private const val MattingCropAlphaThreshold = 8
 private const val ProcessingParticleFew = 18
 private const val ProcessingParticleDefault = 36
 private const val ProcessingParticleMany = 60
@@ -604,9 +605,23 @@ fun HomePage(
             }.getOrNull()
         }
         if (output != null) {
+            var result = output
+            var base = if (model.isMatting) source else null
+            if (model.isMatting && appState.mattingAutoCrop) {
+                val bounds = withContext(Dispatchers.Default) { alphaBounds(output) }
+                if (bounds != null) {
+                    val cropped = Bitmap.createBitmap(output, bounds[0], bounds[1], bounds[2], bounds[3])
+                    if (cropped !== output) {
+                        result = cropped
+                        base = base
+                            ?.takeIf { it.width == output.width && it.height == output.height }
+                            ?.let { Bitmap.createBitmap(it, bounds[0], bounds[1], bounds[2], bounds[3]) }
+                    }
+                }
+            }
             processingSwap = true
-            imageState.mattingBase = if (model.isMatting) source else null
-            imageState.bitmap = output
+            imageState.mattingBase = base
+            imageState.bitmap = result
             imageState.revealed = true
             imageState.processed = true
         }
@@ -1505,4 +1520,29 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: Output
     val stream = context.contentResolver.openOutputStream(uri) ?: return false
     stream.use { target.compress(format.compressFormat, quality, it) }
     return true
+}
+
+private fun alphaBounds(bitmap: Bitmap): IntArray? {
+    val width = bitmap.width
+    val height = bitmap.height
+    if (width <= 0 || height <= 0) return null
+    val pixels = IntArray(width * height)
+    bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+    var left = width
+    var top = height
+    var right = -1
+    var bottom = -1
+    for (y in 0 until height) {
+        val row = y * width
+        for (x in 0 until width) {
+            if ((pixels[row + x] ushr 24) < MattingCropAlphaThreshold) continue
+            if (x < left) left = x
+            if (x > right) right = x
+            if (y < top) top = y
+            if (y > bottom) bottom = y
+        }
+    }
+    if (right < left || bottom < top) return null
+    if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1) return null
+    return intArrayOf(left, top, right - left + 1, bottom - top + 1)
 }
