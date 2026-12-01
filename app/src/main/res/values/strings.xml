@@ -255,7 +255,8 @@
     <string name="onnx_group_tiling">Tiling</string>
     <string name="onnx_tile_size">Tile size</string>
     <string name="onnx_tile_overlap">Tile overlap</string>
-    <string name="engine_notice_title">Notes</string>
+    <string name="engine_notice_title">Please read</string>
+    <string name="engine_notice_confirm">Got it</string>
     <string-array name="ncnn_notice">
         <item>Matting models always run on the CPU; XNNPACK and NNAPI can crash on dynamic-shape matting models</item>
         <item>Tile size and tile overlap apply to upscale models only</item>
