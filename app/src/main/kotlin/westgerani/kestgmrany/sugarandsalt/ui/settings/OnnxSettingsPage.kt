@@ -37,6 +37,8 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.upscale.NnapiProbe
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -66,6 +68,12 @@ fun OnnxSettingsPage(
     var showNotice by remember { mutableStateOf(false) }
     var noticeRes by remember { mutableStateOf(R.string.notice_backend_nnapi) }
     var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
+    val nnapiAvailable = remember { NnapiProbe.hasAccelerator() }
+    val backendOptions = remember(nnapiAvailable) {
+        UpscaleBackendOptions.filterIndexed { index, _ ->
+            index != UpscaleBackend.Nnapi.ordinal || nnapiAvailable
+        }
+    }
     val showNoticeOnce: (Int) -> Unit = { res ->
         if (res !in shownNotices) {
             noticeRes = res
@@ -114,12 +122,19 @@ fun OnnxSettingsPage(
                             backdrop = backdrop,
                             title = stringResource(R.string.onnx_backend),
                             summary = stringResource(R.string.onnx_backend_desc),
-                            items = UpscaleBackendOptions,
-                            selectedIndex = appState.upscaleBackend,
-                            onSelectedIndexChange = { index ->
+                            items = backendOptions,
+                            selectedIndex = backendOptions
+                                .indexOf(UpscaleBackendOptions.getOrElse(appState.upscaleBackend) { "CPU" })
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { position ->
+                                val index = UpscaleBackendOptions
+                                    .indexOf(backendOptions.getOrElse(position) { "CPU" })
+                                    .coerceAtLeast(0)
                                 when (index) {
-                                    1 -> showNoticeOnce(R.string.notice_backend_xnnpack)
-                                    2 -> showNoticeOnce(R.string.notice_backend_nnapi)
+                                    UpscaleBackend.Xnnpack.ordinal ->
+                                        showNoticeOnce(R.string.notice_backend_xnnpack)
+                                    UpscaleBackend.Nnapi.ordinal ->
+                                        showNoticeOnce(R.string.notice_backend_nnapi)
                                 }
                                 updateAppState { state -> state.copy(upscaleBackend = index) }
                             },

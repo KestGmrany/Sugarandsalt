@@ -15,12 +15,13 @@ set_target_properties(
     INTERFACE_INCLUDE_DIRECTORIES "${NCNN_ABI_DIR}/include/ncnn"
 )
 
-add_library(sugarandsalt SHARED NcnnUpscaler.cpp)
+add_library(sugarandsalt SHARED NcnnUpscaler.cpp NnapiProbe.cpp)
 
 target_link_libraries(
     sugarandsalt
     PRIVATE
     ncnn
     android
+    neuralnetworks
     log
 )
