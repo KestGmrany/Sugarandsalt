@@ -15,6 +15,8 @@ internal val UpscaleExecutionModeOptions = listOf(
     R.string.execution_sequential,
     R.string.execution_parallel,
 )
+internal val UpscaleLogLevelOptions = listOf("Fatal", "Error", "Warning", "Info", "Verbose")
+internal val UpscaleLogVerbosityOptions = (0..4).map { it.toString() }
 internal val UpscaleThreadValues = UpscalePresets.XnnpackThreads
 internal val UpscaleInterOpValues = UpscalePresets.InterOpThreads
 internal val UpscaleTileValues = UpscalePresets.TileSizes

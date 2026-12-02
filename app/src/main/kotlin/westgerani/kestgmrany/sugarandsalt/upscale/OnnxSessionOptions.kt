@@ -59,6 +59,21 @@ internal fun buildOnnxSessionOptions(
     if (config.mlasBf16Gemm) {
         addConfigEntry("mlas.enable_gemm_fastmath_arm64_bfloat16", "1")
     }
+    if (config.disableCpuEpFallback) {
+        addConfigEntry("session.disable_cpu_ep_fallback", "1")
+    }
+    if (config.disablePrepacking) {
+        addConfigEntry("session.disable_prepacking", "1")
+    }
+    if (config.useEnvAllocators) {
+        addConfigEntry("session.use_env_allocators", "1")
+    }
+    if (config.useModelBytesDirectly) {
+        addConfigEntry("session.use_ort_model_bytes_directly", "1")
+    }
+    if (config.useModelBytesForInitializers) {
+        addConfigEntry("session.use_ort_model_bytes_for_initializers", "1")
+    }
     if (config.optimizedModelCopy && workDir != null) {
         val dir = File(workDir, "optimized").apply { mkdirs() }
         val name = File(modelPath).nameWithoutExtension + ".onnx"

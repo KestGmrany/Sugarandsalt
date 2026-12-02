@@ -28,6 +28,11 @@ data class NcnnOptions(
     val weightsInHostMemory: Boolean = false,
     val mappedModelLoading: Boolean = false,
     val a53a55Kernel: Boolean = false,
+    val tensorStorage: Boolean = false,
+    val fp16Uniform: Boolean = false,
+    val int8Uniform: Boolean = false,
+    val int16Packed: Boolean = false,
+    val int16Storage: Boolean = false,
     val tileSize: Int = 256,
     val tileOverlap: Int = 16,
 ) {
@@ -60,6 +65,11 @@ data class NcnnOptions(
         bit(weightsInHostMemory),
         bit(mappedModelLoading),
         bit(a53a55Kernel),
+        bit(tensorStorage),
+        bit(fp16Uniform),
+        bit(int8Uniform),
+        bit(int16Packed),
+        bit(int16Storage),
     )
 
     private fun bit(value: Boolean): Int = if (value) 1 else 0

@@ -233,6 +233,13 @@ fun NcnnSettingsPage(
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Arithmetic = it) } },
                         )
                         SwitchPreference(
+                            title = stringResource(R.string.ncnn_fp16_uniform),
+                            summary = stringResource(R.string.ncnn_fp16_uniform_desc),
+                            checked = appState.upscaleNcnnFp16Uniform,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Uniform = it) } },
+                            enabled = appState.upscaleVulkan,
+                        )
+                        SwitchPreference(
                             title = stringResource(R.string.ncnn_bf16_storage),
                             summary = stringResource(R.string.ncnn_bf16_storage_desc),
                             checked = appState.upscaleNcnnBf16Storage,
@@ -285,6 +292,33 @@ fun NcnnSettingsPage(
                             onCheckedChange = { on ->
                                 if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = on) }
+                            },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_int8_uniform),
+                            summary = stringResource(R.string.ncnn_int8_uniform_desc),
+                            checked = appState.upscaleNcnnInt8Uniform,
+                            onCheckedChange = { on ->
+                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
+                                updateAppState { state -> state.copy(upscaleNcnnInt8Uniform = on) }
+                            },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_int16_packed),
+                            summary = stringResource(R.string.ncnn_int16_packed_desc),
+                            checked = appState.upscaleNcnnInt16Packed,
+                            onCheckedChange = { on ->
+                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
+                                updateAppState { state -> state.copy(upscaleNcnnInt16Packed = on) }
+                            },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_int16_storage),
+                            summary = stringResource(R.string.ncnn_int16_storage_desc),
+                            checked = appState.upscaleNcnnInt16Storage,
+                            onCheckedChange = { on ->
+                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
+                                updateAppState { state -> state.copy(upscaleNcnnInt16Storage = on) }
                             },
                         )
                     }
@@ -348,6 +382,12 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_packing_layout_desc),
                             checked = appState.upscaleNcnnPackingLayout,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnPackingLayout = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_tensor_storage),
+                            summary = stringResource(R.string.ncnn_tensor_storage_desc),
+                            checked = appState.upscaleNcnnTensorStorage,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnTensorStorage = it) } },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_local_pool_allocator),

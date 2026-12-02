@@ -44,7 +44,12 @@ enum OptionIndex {
     OPT_WEIGHTS_IN_HOST_MEMORY = 24,
     OPT_MAPPED_MODEL_LOADING = 25,
     OPT_A53A55_KERNEL = 26,
-    OPT_COUNT = 27
+    OPT_TENSOR_STORAGE = 27,
+    OPT_FP16_UNIFORM = 28,
+    OPT_INT8_UNIFORM = 29,
+    OPT_INT16_PACKED = 30,
+    OPT_INT16_STORAGE = 31,
+    OPT_COUNT = 32
 };
 
 ncnn::Net* toNet(jlong handle) {
@@ -88,6 +93,11 @@ void applyOptions(ncnn::Option& opt, const jint* data) {
     opt.use_weights_in_host_memory = flag(data, OPT_WEIGHTS_IN_HOST_MEMORY);
     opt.use_mapped_model_loading = flag(data, OPT_MAPPED_MODEL_LOADING);
     opt.use_a53_a55_optimized_kernel = flag(data, OPT_A53A55_KERNEL);
+    opt.use_tensor_storage = flag(data, OPT_TENSOR_STORAGE);
+    opt.use_fp16_uniform = flag(data, OPT_FP16_UNIFORM);
+    opt.use_int8_uniform = flag(data, OPT_INT8_UNIFORM);
+    opt.use_int16_packed = flag(data, OPT_INT16_PACKED);
+    opt.use_int16_storage = flag(data, OPT_INT16_STORAGE);
 }
 
 #ifdef NCNN_VULKAN

@@ -253,6 +253,30 @@ fun OnnxSettingsPage(
                             checked = appState.upscaleOptimizedModel,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleOptimizedModel = it) } },
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_disable_prepacking),
+                            summary = stringResource(R.string.onnx_disable_prepacking_desc),
+                            checked = appState.upscaleDisablePrepacking,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisablePrepacking = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_disable_cpu_ep_fallback),
+                            summary = stringResource(R.string.onnx_disable_cpu_ep_fallback_desc),
+                            checked = appState.upscaleDisableCpuEpFallback,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisableCpuEpFallback = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_model_bytes_directly),
+                            summary = stringResource(R.string.onnx_model_bytes_directly_desc),
+                            checked = appState.upscaleModelBytesDirectly,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleModelBytesDirectly = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_model_bytes_for_initializers),
+                            summary = stringResource(R.string.onnx_model_bytes_for_initializers_desc),
+                            checked = appState.upscaleModelBytesForInitializers,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleModelBytesForInitializers = it) } },
+                        )
                     }
                 }
                 item(key = "onnxMemory") {
@@ -271,6 +295,12 @@ fun OnnxSettingsPage(
                             summary = stringResource(R.string.onnx_mem_pattern_desc),
                             checked = appState.upscaleMemoryPattern,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleMemoryPattern = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_use_env_allocators),
+                            summary = stringResource(R.string.onnx_use_env_allocators_desc),
+                            checked = appState.upscaleUseEnvAllocators,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleUseEnvAllocators = it) } },
                         )
                     }
                 }
@@ -298,6 +328,24 @@ fun OnnxSettingsPage(
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_log_level),
+                            summary = stringResource(R.string.onnx_log_level_desc),
+                            items = UpscaleLogLevelOptions,
+                            selectedIndex = appState.upscaleLogLevel
+                                .coerceIn(0, UpscaleLogLevelOptions.lastIndex),
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleLogLevel = it) } },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_log_verbosity),
+                            summary = stringResource(R.string.onnx_log_verbosity_desc),
+                            items = UpscaleLogVerbosityOptions,
+                            selectedIndex = appState.upscaleLogVerbosity
+                                .coerceIn(0, UpscaleLogVerbosityOptions.lastIndex),
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleLogVerbosity = it) } },
+                        )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_profiling_title),
                             summary = stringResource(R.string.onnx_profiling),
