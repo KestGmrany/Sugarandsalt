@@ -50,7 +50,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -61,9 +60,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Compress
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
@@ -190,6 +191,7 @@ fun ModelPage(
     }
 
     LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { ModelStore.cleanStaleImports(context) }
         reload()
     }
 
@@ -309,11 +311,21 @@ fun ModelPage(
                 }
             },
             endAction = {
-                TextButton(
-                    text = stringResource(R.string.common_confirm),
+                GlassTipIconButton(
                     onClick = confirmImport,
-                    enabled = prepared != null,
-                )
+                    tooltip = stringResource(R.string.common_confirm),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                        contentDescription = stringResource(R.string.common_confirm),
+                        tint = if (prepared != null) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                        },
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             },
         ) { sheetPadding ->
             Column(
@@ -361,19 +373,17 @@ private fun PackagePreview(ready: ModelPrepareResult.Ready) {
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = ready.modelNames.firstOrNull().orEmpty(),
-                modifier = Modifier.weight(1f),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Icon(
+                imageVector = MiuixIcons.Symbol.Compress.toImageVector(),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.size(28.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.End) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = ready.archiveName,
-                    style = MiuixTheme.textStyles.body2,
+                    text = ready.archiveName.ifEmpty { ready.modelNames.firstOrNull().orEmpty() },
+                    style = MiuixTheme.textStyles.body1,
                     color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -140,6 +140,15 @@ object ModelStore {
         ModelPackage.discard(ready)
     }
 
+    fun cleanStaleImports(context: Context) {
+        runCatching {
+            modelsRoot(context)
+                .listFiles()
+                ?.filter { it.isDirectory && it.name.startsWith(".import_") }
+                ?.forEach { it.deleteRecursively() }
+        }
+    }
+
     fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {
         val result = ModelPackage.importOnnxFiles(context, uris)
         if (result is ModelImportResult.Success) {
