@@ -81,6 +81,12 @@ fun OnnxSettingsPage(
             index != UpscaleBackend.Nnapi.ordinal || nnapiAvailable
         }
     }
+    val spinDurationItems = listOf(stringResource(R.string.common_unset)) +
+        UpscaleSpinDurationValues.drop(1).map { stringResource(R.string.onnx_spin_us, it) }
+    val spinBackoffItems = listOf(stringResource(R.string.common_unset)) +
+        UpscaleSpinBackoffValues.drop(1).map { it.toString() }
+    val dynamicBlockItems = listOf(stringResource(R.string.common_off)) +
+        UpscaleDynamicBlockValues.drop(1).map { it.toString() }
 
     Scaffold(
         topBar = {
@@ -220,6 +226,103 @@ fun OnnxSettingsPage(
                         )
                     }
                 }
+                item(key = "onnxSpin") {
+                    SmallTitle(stringResource(R.string.onnx_group_spin))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_spin_intra_duration),
+                            summary = stringResource(R.string.onnx_spin_intra_duration_desc),
+                            items = spinDurationItems,
+                            selectedIndex = UpscaleSpinDurationValues
+                                .indexOf(appState.upscaleIntraSpinDuration).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleIntraSpinDuration = UpscaleSpinDurationValues
+                                            .getOrElse(index) { state.upscaleIntraSpinDuration },
+                                    )
+                                }
+                            },
+                            enabled = appState.upscaleIntraOpSpinning,
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_spin_inter_duration),
+                            summary = stringResource(R.string.onnx_spin_inter_duration_desc),
+                            items = spinDurationItems,
+                            selectedIndex = UpscaleSpinDurationValues
+                                .indexOf(appState.upscaleInterSpinDuration).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleInterSpinDuration = UpscaleSpinDurationValues
+                                            .getOrElse(index) { state.upscaleInterSpinDuration },
+                                    )
+                                }
+                            },
+                            enabled = appState.upscaleInterOpSpinning && appState.upscaleExecutionMode != 0,
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_spin_intra_backoff),
+                            summary = stringResource(R.string.onnx_spin_intra_backoff_desc),
+                            items = spinBackoffItems,
+                            selectedIndex = UpscaleSpinBackoffValues
+                                .indexOf(appState.upscaleIntraSpinBackoff).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleIntraSpinBackoff = UpscaleSpinBackoffValues
+                                            .getOrElse(index) { state.upscaleIntraSpinBackoff },
+                                    )
+                                }
+                            },
+                            enabled = appState.upscaleIntraOpSpinning,
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_spin_inter_backoff),
+                            summary = stringResource(R.string.onnx_spin_inter_backoff_desc),
+                            items = spinBackoffItems,
+                            selectedIndex = UpscaleSpinBackoffValues
+                                .indexOf(appState.upscaleInterSpinBackoff).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleInterSpinBackoff = UpscaleSpinBackoffValues
+                                            .getOrElse(index) { state.upscaleInterSpinBackoff },
+                                    )
+                                }
+                            },
+                            enabled = appState.upscaleInterOpSpinning && appState.upscaleExecutionMode != 0,
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_force_spinning_stop),
+                            summary = stringResource(R.string.onnx_force_spinning_stop_desc),
+                            checked = appState.upscaleForceSpinningStop,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleForceSpinningStop = it) } },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_dynamic_block_base),
+                            summary = stringResource(R.string.onnx_dynamic_block_base_desc),
+                            items = dynamicBlockItems,
+                            selectedIndex = UpscaleDynamicBlockValues
+                                .indexOf(appState.upscaleDynamicBlockBase).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state ->
+                                    state.copy(
+                                        upscaleDynamicBlockBase = UpscaleDynamicBlockValues
+                                            .getOrElse(index) { state.upscaleDynamicBlockBase },
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
                 item(key = "onnxGraph") {
                     SmallTitle(stringResource(R.string.onnx_group_graph))
                     Card(
@@ -277,6 +380,33 @@ fun OnnxSettingsPage(
                             checked = appState.upscaleModelBytesForInitializers,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleModelBytesForInitializers = it) } },
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_gelu_approximation),
+                            summary = stringResource(R.string.onnx_gelu_approximation_desc),
+                            checked = appState.upscaleGeluApproximation,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleGeluApproximation = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_cast_chain_elimination),
+                            summary = stringResource(R.string.onnx_cast_chain_elimination_desc),
+                            checked = appState.upscaleCastChainElimination,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleCastChainElimination = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_prepack_parallel),
+                            summary = stringResource(R.string.onnx_prepack_parallel_desc),
+                            checked = appState.upscalePrepackParallel,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscalePrepackParallel = it) } },
+                            enabled = appState.upscaleIntraOpThreads > 0,
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_device_allocator_initializers),
+                            summary = stringResource(R.string.onnx_device_allocator_initializers_desc),
+                            checked = appState.upscaleDeviceAllocatorInitializers,
+                            onCheckedChange = {
+                                updateAppState { state -> state.copy(upscaleDeviceAllocatorInitializers = it) }
+                            },
+                        )
                     }
                 }
                 item(key = "onnxMemory") {
@@ -301,6 +431,42 @@ fun OnnxSettingsPage(
                             summary = stringResource(R.string.onnx_use_env_allocators_desc),
                             checked = appState.upscaleUseEnvAllocators,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleUseEnvAllocators = it) } },
+                        )
+                    }
+                }
+                item(key = "onnxQuantGraph") {
+                    SmallTitle(stringResource(R.string.onnx_group_quant_graph))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_quant_qdq_cleanup),
+                            summary = stringResource(R.string.onnx_quant_qdq_cleanup_desc),
+                            checked = appState.upscaleQuantQdqCleanup,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleQuantQdqCleanup = it) } },
+                            enabled = !appState.upscaleDisableQuantQdq,
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_disable_quant_qdq),
+                            summary = stringResource(R.string.onnx_disable_quant_qdq_desc),
+                            checked = appState.upscaleDisableQuantQdq,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisableQuantQdq = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_disable_double_qdq),
+                            summary = stringResource(R.string.onnx_disable_double_qdq_desc),
+                            checked = appState.upscaleDisableDoubleQdq,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisableDoubleQdq = it) } },
+                            enabled = !appState.upscaleDisableQuantQdq,
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_disable_qdq_constant_folding),
+                            summary = stringResource(R.string.onnx_disable_qdq_constant_folding_desc),
+                            checked = appState.upscaleDisableQdqConstantFolding,
+                            onCheckedChange = {
+                                updateAppState { state -> state.copy(upscaleDisableQdqConstantFolding = it) }
+                            },
+                            enabled = !appState.upscaleDisableQuantQdq,
                         )
                     }
                 }

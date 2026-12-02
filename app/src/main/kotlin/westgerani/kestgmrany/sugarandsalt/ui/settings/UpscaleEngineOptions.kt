@@ -24,3 +24,6 @@ internal val UpscaleTileOverlapValues = UpscalePresets.TileOverlaps
 internal val UpscaleTileSizeOptions = UpscalePresets.TileSizes.map { "$it px" }
 internal val UpscaleTileOverlapOptions = UpscalePresets.TileOverlaps.map { "$it px" }
 internal val UpscaleOpenmpOptions = UpscalePresets.OpenmpBlocktime.map { "$it ms" }
+internal val UpscaleSpinDurationValues = listOf(-1, 0, 200, 500, 1000, 2000, 5000)
+internal val UpscaleSpinBackoffValues = listOf(0, 1, 2, 4, 8, 16, 32, 64)
+internal val UpscaleDynamicBlockValues = listOf(0, 1, 2, 4, 8, 16)

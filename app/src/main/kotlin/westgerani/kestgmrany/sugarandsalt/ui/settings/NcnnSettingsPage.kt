@@ -65,13 +65,40 @@ fun NcnnSettingsPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     var gpuDevices by remember { mutableStateOf<List<String>>(emptyList()) }
+    var cpuCores by remember { mutableStateOf(NcnnUpscaler.CpuCores(0, 0, 0)) }
+    var gpuCapabilities by remember { mutableStateOf(NcnnUpscaler.GpuCapabilities()) }
 
     LaunchedEffect(Unit) {
         gpuDevices = withContext(Dispatchers.IO) { NcnnUpscaler.gpuDevices() }
     }
 
+    LaunchedEffect(Unit) {
+        cpuCores = withContext(Dispatchers.IO) { NcnnUpscaler.cpuCores() }
+    }
+
+    LaunchedEffect(appState.upscaleNcnnGpuDevice) {
+        val index = if (appState.upscaleNcnnGpuDevice >= 0) appState.upscaleNcnnGpuDevice else 0
+        gpuCapabilities = withContext(Dispatchers.IO) { NcnnUpscaler.gpuCapabilities(index) }
+    }
+
     val gpuAutoLabel = stringResource(R.string.ncnn_gpu_auto)
     val gpuDeviceItems = remember(gpuDevices, gpuAutoLabel) { listOf(gpuAutoLabel) + gpuDevices }
+    val cpuSummary = if (cpuCores.total > 0) {
+        " · " + stringResource(R.string.ncnn_cpu_cores, cpuCores.total, cpuCores.big, cpuCores.little)
+    } else {
+        ""
+    }
+    val flushDenormalsItems = listOf(
+        stringResource(R.string.ncnn_flush_0),
+        stringResource(R.string.ncnn_flush_1),
+        stringResource(R.string.ncnn_flush_2),
+        stringResource(R.string.ncnn_flush_3),
+    )
+    val cpuPowersaveItems = listOf(
+        stringResource(R.string.ncnn_powersave_all),
+        stringResource(R.string.ncnn_powersave_little),
+        stringResource(R.string.ncnn_powersave_big),
+    )
 
     var showNotice by remember { mutableStateOf(false) }
     var noticeRes by remember { mutableStateOf(R.string.notice_vulkan_toggle) }
@@ -161,14 +188,14 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_cooperative_matrix_desc),
                             checked = appState.upscaleNcnnCooperativeMatrix,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnCooperativeMatrix = it) } },
-                            enabled = appState.upscaleVulkan,
+                            enabled = appState.upscaleVulkan && gpuCapabilities.cooperativeMatrix,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_subgroup_ops),
                             summary = stringResource(R.string.ncnn_subgroup_ops_desc),
                             checked = appState.upscaleNcnnSubgroupOps,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
-                            enabled = appState.upscaleVulkan,
+                            enabled = appState.upscaleVulkan && gpuCapabilities.subgroupOps,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_weights_host_memory),
@@ -187,7 +214,7 @@ fun NcnnSettingsPage(
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.ncnn_threads),
-                            summary = stringResource(R.string.ncnn_threads_desc),
+                            summary = stringResource(R.string.ncnn_threads_desc) + cpuSummary,
                             items = UpscaleThreadValues.map { stringResource(R.string.engine_threads_format, it) },
                             selectedIndex = appState.upscaleNcnnThreads,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnThreads = it) } },
@@ -199,6 +226,28 @@ fun NcnnSettingsPage(
                             items = UpscaleOpenmpOptions,
                             selectedIndex = appState.upscaleNcnnOpenmpBlocktime,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnOpenmpBlocktime = it) } },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.ncnn_cpu_powersave),
+                            summary = stringResource(R.string.ncnn_cpu_powersave_desc),
+                            items = cpuPowersaveItems,
+                            selectedIndex = appState.upscaleNcnnCpuPowersave
+                                .coerceIn(0, cpuPowersaveItems.lastIndex),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
+                            },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.ncnn_flush_denormals),
+                            summary = stringResource(R.string.ncnn_flush_denormals_desc),
+                            items = flushDenormalsItems,
+                            selectedIndex = appState.upscaleNcnnFlushDenormals
+                                .coerceIn(0, flushDenormalsItems.lastIndex),
+                            onSelectedIndexChange = { index ->
+                                updateAppState { state -> state.copy(upscaleNcnnFlushDenormals = index) }
+                            },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_a53a55),
@@ -218,7 +267,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_fp16_packed_desc),
                             checked = appState.upscaleNcnnFp16Packed,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Packed = it) } },
-                            enabled = appState.upscaleVulkan,
+                            enabled = appState.upscaleVulkan && gpuCapabilities.fp16Packed,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_fp16_storage),
@@ -237,7 +286,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_fp16_uniform_desc),
                             checked = appState.upscaleNcnnFp16Uniform,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Uniform = it) } },
-                            enabled = appState.upscaleVulkan,
+                            enabled = appState.upscaleVulkan && gpuCapabilities.fp16Uniform,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_bf16_storage),

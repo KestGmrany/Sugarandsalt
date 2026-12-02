@@ -33,6 +33,8 @@ data class NcnnOptions(
     val int8Uniform: Boolean = false,
     val int16Packed: Boolean = false,
     val int16Storage: Boolean = false,
+    val flushDenormals: Int = 3,
+    val cpuPowersave: Int = 0,
     val tileSize: Int = 256,
     val tileOverlap: Int = 16,
 ) {
@@ -70,6 +72,7 @@ data class NcnnOptions(
         bit(int8Uniform),
         bit(int16Packed),
         bit(int16Storage),
+        flushDenormals,
     )
 
     private fun bit(value: Boolean): Int = if (value) 1 else 0

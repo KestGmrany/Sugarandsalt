@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "net.h"
+#include "cpu.h"
 
 #ifdef NCNN_VULKAN
 #include "gpu.h"
@@ -49,7 +50,26 @@ enum OptionIndex {
     OPT_INT8_UNIFORM = 29,
     OPT_INT16_PACKED = 30,
     OPT_INT16_STORAGE = 31,
-    OPT_COUNT = 32
+    OPT_FLUSH_DENORMALS = 32,
+    OPT_COUNT = 33
+};
+
+enum GpuFeatureIndex {
+    GPU_FP16_PACKED = 0,
+    GPU_FP16_STORAGE = 1,
+    GPU_FP16_ARITHMETIC = 2,
+    GPU_FP16_UNIFORM = 3,
+    GPU_INT8_PACKED = 4,
+    GPU_INT8_STORAGE = 5,
+    GPU_INT8_ARITHMETIC = 6,
+    GPU_INT8_UNIFORM = 7,
+    GPU_INT16_PACKED = 8,
+    GPU_INT16_STORAGE = 9,
+    GPU_BF16_PACKED = 10,
+    GPU_BF16_STORAGE = 11,
+    GPU_COOPERATIVE_MATRIX = 12,
+    GPU_SUBGROUP_OPS = 13,
+    GPU_FEATURE_COUNT = 14
 };
 
 ncnn::Net* toNet(jlong handle) {
@@ -98,6 +118,9 @@ void applyOptions(ncnn::Option& opt, const jint* data) {
     opt.use_int8_uniform = flag(data, OPT_INT8_UNIFORM);
     opt.use_int16_packed = flag(data, OPT_INT16_PACKED);
     opt.use_int16_storage = flag(data, OPT_INT16_STORAGE);
+    const jint flushDenormals = data[OPT_FLUSH_DENORMALS];
+    opt.flush_denormals = static_cast<unsigned char>(
+            flushDenormals < 0 ? 0 : (flushDenormals > 3 ? 3 : flushDenormals));
 }
 
 #ifdef NCNN_VULKAN
@@ -137,6 +160,63 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuName(
 #else
     return env->NewStringUTF("");
 #endif
+}
+
+JNIEXPORT jbooleanArray JNICALL
+Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuFeatures(
+        JNIEnv* env, jobject /*thiz*/, jint index) {
+    jboolean values[GPU_FEATURE_COUNT];
+    for (int i = 0; i < GPU_FEATURE_COUNT; i++) {
+        values[i] = JNI_TRUE;
+    }
+#ifdef NCNN_VULKAN
+    ensureGpuInstance();
+    if (index >= 0 && index < ncnn::get_gpu_count()) {
+        const ncnn::GpuInfo& info = ncnn::get_gpu_info(index);
+        values[GPU_FP16_PACKED] = info.support_fp16_packed() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_FP16_STORAGE] = info.support_fp16_storage() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_FP16_ARITHMETIC] = info.support_fp16_arithmetic() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_FP16_UNIFORM] = info.support_fp16_uniform() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_INT8_PACKED] = info.support_int8_packed() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_INT8_STORAGE] = info.support_int8_storage() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_INT8_ARITHMETIC] = info.support_int8_arithmetic() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_INT8_UNIFORM] = info.support_int8_uniform() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_INT16_PACKED] = info.support_int16_packed() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_INT16_STORAGE] = info.support_int16_storage() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_BF16_PACKED] = info.support_bf16_packed() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_BF16_STORAGE] = info.support_bf16_storage() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_COOPERATIVE_MATRIX] = info.support_cooperative_matrix() ? JNI_TRUE : JNI_FALSE;
+        values[GPU_SUBGROUP_OPS] = info.support_subgroup_ops() != 0 ? JNI_TRUE : JNI_FALSE;
+    }
+#else
+    (void) index;
+#endif
+    jbooleanArray result = env->NewBooleanArray(GPU_FEATURE_COUNT);
+    if (result == nullptr) return nullptr;
+    env->SetBooleanArrayRegion(result, 0, GPU_FEATURE_COUNT, values);
+    return result;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts(
+        JNIEnv* env, jobject /*thiz*/) {
+    jint values[3] = {
+            ncnn::get_cpu_count(),
+            ncnn::get_big_cpu_count(),
+            ncnn::get_little_cpu_count(),
+    };
+    jintArray result = env->NewIntArray(3);
+    if (result == nullptr) return nullptr;
+    env->SetIntArrayRegion(result, 0, 3, values);
+    return result;
+}
+
+JNIEXPORT jint JNICALL
+Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_setCpuPowersave(
+        JNIEnv* /*env*/, jobject /*thiz*/, jint mode) {
+    if (mode < 0 || mode > 2) return -1;
+    if (ncnn::get_cpu_powersave() == mode) return 0;
+    return ncnn::set_cpu_powersave(mode);
 }
 
 JNIEXPORT jlong JNICALL
@@ -294,8 +374,17 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /*reserved*/) {
             {const_cast<char*>("gpuName"),
              const_cast<char*>("(I)Ljava/lang/String;"),
              reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuName)},
+            {const_cast<char*>("gpuFeatures"),
+             const_cast<char*>("(I)[Z"),
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuFeatures)},
+            {const_cast<char*>("cpuCoreCounts"),
+             const_cast<char*>("()[I"),
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts)},
+            {const_cast<char*>("setCpuPowersave"),
+             const_cast<char*>("(I)I"),
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_setCpuPowersave)},
     };
-    if (env->RegisterNatives(clazz, methods, 5) != 0) {
+    if (env->RegisterNatives(clazz, methods, 8) != 0) {
         env->ExceptionClear();
         LOGE("JNI_OnLoad: RegisterNatives failed");
         return JNI_ERR;

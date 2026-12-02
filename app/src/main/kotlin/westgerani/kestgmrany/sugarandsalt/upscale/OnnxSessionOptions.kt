@@ -74,6 +74,48 @@ internal fun buildOnnxSessionOptions(
     if (config.useModelBytesForInitializers) {
         addConfigEntry("session.use_ort_model_bytes_for_initializers", "1")
     }
+    if (config.intraOpSpinDurationUs >= 0) {
+        addConfigEntry("session.intra_op.spin_duration_us", config.intraOpSpinDurationUs.toString())
+    }
+    if (config.interOpSpinDurationUs >= 0) {
+        addConfigEntry("session.inter_op.spin_duration_us", config.interOpSpinDurationUs.toString())
+    }
+    if (config.intraOpSpinBackoffMax > 0) {
+        addConfigEntry("session.intra_op.spin_backoff_max", config.intraOpSpinBackoffMax.toString())
+    }
+    if (config.interOpSpinBackoffMax > 0) {
+        addConfigEntry("session.inter_op.spin_backoff_max", config.interOpSpinBackoffMax.toString())
+    }
+    if (config.forceSpinningStop) {
+        addConfigEntry("session.force_spinning_stop", "1")
+    }
+    if (config.dynamicBlockBase > 0) {
+        addConfigEntry("session.dynamic_block_base", config.dynamicBlockBase.toString())
+    }
+    if (config.geluApproximation) {
+        addConfigEntry("optimization.enable_gelu_approximation", "1")
+    }
+    if (config.castChainElimination) {
+        addConfigEntry("optimization.enable_cast_chain_elimination", "1")
+    }
+    if (config.prepackParallel) {
+        addConfigEntry("session.prepack.enable_parallel", "1")
+    }
+    if (config.deviceAllocatorForInitializers) {
+        addConfigEntry("session.use_device_allocator_for_initializers", "1")
+    }
+    if (config.quantQdqCleanup) {
+        addConfigEntry("session.enable_quant_qdq_cleanup", "1")
+    }
+    if (config.disableQuantQdq) {
+        addConfigEntry("session.disable_quant_qdq", "1")
+    }
+    if (config.disableDoubleQdqRemover) {
+        addConfigEntry("session.disable_double_qdq_remover", "1")
+    }
+    if (config.disableQdqConstantFolding) {
+        addConfigEntry("session.disable_qdq_constant_folding", "1")
+    }
     if (config.optimizedModelCopy && workDir != null) {
         val dir = File(workDir, "optimized").apply { mkdirs() }
         val name = File(modelPath).nameWithoutExtension + ".onnx"

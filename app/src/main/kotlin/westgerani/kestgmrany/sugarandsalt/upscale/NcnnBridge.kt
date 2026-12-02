@@ -24,4 +24,10 @@ internal object NcnnBridge {
     external fun gpuCount(): Int
 
     external fun gpuName(index: Int): String
+
+    external fun gpuFeatures(index: Int): BooleanArray
+
+    external fun cpuCoreCounts(): IntArray
+
+    external fun setCpuPowersave(mode: Int): Int
 }

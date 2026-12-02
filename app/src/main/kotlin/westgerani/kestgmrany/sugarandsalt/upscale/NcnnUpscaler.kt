@@ -14,6 +14,10 @@ class NcnnUpscaler(
     override val scale: Int = 4,
 ) : Upscaler {
 
+    init {
+        NcnnBridge.setCpuPowersave(options.cpuPowersave)
+    }
+
     private var handle: Long = NcnnBridge.create(
         paramFile.absolutePath,
         weightsFile.absolutePath,
@@ -136,5 +140,57 @@ class NcnnUpscaler(
                 NcnnBridge.gpuName(index).ifEmpty { "GPU $index" }
             }
         }.getOrDefault(emptyList())
+
+        fun gpuCapabilities(index: Int): GpuCapabilities = runCatching {
+            val flags = NcnnBridge.gpuFeatures(index)
+            GpuCapabilities(
+                fp16Packed = flags.getOrElse(0) { true },
+                fp16Storage = flags.getOrElse(1) { true },
+                fp16Arithmetic = flags.getOrElse(2) { true },
+                fp16Uniform = flags.getOrElse(3) { true },
+                int8Packed = flags.getOrElse(4) { true },
+                int8Storage = flags.getOrElse(5) { true },
+                int8Arithmetic = flags.getOrElse(6) { true },
+                int8Uniform = flags.getOrElse(7) { true },
+                int16Packed = flags.getOrElse(8) { true },
+                int16Storage = flags.getOrElse(9) { true },
+                bf16Packed = flags.getOrElse(10) { true },
+                bf16Storage = flags.getOrElse(11) { true },
+                cooperativeMatrix = flags.getOrElse(12) { true },
+                subgroupOps = flags.getOrElse(13) { true },
+            )
+        }.getOrDefault(GpuCapabilities())
+
+        fun cpuCores(): CpuCores = runCatching {
+            val values = NcnnBridge.cpuCoreCounts()
+            CpuCores(
+                total = values.getOrElse(0) { 0 },
+                big = values.getOrElse(1) { 0 },
+                little = values.getOrElse(2) { 0 },
+            )
+        }.getOrDefault(CpuCores(0, 0, 0))
     }
+
+    data class GpuCapabilities(
+        val fp16Packed: Boolean = true,
+        val fp16Storage: Boolean = true,
+        val fp16Arithmetic: Boolean = true,
+        val fp16Uniform: Boolean = true,
+        val int8Packed: Boolean = true,
+        val int8Storage: Boolean = true,
+        val int8Arithmetic: Boolean = true,
+        val int8Uniform: Boolean = true,
+        val int16Packed: Boolean = true,
+        val int16Storage: Boolean = true,
+        val bf16Packed: Boolean = true,
+        val bf16Storage: Boolean = true,
+        val cooperativeMatrix: Boolean = true,
+        val subgroupOps: Boolean = true,
+    )
+
+    data class CpuCores(
+        val total: Int,
+        val big: Int,
+        val little: Int,
+    )
 }
