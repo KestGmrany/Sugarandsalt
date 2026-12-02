@@ -3,7 +3,7 @@
     <string name="ncnn_vulkan">启用 Vulkan</string>
     <string name="ncnn_vulkan_desc">GPU 推理，不可用时回退 CPU</string>
     <string name="ncnn_gpu_device">GPU 设备</string>
-    <string name="ncnn_gpu_auto">自动（0 号设备）</string>
+    <string name="ncnn_gpu_auto">自动（优先独显）</string>
     <string name="ncnn_gpu_count">共 %1$d 个设备，一般用自动即可</string>
     <string name="ncnn_gpu_single">仅 1 个设备：%1$s</string>
     <string name="ncnn_gpu_none">无 Vulkan 设备，仅用 CPU</string>
