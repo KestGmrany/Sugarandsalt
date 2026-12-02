@@ -256,4 +256,5 @@
     <string name="notice_tiling_upscale">Tiling is for upscale models only; matting needs the whole image in one pass to keep its alpha boundary coherent, so both options are ignored there.</string>
     <string name="notice_backend_xnnpack">XNNPACK supports neither dynamic input shapes nor operators such as GridSample, so subject-separation models abort natively on it and always fall back to the CPU.</string>
     <string name="notice_backend_nnapi">NNAPI depends on the NPU that the device and its driver expose; when no usable NPU is detected, execution automatically falls back to the CPU.</string>
+    <string name="onnx_backend_no_npu">No NPU accelerator detected, NNAPI is unavailable</string>
 </resources>

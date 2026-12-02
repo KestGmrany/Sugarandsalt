@@ -22,6 +22,6 @@ target_link_libraries(
     PRIVATE
     ncnn
     android
-    neuralnetworks
+    dl
     log
 )

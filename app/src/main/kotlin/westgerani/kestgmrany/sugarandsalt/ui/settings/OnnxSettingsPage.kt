@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -30,6 +32,7 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
@@ -69,10 +72,12 @@ fun OnnxSettingsPage(
     var noticeRes by remember { mutableStateOf(R.string.notice_backend_nnapi) }
     var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
     val nnapiAvailable = remember { NnapiProbe.hasAccelerator() }
-    val backendOptions = remember(nnapiAvailable) {
-        UpscaleBackendOptions.filterIndexed { index, _ ->
-            index != UpscaleBackend.Nnapi.ordinal || nnapiAvailable
+    val selectBackend: (Int) -> Unit = { index ->
+        when (index) {
+            UpscaleBackend.Xnnpack.ordinal -> showNoticeOnce(R.string.notice_backend_xnnpack)
+            UpscaleBackend.Nnapi.ordinal -> showNoticeOnce(R.string.notice_backend_nnapi)
         }
+        updateAppState { state -> state.copy(upscaleBackend = index) }
     }
     val showNoticeOnce: (Int) -> Unit = { res ->
         if (res !in shownNotices) {
@@ -118,26 +123,34 @@ fun OnnxSettingsPage(
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
+                        OverlayDropdownPreference(
+                            entry = DropdownEntry(
+                                items = listOf(
+                                    DropdownItem(
+                                        text = "CPU",
+                                        selected = appState.upscaleBackend == UpscaleBackend.Cpu.ordinal,
+                                        onClick = { selectBackend(UpscaleBackend.Cpu.ordinal) },
+                                    ),
+                                    DropdownItem(
+                                        text = "XNNPACK",
+                                        selected = appState.upscaleBackend == UpscaleBackend.Xnnpack.ordinal,
+                                        onClick = { selectBackend(UpscaleBackend.Xnnpack.ordinal) },
+                                    ),
+                                    DropdownItem(
+                                        text = "NNAPI",
+                                        selected = appState.upscaleBackend == UpscaleBackend.Nnapi.ordinal,
+                                        enabled = nnapiAvailable,
+                                        onClick = { selectBackend(UpscaleBackend.Nnapi.ordinal) },
+                                    ),
+                                ),
+                            ),
                             title = stringResource(R.string.onnx_backend),
-                            summary = stringResource(R.string.onnx_backend_desc),
-                            items = backendOptions,
-                            selectedIndex = backendOptions
-                                .indexOf(UpscaleBackendOptions.getOrElse(appState.upscaleBackend) { "CPU" })
-                                .coerceAtLeast(0),
-                            onSelectedIndexChange = { position ->
-                                val index = UpscaleBackendOptions
-                                    .indexOf(backendOptions.getOrElse(position) { "CPU" })
-                                    .coerceAtLeast(0)
-                                when (index) {
-                                    UpscaleBackend.Xnnpack.ordinal ->
-                                        showNoticeOnce(R.string.notice_backend_xnnpack)
-                                    UpscaleBackend.Nnapi.ordinal ->
-                                        showNoticeOnce(R.string.notice_backend_nnapi)
-                                }
-                                updateAppState { state -> state.copy(upscaleBackend = index) }
+                            summary = if (nnapiAvailable) {
+                                stringResource(R.string.onnx_backend_desc)
+                            } else {
+                                stringResource(R.string.onnx_backend_no_npu)
                             },
+                            collapseOnSelection = true,
                         )
                         AnimatedVisibility(visible = appState.upscaleBackend == 1) {
                             AdaptiveDropdownPreference(
