@@ -256,5 +256,4 @@
     <string name="notice_tiling_upscale">分块仅用于超分模型；抠图需整图一次前向以保证 alpha 边界连续，这两个选项会被忽略。</string>
     <string name="notice_backend_xnnpack">XNNPACK 不支持动态输入形状与 GridSample 这类算子，图像主体分离类模型在其上会触发原生崩溃，因此对该类模型强制回退 CPU。</string>
     <string name="notice_backend_nnapi">NNAPI 依赖设备及其驱动暴露的 NPU；未检测到可用 NPU 时，执行会自动回退到 CPU。</string>
-    <string name="onnx_backend_no_npu">未检测到 NPU 加速器，NNAPI 不可用</string>
 </resources>

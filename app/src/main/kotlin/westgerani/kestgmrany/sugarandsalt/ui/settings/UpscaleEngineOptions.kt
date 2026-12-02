@@ -3,6 +3,7 @@ package westgerani.kestgmrany.sugarandsalt.ui.settings
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePresets
 
+internal val UpscaleBackendOptions = listOf("CPU", "XNNPACK", "NNAPI")
 internal val UpscaleGraphOptOptions = listOf(
     R.string.graph_opt_disable,
     R.string.graph_opt_basic,
