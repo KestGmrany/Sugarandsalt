@@ -66,7 +66,7 @@ fun OnnxSettingsPage(
     }
 
     var showNotice by remember { mutableStateOf(false) }
-    var noticeRes by remember { mutableStateOf(R.string.notice_backend_nnapi) }
+    var noticeRes by remember { mutableStateOf(R.string.notice_backend_xnnpack) }
     var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
     val showNoticeOnce: (Int) -> Unit = { res ->
         if (res !in shownNotices) {
@@ -130,11 +130,8 @@ fun OnnxSettingsPage(
                                 val index = UpscaleBackendOptions
                                     .indexOf(backendOptions.getOrElse(position) { "CPU" })
                                     .coerceAtLeast(0)
-                                when (index) {
-                                    UpscaleBackend.Xnnpack.ordinal ->
-                                        showNoticeOnce(R.string.notice_backend_xnnpack)
-                                    UpscaleBackend.Nnapi.ordinal ->
-                                        showNoticeOnce(R.string.notice_backend_nnapi)
+                                if (index == UpscaleBackend.Xnnpack.ordinal) {
+                                    showNoticeOnce(R.string.notice_backend_xnnpack)
                                 }
                                 updateAppState { state -> state.copy(upscaleBackend = index) }
                             },
