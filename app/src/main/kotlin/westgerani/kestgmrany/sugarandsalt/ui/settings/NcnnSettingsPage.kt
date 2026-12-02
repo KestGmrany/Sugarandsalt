@@ -41,6 +41,8 @@ import westgerani.kestgmrany.sugarandsalt.upscale.NcnnUpscaler
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.HelpActionIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
+import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
+import westgerani.kestgmrany.sugarandsalt.ui.component.rememberRiskPrompt
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -59,6 +61,7 @@ fun NcnnSettingsPage(
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
+    val risk = rememberRiskPrompt()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
@@ -145,7 +148,16 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_vulkan_desc),
                             checked = appState.upscaleVulkan,
                             onCheckedChange = { on ->
-                                updateAppState { state -> state.copy(upscaleVulkan = on) }
+                                if (on) {
+                                    updateAppState { state -> state.copy(upscaleVulkan = true) }
+                                } else {
+                                    risk.request(
+                                        R.string.risk_vulkan_off_title,
+                                        R.string.risk_vulkan_off_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleVulkan = false) }
+                                    }
+                                }
                             },
                         )
                         AdaptiveDropdownPreference(
@@ -227,7 +239,16 @@ fun NcnnSettingsPage(
                             selectedIndex = appState.upscaleNcnnCpuPowersave
                                 .coerceIn(0, cpuPowersaveItems.lastIndex),
                             onSelectedIndexChange = { index ->
-                                updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
+                                if (index == 0) {
+                                    updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
+                                } else {
+                                    risk.request(
+                                        R.string.risk_cpu_cluster_title,
+                                        R.string.risk_cpu_cluster_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
+                                    }
+                                }
                             },
                         )
                         AdaptiveDropdownPreference(
@@ -305,7 +326,16 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_inference_desc),
                             checked = appState.upscaleNcnnInt8Inference,
                             onCheckedChange = { on ->
-                                updateAppState { state -> state.copy(upscaleNcnnInt8Inference = on) }
+                                if (on) {
+                                    risk.request(
+                                        R.string.risk_int8_inference_title,
+                                        R.string.risk_int8_inference_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnInt8Inference = true) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleNcnnInt8Inference = false) }
+                                }
                             },
                         )
                         SwitchPreference(
@@ -313,7 +343,16 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_storage_desc),
                             checked = appState.upscaleNcnnInt8Storage,
                             onCheckedChange = { on ->
-                                updateAppState { state -> state.copy(upscaleNcnnInt8Storage = on) }
+                                if (on) {
+                                    risk.request(
+                                        R.string.risk_int8_storage_title,
+                                        R.string.risk_int8_storage_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnInt8Storage = true) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleNcnnInt8Storage = false) }
+                                }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int8Storage,
                         )
@@ -358,7 +397,16 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int16_storage_desc),
                             checked = appState.upscaleNcnnInt16Storage,
                             onCheckedChange = { on ->
-                                updateAppState { state -> state.copy(upscaleNcnnInt16Storage = on) }
+                                if (on) {
+                                    risk.request(
+                                        R.string.risk_int16_storage_title,
+                                        R.string.risk_int16_storage_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnInt16Storage = true) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleNcnnInt16Storage = false) }
+                                }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int16Storage,
                         )
@@ -460,10 +508,16 @@ fun NcnnSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleNcnnTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                updateAppState { state ->
-                                    state.copy(
-                                        upscaleNcnnTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleNcnnTileSize },
-                                    )
+                                val value = UpscaleTileValues.getOrElse(index) { appState.upscaleNcnnTileSize }
+                                if (value >= 1024) {
+                                    risk.request(
+                                        R.string.risk_tile_1024_title,
+                                        R.string.risk_tile_1024_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnTileSize = value) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleNcnnTileSize = value) }
                                 }
                             },
                         )
@@ -490,6 +544,7 @@ fun NcnnSettingsPage(
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
+            RiskPromptDialog(state = risk, backdrop = backdrop)
         }
     }
 }

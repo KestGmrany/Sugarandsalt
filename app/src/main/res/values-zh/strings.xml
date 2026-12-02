@@ -329,4 +329,27 @@
     <string name="onnx_group_model_bytes">模型字节</string>
     <string name="onnx_group_optimized">优化模型</string>
     <string name="onnx_model_bytes_info">仅限 .ort 模型：开关只对从 ORT 格式字节创建的会话生效，.onnx 始终整份拷贝</string>
+    <string name="common_confirm">确定</string>
+    <string name="risk_vulkan_off_title">关闭 Vulkan？</string>
+    <string name="risk_vulkan_off_desc">GPU 相关选项将全部失效，推理改走纯 CPU，速度会明显下降。</string>
+    <string name="risk_int8_inference_title">开启 INT8 推理？</string>
+    <string name="risk_int8_inference_desc">仅对带 int8 权重的模型有效，普通 fp32 模型不生效，量化不匹配时可能出图异常。</string>
+    <string name="risk_int8_storage_title">改变激活存储精度？</string>
+    <string name="risk_int8_storage_desc">激活张量改用 int8 存储，仅适用于对应量化模型，否则结果可能明显失真。</string>
+    <string name="risk_int16_storage_title">改变激活存储精度？</string>
+    <string name="risk_int16_storage_desc">激活张量改用 int16 存储，内存更省但精度低于 fp32，可能影响出图质量。</string>
+    <string name="risk_cpu_cluster_title">把线程绑定到单一核心簇？</string>
+    <string name="risk_cpu_cluster_desc">线程池将重新绑定到所选核心，切错会让速度大幅下降；改回全部核心还会再重绑一次。</string>
+    <string name="risk_tile_1024_title">使用 1024 px 分块？</string>
+    <string name="risk_tile_1024_desc">单块内存占用约为 256 px 的 16 倍，内存较小的设备可能直接崩溃。</string>
+    <string name="risk_backend_xnnpack_title">切换到 XNNPACK？</string>
+    <string name="risk_backend_xnnpack_desc">XNNPACK 不支持动态输入形状与 GridSample 这类算子，抠图模型在其上会直接中断并回退 CPU。</string>
+    <string name="risk_backend_nnapi_title">切换到 NNAPI？</string>
+    <string name="risk_backend_nnapi_desc">需要设备提供 NNAPI 加速器；不支持的算子会回退到 CPU，若同时关闭 CPU 回退则会直接失败。</string>
+    <string name="risk_cpu_fallback_title">关闭 CPU 回退？</string>
+    <string name="risk_cpu_fallback_desc">不支持的算子将直接报错而不是放到 CPU 执行，整张图可能无法推理。</string>
+    <string name="risk_nnapi_cpu_disabled_title">NNAPI 不使用自身 CPU？</string>
+    <string name="risk_nnapi_cpu_disabled_desc">NNAPI 会跳过自身的 CPU 设备；这只影响 NNAPI 内部，与关闭 CPU 回退不是同一件事。</string>
+    <string name="risk_disable_qdq_title">关闭 QDQ 处理？</string>
+    <string name="risk_disable_qdq_desc">QDQ 将按普通浮点算子执行，量化模型精度与速度都会变化，仅建议用于排查精度问题。</string>
 </resources>

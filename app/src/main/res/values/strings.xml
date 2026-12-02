@@ -329,4 +329,27 @@
     <string name="onnx_group_model_bytes">Model bytes</string>
     <string name="onnx_group_optimized">Optimized model</string>
     <string name="onnx_model_bytes_info">.ort models only: the switches apply to sessions built from ORT format bytes, .onnx is always copied</string>
+    <string name="common_confirm">OK</string>
+    <string name="risk_vulkan_off_title">Turn off Vulkan?</string>
+    <string name="risk_vulkan_off_desc">Every GPU option stops applying, inference falls back to the CPU only and gets much slower.</string>
+    <string name="risk_int8_inference_title">Enable INT8 inference?</string>
+    <string name="risk_int8_inference_desc">Only models with int8 weights take this path, plain fp32 models ignore it, and a mismatched quantization can produce a broken image.</string>
+    <string name="risk_int8_storage_title">Change the activation precision?</string>
+    <string name="risk_int8_storage_desc">Activations switch to int8 storage, only matching quantized models benefit, others can come out visibly wrong.</string>
+    <string name="risk_int16_storage_title">Change the activation precision?</string>
+    <string name="risk_int16_storage_desc">Activations switch to int16 storage, less memory but lower precision than fp32, the output may lose quality.</string>
+    <string name="risk_cpu_cluster_title">Bind the threads to one cluster?</string>
+    <string name="risk_cpu_cluster_desc">The pool is re-bound to the selected cores, a wrong choice costs an order of magnitude, and switching back rebinds every thread again.</string>
+    <string name="risk_tile_1024_title">Use 1024 px tiles?</string>
+    <string name="risk_tile_1024_desc">One tile costs about 16 times the memory of 256 px, low memory devices may run out of memory.</string>
+    <string name="risk_backend_xnnpack_title">Switch to XNNPACK?</string>
+    <string name="risk_backend_xnnpack_desc">XNNPACK cannot handle dynamic input shapes or operators such as GridSample, matting models fail on it and fall back to the CPU.</string>
+    <string name="risk_backend_nnapi_title">Switch to NNAPI?</string>
+    <string name="risk_backend_nnapi_desc">The device has to provide an NNAPI accelerator, unsupported operators fall back to the CPU, and the run fails outright if CPU fallback is disabled.</string>
+    <string name="risk_cpu_fallback_title">Disable CPU fallback?</string>
+    <string name="risk_cpu_fallback_desc">Unsupported operators fail instead of running on the CPU, the whole graph may become unrunnable.</string>
+    <string name="risk_nnapi_cpu_disabled_title">Skip the NNAPI CPU device?</string>
+    <string name="risk_nnapi_cpu_disabled_desc">NNAPI stops using its own CPU device, this only affects NNAPI internals and is not the same as disabling CPU fallback.</string>
+    <string name="risk_disable_qdq_title">Disable QDQ handling?</string>
+    <string name="risk_disable_qdq_desc">QDQ runs as plain float, accuracy and speed of quantized models both change, meant for precision debugging only.</string>
 </resources>

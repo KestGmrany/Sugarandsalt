@@ -39,6 +39,8 @@ import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.HelpActionIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
+import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
+import westgerani.kestgmrany.sugarandsalt.ui.component.rememberRiskPrompt
 import westgerani.kestgmrany.sugarandsalt.upscale.NnapiProbe
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -59,6 +61,7 @@ fun OnnxSettingsPage(
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
+    val risk = rememberRiskPrompt()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
@@ -138,9 +141,21 @@ fun OnnxSettingsPage(
                                 val index = UpscaleBackendOptions
                                     .indexOf(backendOptions.getOrElse(position) { "CPU" })
                                     .coerceAtLeast(0)
-                                if (index == UpscaleBackend.Xnnpack.ordinal) {
+                                when (index) {
+                                    UpscaleBackend.Xnnpack.ordinal -> risk.request(
+                                        R.string.risk_backend_xnnpack_title,
+                                        R.string.risk_backend_xnnpack_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleBackend = index) }
+                                    }
+                                    UpscaleBackend.Nnapi.ordinal -> risk.request(
+                                        R.string.risk_backend_nnapi_title,
+                                        R.string.risk_backend_nnapi_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleBackend = index) }
+                                    }
+                                    else -> updateAppState { state -> state.copy(upscaleBackend = index) }
                                 }
-                                updateAppState { state -> state.copy(upscaleBackend = index) }
                             },
                         )
                         AnimatedVisibility(visible = appState.upscaleBackend == 1) {
@@ -171,7 +186,18 @@ fun OnnxSettingsPage(
                                     title = stringResource(R.string.onnx_nnapi_cpu_disabled),
                                     summary = stringResource(R.string.onnx_nnapi_cpu_disabled_desc),
                                     checked = appState.upscaleNnapiCpuDisabled,
-                                    onCheckedChange = { updateAppState { state -> state.copy(upscaleNnapiCpuDisabled = it) } },
+                                    onCheckedChange = { on ->
+                                        if (on) {
+                                            risk.request(
+                                                R.string.risk_nnapi_cpu_disabled_title,
+                                                R.string.risk_nnapi_cpu_disabled_desc,
+                                            ) {
+                                                updateAppState { state -> state.copy(upscaleNnapiCpuDisabled = true) }
+                                            }
+                                        } else {
+                                            updateAppState { state -> state.copy(upscaleNnapiCpuDisabled = false) }
+                                        }
+                                    },
                                     enabled = !appState.upscaleNnapiCpuOnly,
                                 )
                                 SwitchPreference(
@@ -361,7 +387,18 @@ fun OnnxSettingsPage(
                             title = stringResource(R.string.onnx_disable_cpu_ep_fallback),
                             summary = stringResource(R.string.onnx_disable_cpu_ep_fallback_desc),
                             checked = appState.upscaleDisableCpuEpFallback,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisableCpuEpFallback = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    risk.request(
+                                        R.string.risk_cpu_fallback_title,
+                                        R.string.risk_cpu_fallback_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleDisableCpuEpFallback = true) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleDisableCpuEpFallback = false) }
+                                }
+                            },
                             enabled = appState.upscaleBackend != UpscaleBackend.Cpu.ordinal,
                         )
                         SwitchPreference(
@@ -430,7 +467,18 @@ fun OnnxSettingsPage(
                             title = stringResource(R.string.onnx_disable_quant_qdq),
                             summary = stringResource(R.string.onnx_disable_quant_qdq_desc),
                             checked = appState.upscaleDisableQuantQdq,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleDisableQuantQdq = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    risk.request(
+                                        R.string.risk_disable_qdq_title,
+                                        R.string.risk_disable_qdq_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleDisableQuantQdq = true) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleDisableQuantQdq = false) }
+                                }
+                            },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_disable_double_qdq),
@@ -512,10 +560,16 @@ fun OnnxSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                updateAppState { state ->
-                                    state.copy(
-                                        upscaleTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleTileSize },
-                                    )
+                                val value = UpscaleTileValues.getOrElse(index) { appState.upscaleTileSize }
+                                if (value >= 1024) {
+                                    risk.request(
+                                        R.string.risk_tile_1024_title,
+                                        R.string.risk_tile_1024_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleTileSize = value) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleTileSize = value) }
                                 }
                             },
                         )
@@ -554,6 +608,7 @@ fun OnnxSettingsPage(
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
+            RiskPromptDialog(state = risk, backdrop = backdrop)
         }
     }
 }
