@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -332,6 +335,7 @@ fun ModelPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(sheetPadding)
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp)
@@ -342,7 +346,7 @@ fun ModelPage(
                 when {
                     preparing -> SheetNotice(stringResource(R.string.models_prepare_running))
                     error != null -> SheetNotice(error)
-                    ready != null -> PackagePreview(ready)
+                    ready != null -> PackageSummary(ready)
                 }
             }
         }
@@ -393,6 +397,96 @@ private fun PackagePreview(ready: ModelPrepareResult.Ready) {
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PackageSummary(ready: ModelPrepareResult.Ready) {
+    val manifest = ready.manifest
+    val variantCount = manifest.models.size.coerceAtLeast(1)
+    val scales = manifest.models
+        .mapNotNull { it.scale }
+        .ifEmpty { listOf(manifest.scale) }
+        .distinct()
+        .sorted()
+        .joinToString(" · ") { "${it}×" }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PackagePreview(ready)
+        Card {
+            BasicComponent(
+                title = stringResource(R.string.model_engine),
+                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX Runtime",
+            )
+            BasicComponent(
+                title = stringResource(R.string.model_task),
+                summary = stringResource(
+                    if (manifest.task.equals("matting", ignoreCase = true)) {
+                        R.string.processing_matting
+                    } else {
+                        R.string.model_task_upscale
+                    },
+                ),
+            )
+            BasicComponent(
+                title = stringResource(R.string.model_scale),
+                summary = scales,
+            )
+            BasicComponent(
+                title = stringResource(R.string.model_variants),
+                summary = stringResource(R.string.models_variant_count, variantCount),
+            )
+            BasicComponent(
+                title = stringResource(R.string.model_input),
+                summary = with(manifest.input) {
+                    stringResource(R.string.model_input_summary, layout, dtype, channels, range) +
+                        if (dynamic) stringResource(R.string.model_dynamic_suffix) else ""
+                },
+            )
+            if (manifest.tiling.tileSize > 0) {
+                BasicComponent(
+                    title = stringResource(R.string.model_tiling),
+                    summary = stringResource(
+                        R.string.model_tiling_summary,
+                        manifest.tiling.tileSize,
+                        manifest.tiling.overlap,
+                    ),
+                )
+            }
+            BasicComponent(
+                title = stringResource(R.string.model_size),
+                summary = ready.totalSize.toReadableSize(),
+            )
+            if (manifest.tags.isNotEmpty()) {
+                BasicComponent(
+                    title = stringResource(R.string.model_tags),
+                    summary = manifest.tags.joinToString(" · "),
+                )
+            }
+            manifest.author?.let { author ->
+                if (author.name.isNotBlank()) {
+                    BasicComponent(
+                        title = stringResource(R.string.model_author),
+                        summary = author.name,
+                    )
+                }
+            }
+            manifest.license?.let { license ->
+                if (license.isNotBlank()) {
+                    BasicComponent(
+                        title = stringResource(R.string.model_license),
+                        summary = license,
+                    )
+                }
+            }
+            manifest.repository?.let { repository ->
+                if (repository.isNotBlank()) {
+                    BasicComponent(
+                        title = stringResource(R.string.model_repository),
+                        summary = repository,
+                    )
+                }
             }
         }
     }

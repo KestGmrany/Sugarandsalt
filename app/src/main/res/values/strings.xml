@@ -195,6 +195,8 @@
     <string name="model_license">License</string>
     <string name="model_readme">Readme</string>
     <string name="model_size">Size on disk</string>
+    <string name="model_task">Task</string>
+    <string name="model_scale">Scale</string>
     <string name="model_not_found">Model not found</string>
     <string name="model_deleted_hint">It may have been deleted, go back and refresh the list</string>
     <string name="model_params_hint">These parameters come from the model package, controls will be generated later</string>

@@ -195,6 +195,8 @@
     <string name="model_license">许可证</string>
     <string name="model_readme">自述</string>
     <string name="model_size">占用空间</string>
+    <string name="model_task">任务</string>
+    <string name="model_scale">倍率</string>
     <string name="model_not_found">找不到这个模型</string>
     <string name="model_deleted_hint">可能已被删除，返回后刷新列表</string>
     <string name="model_params_hint">以下参数由模型包声明，后续会生成可调控件</string>
