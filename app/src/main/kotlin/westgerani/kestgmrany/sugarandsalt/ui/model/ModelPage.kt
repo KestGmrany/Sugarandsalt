@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +50,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -58,13 +60,13 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
@@ -72,11 +74,13 @@ import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
+import westgerani.kestgmrany.sugarandsalt.upscale.ModelPrepareResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
+import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
@@ -104,20 +108,33 @@ fun ModelPage(
     val scope = rememberCoroutineScope()
 
     var packages by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
-    var importing by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
+    var preparing by remember { mutableStateOf(false) }
+    var prepared by remember { mutableStateOf<ModelPrepareResult.Ready?>(null) }
+    var prepareError by remember { mutableStateOf<String?>(null) }
+    var prepareToken by remember { mutableStateOf(0) }
 
     suspend fun reload() {
         packages = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
     }
 
-    val packagePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
+    val dismissAddSheet: () -> Unit = {
+        prepareToken++
+        prepared?.let { ModelStore.discardModel(it) }
+        prepared = null
+        prepareError = null
+        preparing = false
+        showAddSheet = false
+    }
+
+    val confirmImport: () -> Unit = {
+        val ready = prepared
+        if (ready != null) {
+            prepared = null
+            prepareError = null
+            showAddSheet = false
             scope.launch {
-                importing = true
-                val result = withContext(Dispatchers.IO) { ModelStore.importModel(context, uri) }
+                val result = withContext(Dispatchers.IO) { ModelStore.commitModel(context, ready) }
                 Toast.makeText(
                     context,
                     when (result) {
@@ -127,7 +144,31 @@ fun ModelPage(
                     Toast.LENGTH_SHORT,
                 ).show()
                 reload()
-                importing = false
+            }
+        }
+    }
+
+    val packagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            prepareToken++
+            val token = prepareToken
+            preparing = true
+            prepared = null
+            prepareError = null
+            showAddSheet = true
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { ModelStore.prepareModel(context, uri) }
+                if (token == prepareToken) {
+                    when (result) {
+                        is ModelPrepareResult.Ready -> prepared = result
+                        is ModelPrepareResult.Failure -> prepareError = result.message
+                    }
+                    preparing = false
+                } else {
+                    if (result is ModelPrepareResult.Ready) ModelStore.discardModel(result)
+                }
             }
         }
     }
@@ -233,7 +274,7 @@ fun ModelPage(
                 }
             }
             GlassFloatingActionButton(
-                onClick = { showAddSheet = true },
+                onClick = { packagePicker.launch(arrayOf("*/*")) },
                 backdrop = backdrop,
                 size = AddButtonSize,
                 modifier = Modifier
@@ -251,9 +292,29 @@ fun ModelPage(
         }
         GlassBottomSheet(
             show = showAddSheet,
-            onDismissRequest = { showAddSheet = false },
+            onDismissRequest = dismissAddSheet,
             backdrop = backdrop,
             title = stringResource(R.string.models_add),
+            startAction = {
+                GlassTipIconButton(
+                    onClick = dismissAddSheet,
+                    tooltip = stringResource(R.string.common_cancel),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                        contentDescription = stringResource(R.string.common_cancel),
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            },
+            endAction = {
+                TextButton(
+                    text = stringResource(R.string.common_confirm),
+                    onClick = confirmImport,
+                    enabled = prepared != null,
+                )
+            },
         ) { sheetPadding ->
             Column(
                 modifier = Modifier
@@ -263,15 +324,12 @@ fun ModelPage(
                     .padding(horizontal = 12.dp)
                     .padding(bottom = 12.dp),
             ) {
-                Card {
-                    ArrowPreference(
-                        title = stringResource(R.string.models_import),
-                        onClick = {
-                            showAddSheet = false
-                            packagePicker.launch(arrayOf("*/*"))
-                        },
-                        enabled = !importing,
-                    )
+                val ready = prepared
+                val error = prepareError
+                when {
+                    preparing -> SheetNotice(stringResource(R.string.models_prepare_running))
+                    error != null -> SheetNotice(error)
+                    ready != null -> PackagePreview(ready)
                 }
             }
         }
@@ -279,6 +337,56 @@ fun ModelPage(
 }
 
 private val AddButtonSize = 56.dp
+
+@Composable
+private fun SheetNotice(text: String) {
+    Card {
+        Text(
+            text = text,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+@Composable
+private fun PackagePreview(ready: ModelPrepareResult.Ready) {
+    Card {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = ready.modelNames.firstOrNull().orEmpty(),
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = ready.archiveName,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = ready.archiveSize.toReadableSize(),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+        }
+    }
+}
 
 private data class ModelCardData(
     val name: String,

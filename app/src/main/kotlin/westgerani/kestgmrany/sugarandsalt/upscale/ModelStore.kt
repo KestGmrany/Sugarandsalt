@@ -124,6 +124,22 @@ object ModelStore {
         return result
     }
 
+    fun prepareModel(context: Context, uri: Uri): ModelPrepareResult =
+        ModelPackage.prepare(context, uri)
+
+    fun commitModel(context: Context, ready: ModelPrepareResult.Ready): ModelImportResult {
+        val result = ModelPackage.commit(context, ready)
+        if (result is ModelImportResult.Success) {
+            readPackage(result.dir)?.models?.firstOrNull()?.let { setSelectedId(context, it.id) }
+            revision++
+        }
+        return result
+    }
+
+    fun discardModel(ready: ModelPrepareResult.Ready) {
+        ModelPackage.discard(ready)
+    }
+
     fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {
         val result = ModelPackage.importOnnxFiles(context, uris)
         if (result is ModelImportResult.Success) {

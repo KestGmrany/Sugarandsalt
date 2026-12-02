@@ -176,7 +176,6 @@
     <string name="home_select_model">Select model</string>
     <string name="models_title">Models</string>
     <string name="models_delete">Delete model</string>
-    <string name="models_import">Import model package</string>
     <string name="models_variant_count">%1$d models</string>
     <string name="models_delete_failed">Could not delete %1$s</string>
     <string name="models_deleted">Deleted %1$s</string>
@@ -359,4 +358,5 @@
     <string name="risk_tile_768_title">Use 768 px tiles?</string>
     <string name="risk_tile_768_desc">One tile covers nine times the area of 256 px, a 4x upscale emits 3072 px per side, devices under memory pressure may get the process killed.</string>
     <string name="models_add">Add model</string>
+    <string name="models_prepare_running">Parsing the package, this only takes a moment…</string>
 </resources>

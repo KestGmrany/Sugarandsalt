@@ -15,12 +15,132 @@ sealed interface ModelImportResult {
     data class Failure(val message: String) : ModelImportResult
 }
 
+sealed interface ModelPrepareResult {
+    data class Ready(
+        val manifest: ModelManifest,
+        val root: File,
+        val archiveName: String,
+        val archiveSize: Long,
+        val modelNames: List<String>,
+        val totalSize: Long,
+    ) : ModelPrepareResult
+
+    data class Failure(val message: String) : ModelPrepareResult
+}
+
 object ModelPackage {
 
     private const val MAX_ENTRIES = 256
     private const val MAX_TOTAL_BYTES = 2L * 1024L * 1024L * 1024L
     private const val MAX_SINGLE_BYTES = 2L * 1024L * 1024L * 1024L
     private const val MAX_README_BYTES = 200_000L
+
+    fun prepare(context: Context, uri: Uri): ModelPrepareResult {
+        val archiveName = displayName(context, uri).orEmpty()
+        val cacheFile = File(context.cacheDir, "model_import_${System.currentTimeMillis()}.zip")
+        val tempDir = File(context.filesDir, "models/.import_${System.currentTimeMillis()}")
+        var keepRoot = false
+        return try {
+            if (!copyToCache(context, uri, cacheFile)) {
+                return ModelPrepareResult.Failure(context.getString(R.string.model_err_read_archive))
+            }
+            val archiveSize = cacheFile.length()
+            val extractError = extract(context, cacheFile, tempDir)
+            if (extractError != null) return ModelPrepareResult.Failure(extractError)
+
+            val root = resolveRoot(tempDir)
+                ?: return ModelPrepareResult.Failure(context.getString(R.string.model_err_empty_archive))
+            val manifest = readManifest(root)
+                ?: return ModelPrepareResult.Failure(context.getString(R.string.model_err_no_manifest))
+            val variants = if (manifest.models.isNotEmpty()) {
+                manifest.models
+            } else {
+                listOf(ModelVariant(files = manifest.files))
+            }
+            if (variants.size > 16) {
+                return ModelPrepareResult.Failure(context.getString(R.string.model_err_too_many_variants))
+            }
+            val isNcnn = manifest.engine.equals("ncnn", ignoreCase = true)
+            val names = ArrayList<String>(variants.size)
+            variants.forEach { variant ->
+                val files = variant.files ?: manifest.files
+                    ?: return ModelPrepareResult.Failure(context.getString(R.string.model_err_variant_no_files))
+                names.add(files.model)
+                val modelFile = File(root, files.model)
+                if (!modelFile.isFile) {
+                    return ModelPrepareResult.Failure(context.getString(R.string.model_err_model_missing, files.model))
+                }
+                if (isNcnn) {
+                    val weightsName = files.weights
+                        ?: return ModelPrepareResult.Failure(context.getString(R.string.model_err_ncnn_no_bin, files.model))
+                    val weightsFile = File(root, weightsName)
+                    if (!weightsFile.isFile) {
+                        return ModelPrepareResult.Failure(context.getString(R.string.model_err_weights_missing, weightsName))
+                    }
+                    if (!NcnnUpscaler.probe(modelFile, weightsFile, 2)) {
+                        return ModelPrepareResult.Failure(
+                            context.getString(R.string.model_err_ncnn_load, files.model),
+                        )
+                    }
+                } else {
+                    files.external.forEach { name ->
+                        if (!File(root, name).isFile) {
+                            return ModelPrepareResult.Failure(context.getString(R.string.model_err_external_missing, name))
+                        }
+                    }
+                    val sessionError = verify(modelFile)
+                    if (sessionError != null) {
+                        return ModelPrepareResult.Failure(
+                            context.getString(R.string.model_err_onnx_load, files.model, sessionError),
+                        )
+                    }
+                }
+            }
+            keepRoot = true
+            ModelPrepareResult.Ready(
+                manifest = manifest,
+                root = root,
+                archiveName = archiveName,
+                archiveSize = archiveSize,
+                modelNames = names,
+                totalSize = root.walkTopDown().filter { it.isFile }.sumOf { it.length() },
+            )
+        } catch (t: Throwable) {
+            ModelPrepareResult.Failure(t.message ?: t::class.java.simpleName)
+        } finally {
+            runCatching { cacheFile.delete() }
+            if (!keepRoot) runCatching { tempDir.deleteRecursively() }
+        }
+    }
+
+    fun commit(context: Context, ready: ModelPrepareResult.Ready): ModelImportResult {
+        val root = File(context.filesDir, "models").apply { if (!exists()) mkdirs() }
+        val target = File(root, sanitizeId(ready.manifest.id))
+        return try {
+            if (target.exists()) target.deleteRecursively()
+            val moved = ready.root.renameTo(target) || run {
+                val copied = ready.root.copyRecursively(target, overwrite = true)
+                if (copied) runCatching { ready.root.deleteRecursively() }
+                copied
+            }
+            if (!moved) return ModelImportResult.Failure(context.getString(R.string.model_err_write))
+            val targetInfo = File(target, "info.json")
+            if (!targetInfo.isFile) {
+                runCatching {
+                    targetInfo.writeText(
+                        ModelManifestCodec.json.encodeToString(ModelManifest.serializer(), ready.manifest),
+                    )
+                }
+            }
+            ModelImportResult.Success(ready.manifest, target)
+        } catch (t: Throwable) {
+            ModelImportResult.Failure(t.message ?: t::class.java.simpleName)
+        }
+    }
+
+    fun discard(ready: ModelPrepareResult.Ready) {
+        runCatching { ready.root.deleteRecursively() }
+    }
 
     fun import(context: Context, uri: Uri): ModelImportResult {
         val cacheFile = File(context.cacheDir, "model_import_${System.currentTimeMillis()}.zip")
@@ -144,7 +264,7 @@ object ModelPackage {
         }
     }
 
-    private fun displayName(context: Context, uri: Uri): String? = runCatching {
+    fun displayName(context: Context, uri: Uri): String? = runCatching {
         context.contentResolver.query(
             uri,
             arrayOf(OpenableColumns.DISPLAY_NAME),

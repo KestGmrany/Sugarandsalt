@@ -176,7 +176,6 @@
     <string name="home_select_model">选择模型</string>
     <string name="models_title">模型管理</string>
     <string name="models_delete">删除模型</string>
-    <string name="models_import">导入模型包</string>
     <string name="models_variant_count">%1$d 个模型</string>
     <string name="models_delete_failed">删除失败：%1$s</string>
     <string name="models_deleted">已删除：%1$s</string>
@@ -359,4 +358,5 @@
     <string name="risk_tile_768_title">使用 768 px 分块？</string>
     <string name="risk_tile_768_desc">单块面积是 256 px 的 9 倍，4 倍超分时单边输出达 3072 px，内存吃紧时进程可能被系统回收。</string>
     <string name="models_add">添加模型</string>
+    <string name="models_prepare_running">正在解析模型包，稍等一下就好…</string>
 </resources>
