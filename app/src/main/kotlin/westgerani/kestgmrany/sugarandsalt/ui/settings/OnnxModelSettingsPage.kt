@@ -129,6 +129,21 @@ fun OnnxModelSettingsPage(
                         )
                     }
                 }
+                item(key = "onnxRuntimeMemory") {
+                    SmallTitle(stringResource(R.string.onnx_group_memory))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_use_env_allocators),
+                            summary = stringResource(R.string.onnx_use_env_allocators_desc) + " · " +
+                                stringResource(R.string.onnx_env_allocators_pending),
+                            checked = appState.upscaleUseEnvAllocators,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleUseEnvAllocators = it) } },
+                            enabled = false,
+                        )
+                    }
+                }
                 item { Spacer(modifier = Modifier.height(12.dp)) }
             }
             VerticalScrollBar(

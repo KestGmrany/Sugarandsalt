@@ -271,6 +271,7 @@
     <string name="onnx_disable_prepacking_desc">Skip the pre-run weight repacking, faster start and lower peak memory</string>
     <string name="onnx_use_env_allocators">Environment allocators</string>
     <string name="onnx_use_env_allocators_desc">Let the runtime environment own allocations so sessions can share them</string>
+    <string name="onnx_env_allocators_pending">Not implemented yet, the switch has no effect</string>
     <string name="onnx_model_bytes_directly">Model bytes directly</string>
     <string name="onnx_model_bytes_directly_desc">Map the model file instead of copying it into memory</string>
     <string name="onnx_model_bytes_for_initializers">Model bytes for initializers</string>
@@ -324,8 +325,8 @@
     <string name="onnx_disable_qdq_constant_folding">Disable QDQ constant folding</string>
     <string name="onnx_disable_qdq_constant_folding_desc">Keep QDQ around constant inputs instead of folding</string>
     <string name="onnx_group_model">Model</string>
-    <string name="onnx_model_settings">Model loading</string>
-    <string name="onnx_model_settings_desc">ORT model bytes and the optimized model cache</string>
+    <string name="onnx_model_settings">Model &amp; memory</string>
+    <string name="onnx_model_settings_desc">Model bytes, optimized model output and the memory allocator</string>
     <string name="onnx_group_model_bytes">Model bytes</string>
     <string name="onnx_group_optimized">Optimized model</string>
     <string name="onnx_model_bytes_info">.ort models only: the two switches below take effect only when a session is created from ORT format bytes, the .onnx path always copies the file</string>

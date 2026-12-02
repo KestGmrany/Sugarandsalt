@@ -413,12 +413,6 @@ fun OnnxSettingsPage(
                             checked = appState.upscaleMemoryPattern,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleMemoryPattern = it) } },
                         )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_use_env_allocators),
-                            summary = stringResource(R.string.onnx_use_env_allocators_desc),
-                            checked = appState.upscaleUseEnvAllocators,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleUseEnvAllocators = it) } },
-                        )
                     }
                 }
                 item(key = "onnxQuantGraph") {

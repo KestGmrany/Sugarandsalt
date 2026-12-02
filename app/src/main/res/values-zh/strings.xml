@@ -271,6 +271,7 @@
     <string name="onnx_disable_prepacking_desc">跳过推理前的权重重排，启动更快、峰值内存更低</string>
     <string name="onnx_use_env_allocators">使用环境分配器</string>
     <string name="onnx_use_env_allocators_desc">由运行环境统一分配内存，多会话可共享</string>
+    <string name="onnx_env_allocators_pending">尚未实现，开关暂不生效</string>
     <string name="onnx_model_bytes_directly">直接使用模型字节</string>
     <string name="onnx_model_bytes_directly_desc">直接映射模型文件，避免整份拷贝</string>
     <string name="onnx_model_bytes_for_initializers">模型字节用于初始化</string>
@@ -324,8 +325,8 @@
     <string name="onnx_disable_qdq_constant_folding">关闭 QDQ 常量折叠</string>
     <string name="onnx_disable_qdq_constant_folding_desc">常量输入旁的 QDQ 不做折叠</string>
     <string name="onnx_group_model">模型</string>
-    <string name="onnx_model_settings">模型加载</string>
-    <string name="onnx_model_settings_desc">ORT 模型字节与优化模型缓存</string>
+    <string name="onnx_model_settings">模型与内存</string>
+    <string name="onnx_model_settings_desc">模型字节、优化模型输出与内存分配器</string>
     <string name="onnx_group_model_bytes">模型字节</string>
     <string name="onnx_group_optimized">优化模型</string>
     <string name="onnx_model_bytes_info">仅限 .ort 模型：下面两个开关只对从字节数组加载的 ORT 格式模型生效，.onnx 路径始终整份拷贝</string>
