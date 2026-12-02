@@ -94,8 +94,8 @@
     <string name="onnx_inter_spinning_desc">Spin across ops, helps pipelines</string>
     <string name="onnx_mlas_bf16">BF16 GEMM fast path</string>
     <string name="onnx_mlas_bf16_desc">bfloat16 matmul on arm64</string>
-    <string name="onnx_optimized_model">Cache optimized model</string>
-    <string name="onnx_optimized_model_desc">Cache the optimized graph</string>
+    <string name="onnx_optimized_model">Write optimized model</string>
+    <string name="onnx_optimized_model_desc">Write the optimized model into the cache directory for inspection, it is never loaded back</string>
     <string name="onnx_profiling">Write per-op timings to profiles/</string>
     <string name="onnx_profiling_title">Profiling</string>
     <string name="onnx_tile_size_desc">Tile edge, larger is faster but costs memory</string>
@@ -324,4 +324,17 @@
     <string name="onnx_disable_double_qdq_desc">Skip removing redundant QDQ pairs</string>
     <string name="onnx_disable_qdq_constant_folding">Disable QDQ constant folding</string>
     <string name="onnx_disable_qdq_constant_folding_desc">Keep QDQ around constant inputs instead of folding</string>
+    <string name="onnx_group_model">Model</string>
+    <string name="onnx_model_settings">Model loading</string>
+    <string name="onnx_model_settings_desc">ORT model bytes and the optimized model cache</string>
+    <string name="onnx_group_model_bytes">Model bytes</string>
+    <string name="onnx_group_optimized">Optimized model</string>
+    <string name="onnx_model_bytes_info_title">.ort models only</string>
+    <string name="onnx_model_bytes_info">Both switches above only take effect for ORT format models loaded from a byte array, the .onnx path always copies the file</string>
+    <string name="ncnn_group_gpu_info">GPU details</string>
+    <string name="ncnn_gpu_api">Vulkan API</string>
+    <string name="ncnn_gpu_workgroup">Max workgroup size</string>
+    <string name="ncnn_gpu_shared_memory">Max shared memory</string>
+    <string name="ncnn_cpu_cache">Cache</string>
+    <string name="ncnn_cpu_cache_desc">L2 %1$s · L3 %2$s</string>
 </resources>

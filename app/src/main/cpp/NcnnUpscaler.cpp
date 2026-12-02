@@ -198,6 +198,27 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuFeatures(
 }
 
 JNIEXPORT jintArray JNICALL
+Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuInfo(
+        JNIEnv* env, jobject /*thiz*/, jint index) {
+    jint values[3] = {0, 0, 0};
+#ifdef NCNN_VULKAN
+    ensureGpuInstance();
+    if (index >= 0 && index < ncnn::get_gpu_count()) {
+        const ncnn::GpuInfo& info = ncnn::get_gpu_info(index);
+        values[0] = static_cast<jint>(info.api_version());
+        values[1] = static_cast<jint>(info.max_workgroup_size_x());
+        values[2] = static_cast<jint>(info.max_shared_memory_size());
+    }
+#else
+    (void) index;
+#endif
+    jintArray result = env->NewIntArray(3);
+    if (result == nullptr) return nullptr;
+    env->SetIntArrayRegion(result, 0, 3, values);
+    return result;
+}
+
+JNIEXPORT jintArray JNICALL
 Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts(
         JNIEnv* env, jobject /*thiz*/) {
     jint values[3] = {
@@ -208,6 +229,19 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts(
     jintArray result = env->NewIntArray(3);
     if (result == nullptr) return nullptr;
     env->SetIntArrayRegion(result, 0, 3, values);
+    return result;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCaches(
+        JNIEnv* env, jobject /*thiz*/) {
+    jint values[2] = {
+            ncnn::get_cpu_level2_cache_size(),
+            ncnn::get_cpu_level3_cache_size(),
+    };
+    jintArray result = env->NewIntArray(2);
+    if (result == nullptr) return nullptr;
+    env->SetIntArrayRegion(result, 0, 2, values);
     return result;
 }
 
@@ -380,11 +414,17 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /*reserved*/) {
             {const_cast<char*>("cpuCoreCounts"),
              const_cast<char*>("()[I"),
              reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts)},
+            {const_cast<char*>("gpuInfo"),
+             const_cast<char*>("(I)[I"),
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuInfo)},
+            {const_cast<char*>("cpuCaches"),
+             const_cast<char*>("()[I"),
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCaches)},
             {const_cast<char*>("setCpuPowersave"),
              const_cast<char*>("(I)I"),
              reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_setCpuPowersave)},
     };
-    if (env->RegisterNatives(clazz, methods, 8) != 0) {
+    if (env->RegisterNatives(clazz, methods, 10) != 0) {
         env->ExceptionClear();
         LOGE("JNI_OnLoad: RegisterNatives failed");
         return JNI_ERR;

@@ -21,6 +21,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.model.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.AboutPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.NcnnSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxModelSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.ProcessingSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.SettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.ThemeSettingsPage
@@ -166,6 +167,9 @@ private fun AppNavHost(
         }
         entry<Route.OnnxSettings>(swipeDismiss = swipeBackDirection) {
             OnnxSettingsPage(padding = padding)
+        }
+        entry<Route.OnnxModelSettings>(swipeDismiss = swipeBackDirection) {
+            OnnxModelSettingsPage(padding = padding)
         }
         entry<Route.About>(swipeDismiss = swipeBackDirection) {
             AboutPage(padding = padding)

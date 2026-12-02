@@ -30,12 +30,14 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.upscale.NnapiProbe
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
@@ -351,12 +353,6 @@ fun OnnxSettingsPage(
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleDeterministic = it) } },
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.onnx_optimized_model),
-                            summary = stringResource(R.string.onnx_optimized_model_desc),
-                            checked = appState.upscaleOptimizedModel,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleOptimizedModel = it) } },
-                        )
-                        SwitchPreference(
                             title = stringResource(R.string.onnx_disable_prepacking),
                             summary = stringResource(R.string.onnx_disable_prepacking_desc),
                             checked = appState.upscaleDisablePrepacking,
@@ -367,30 +363,21 @@ fun OnnxSettingsPage(
                             summary = stringResource(R.string.onnx_disable_cpu_ep_fallback_desc),
                             checked = appState.upscaleDisableCpuEpFallback,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleDisableCpuEpFallback = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_model_bytes_directly),
-                            summary = stringResource(R.string.onnx_model_bytes_directly_desc),
-                            checked = appState.upscaleModelBytesDirectly,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleModelBytesDirectly = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_model_bytes_for_initializers),
-                            summary = stringResource(R.string.onnx_model_bytes_for_initializers_desc),
-                            checked = appState.upscaleModelBytesForInitializers,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleModelBytesForInitializers = it) } },
+                            enabled = appState.upscaleBackend != UpscaleBackend.Cpu.ordinal,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_gelu_approximation),
                             summary = stringResource(R.string.onnx_gelu_approximation_desc),
                             checked = appState.upscaleGeluApproximation,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleGeluApproximation = it) } },
+                            enabled = appState.upscaleGraphOptLevel != 0,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_cast_chain_elimination),
                             summary = stringResource(R.string.onnx_cast_chain_elimination_desc),
                             checked = appState.upscaleCastChainElimination,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleCastChainElimination = it) } },
+                            enabled = appState.upscaleGraphOptLevel != 0,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.onnx_prepack_parallel),
@@ -554,6 +541,18 @@ fun OnnxSettingsPage(
                                     )
                                 }
                             },
+                        )
+                    }
+                }
+                item(key = "onnxModel") {
+                    SmallTitle(stringResource(R.string.onnx_group_model))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        ArrowPreference(
+                            title = stringResource(R.string.onnx_model_settings),
+                            summary = stringResource(R.string.onnx_model_settings_desc),
+                            onClick = { navigator.push(Route.OnnxModelSettings) },
                         )
                     }
                 }

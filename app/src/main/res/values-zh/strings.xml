@@ -94,8 +94,8 @@
     <string name="onnx_inter_spinning_desc">跨算子自旋，流水线有收益</string>
     <string name="onnx_mlas_bf16">BF16 GEMM 快速路径</string>
     <string name="onnx_mlas_bf16_desc">arm64 bfloat16 矩阵乘</string>
-    <string name="onnx_optimized_model">缓存优化后的模型</string>
-    <string name="onnx_optimized_model_desc">缓存优化后的图</string>
+    <string name="onnx_optimized_model">写出优化模型</string>
+    <string name="onnx_optimized_model_desc">只把优化后的模型写进缓存目录供排查，不会被重新加载</string>
     <string name="onnx_profiling">记录算子耗时到 profiles/</string>
     <string name="onnx_profiling_title">Profiling</string>
     <string name="onnx_tile_size_desc">切块边长，越大越快、内存越高</string>
@@ -324,4 +324,17 @@
     <string name="onnx_disable_double_qdq_desc">不删除多余的 QDQ 对</string>
     <string name="onnx_disable_qdq_constant_folding">关闭 QDQ 常量折叠</string>
     <string name="onnx_disable_qdq_constant_folding_desc">常量输入旁的 QDQ 不做折叠</string>
+    <string name="onnx_group_model">模型</string>
+    <string name="onnx_model_settings">模型加载</string>
+    <string name="onnx_model_settings_desc">ORT 模型字节与优化模型缓存</string>
+    <string name="onnx_group_model_bytes">模型字节</string>
+    <string name="onnx_group_optimized">优化模型</string>
+    <string name="onnx_model_bytes_info_title">仅限 .ort 模型</string>
+    <string name="onnx_model_bytes_info">上面两个开关只对从字节数组加载的 ORT 格式模型生效，.onnx 路径始终整份拷贝</string>
+    <string name="ncnn_group_gpu_info">GPU 信息</string>
+    <string name="ncnn_gpu_api">Vulkan API</string>
+    <string name="ncnn_gpu_workgroup">最大工作组大小</string>
+    <string name="ncnn_gpu_shared_memory">最大共享内存</string>
+    <string name="ncnn_cpu_cache">缓存</string>
+    <string name="ncnn_cpu_cache_desc">L2 %1$s · L3 %2$s</string>
 </resources>

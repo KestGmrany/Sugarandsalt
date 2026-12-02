@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -67,6 +68,8 @@ fun NcnnSettingsPage(
     var gpuDevices by remember { mutableStateOf<List<String>>(emptyList()) }
     var cpuCores by remember { mutableStateOf(NcnnUpscaler.CpuCores(0, 0, 0)) }
     var gpuCapabilities by remember { mutableStateOf(NcnnUpscaler.GpuCapabilities()) }
+    var gpuDeviceDetails by remember { mutableStateOf(NcnnUpscaler.GpuDetails()) }
+    var cpuCaches by remember { mutableStateOf(NcnnUpscaler.CpuCaches(0, 0)) }
 
     LaunchedEffect(Unit) {
         gpuDevices = withContext(Dispatchers.IO) { NcnnUpscaler.gpuDevices() }
@@ -76,9 +79,14 @@ fun NcnnSettingsPage(
         cpuCores = withContext(Dispatchers.IO) { NcnnUpscaler.cpuCores() }
     }
 
+    LaunchedEffect(Unit) {
+        cpuCaches = withContext(Dispatchers.IO) { NcnnUpscaler.cpuCaches() }
+    }
+
     LaunchedEffect(appState.upscaleNcnnGpuDevice) {
         val index = if (appState.upscaleNcnnGpuDevice >= 0) appState.upscaleNcnnGpuDevice else 0
         gpuCapabilities = withContext(Dispatchers.IO) { NcnnUpscaler.gpuCapabilities(index) }
+        gpuDeviceDetails = withContext(Dispatchers.IO) { NcnnUpscaler.gpuDetails(index) }
     }
 
     val gpuAutoLabel = stringResource(R.string.ncnn_gpu_auto)
@@ -206,6 +214,29 @@ fun NcnnSettingsPage(
                         )
                     }
                 }
+                item(key = "ncnnGpuInfo") {
+                    SmallTitle(stringResource(R.string.ncnn_group_gpu_info))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        BasicComponent(
+                            title = stringResource(R.string.ncnn_gpu_api),
+                            summary = gpuDeviceDetails.apiVersion.ifEmpty { UnavailableValue },
+                        )
+                        BasicComponent(
+                            title = stringResource(R.string.ncnn_gpu_workgroup),
+                            summary = if (gpuDeviceDetails.workgroupSize > 0) {
+                                gpuDeviceDetails.workgroupSize.toString()
+                            } else {
+                                UnavailableValue
+                            },
+                        )
+                        BasicComponent(
+                            title = stringResource(R.string.ncnn_gpu_shared_memory),
+                            summary = formatSize(gpuDeviceDetails.sharedMemory),
+                        )
+                    }
+                }
                 item(key = "ncnnCpu") {
                     SmallTitle(stringResource(R.string.ncnn_group_cpu))
                     Card(
@@ -255,6 +286,14 @@ fun NcnnSettingsPage(
                             checked = appState.upscaleNcnnA53A55Kernel,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnA53A55Kernel = it) } },
                         )
+                        BasicComponent(
+                            title = stringResource(R.string.ncnn_cpu_cache),
+                            summary = stringResource(
+                                R.string.ncnn_cpu_cache_desc,
+                                formatSize(cpuCaches.level2),
+                                formatSize(cpuCaches.level3),
+                            ),
+                        )
                     }
                 }
                 item(key = "ncnnFloat") {
@@ -299,6 +338,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_bf16_packed_desc),
                             checked = appState.upscaleNcnnBf16Packed,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnBf16Packed = it) } },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.bf16Packed,
                         )
                     }
                 }
@@ -324,6 +364,7 @@ fun NcnnSettingsPage(
                                 if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Storage = on) }
                             },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.int8Storage,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int8_packed),
@@ -333,6 +374,7 @@ fun NcnnSettingsPage(
                                 if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Packed = on) }
                             },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.int8Packed,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int8_arithmetic),
@@ -342,6 +384,7 @@ fun NcnnSettingsPage(
                                 if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = on) }
                             },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.int8Arithmetic,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int8_uniform),
@@ -351,6 +394,7 @@ fun NcnnSettingsPage(
                                 if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Uniform = on) }
                             },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.int8Uniform,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int16_packed),
@@ -360,6 +404,7 @@ fun NcnnSettingsPage(
                                 if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt16Packed = on) }
                             },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.int16Packed,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_int16_storage),
@@ -369,6 +414,7 @@ fun NcnnSettingsPage(
                                 if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt16Storage = on) }
                             },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.int16Storage,
                         )
                     }
                 }
@@ -437,6 +483,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_tensor_storage_desc),
                             checked = appState.upscaleNcnnTensorStorage,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnTensorStorage = it) } },
+                            enabled = appState.upscaleVulkan,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_local_pool_allocator),
@@ -512,4 +559,12 @@ fun NcnnSettingsPage(
             )
         }
     }
+}
+
+private const val UnavailableValue = "—"
+
+private fun formatSize(bytes: Int): String = when {
+    bytes <= 0 -> UnavailableValue
+    bytes >= 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
+    else -> "${bytes / 1024} KB"
 }
