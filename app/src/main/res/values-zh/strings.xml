@@ -250,9 +250,10 @@
     <string name="onnx_tile_overlap">分块重叠</string>
     <string name="engine_notice_title">用户须知</string>
     <string name="engine_notice_confirm">我已知晓</string>
-    <string name="notice_backend_cpu">XNNPACK 不支持动态形状与 GridSample 这类算子，抠图在它上面会原生崩溃，因此强制走 CPU。NNAPI 可以运行抠图，但设备没有 NPU 或驱动未向应用暴露 NPU 时会退回 CPU。</string>
     <string name="notice_vulkan_toggle">关闭 Vulkan 后 ncnn 回到纯 CPU 路径，GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包全部失效。</string>
     <string name="notice_int8_quantized">仅当模型带有 int8 权重时 ncnn 才走 int8 路径；普通 fp32 模型打开这些选项不改变速度与精度。</string>
     <string name="notice_winograd_branch">2×3、4×3、6×3 属于 Winograd 卷积的子分支，仅在开启 Winograd 卷积时生效。</string>
     <string name="notice_tiling_upscale">分块仅用于超分模型；抠图需整图一次前向以保证 alpha 边界连续，这两个选项会被忽略。</string>
+    <string name="notice_backend_xnnpack">XNNPACK 不支持动态输入形状与 GridSample 这类算子，图像主体分离类模型在其上会触发原生崩溃，因此对该类模型强制回退 CPU。</string>
+    <string name="notice_backend_nnapi">NNAPI 依赖设备及其驱动暴露的 NPU；未检测到可用 NPU 时，执行会自动回退到 CPU。</string>
 </resources>

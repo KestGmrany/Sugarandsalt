@@ -250,9 +250,10 @@
     <string name="onnx_tile_overlap">Tile overlap</string>
     <string name="engine_notice_title">Please read</string>
     <string name="engine_notice_confirm">Got it</string>
-    <string name="notice_backend_cpu">XNNPACK does not support dynamic shapes or operators such as GridSample, so matting aborts natively on it and stays on the CPU. NNAPI can run matting, but falls back to the CPU without an NPU the driver exposes.</string>
     <string name="notice_vulkan_toggle">With Vulkan off, ncnn runs on a pure CPU path: the GPU device, shader local memory, cooperative matrix, subgroup ops, host-side weights and FP16 packing all stop applying.</string>
     <string name="notice_int8_quantized">ncnn only takes the int8 path for models with int8 weights; on a plain fp32 model these switches change nothing.</string>
     <string name="notice_winograd_branch">The 2x3, 4x3 and 6x3 variants belong to Winograd convolution and only apply while it is enabled.</string>
     <string name="notice_tiling_upscale">Tiling is for upscale models only; matting needs the whole image in one pass to keep its alpha boundary coherent, so both options are ignored there.</string>
+    <string name="notice_backend_xnnpack">XNNPACK supports neither dynamic input shapes nor operators such as GridSample, so subject-separation models abort natively on it and always fall back to the CPU.</string>
+    <string name="notice_backend_nnapi">NNAPI depends on the NPU that the device and its driver expose; when no usable NPU is detected, execution automatically falls back to the CPU.</string>
 </resources>
