@@ -292,7 +292,6 @@
     <string name="ncnn_powersave_all">全部核心</string>
     <string name="ncnn_powersave_little">仅小核</string>
     <string name="ncnn_powersave_big">仅大核</string>
-    <string name="ncnn_cpu_cores">%1$d 核，%2$d 大核 + %3$d 小核</string>
     <string name="onnx_group_spin">自旋与调度</string>
     <string name="onnx_group_quant_graph">量化图</string>
     <string name="onnx_spin_intra_duration">算子内自旋时长</string>
@@ -329,17 +328,5 @@
     <string name="onnx_model_settings_desc">ORT 模型字节与优化模型缓存</string>
     <string name="onnx_group_model_bytes">模型字节</string>
     <string name="onnx_group_optimized">优化模型</string>
-    <string name="onnx_model_bytes_info_title">仅限 .ort 模型</string>
-    <string name="onnx_model_bytes_info">上面两个开关只对从字节数组加载的 ORT 格式模型生效，.onnx 路径始终整份拷贝</string>
-    <string name="ncnn_group_gpu_info">GPU 信息</string>
-    <string name="ncnn_gpu_api">Vulkan API</string>
-    <string name="ncnn_gpu_workgroup">最大工作组大小</string>
-    <string name="ncnn_gpu_shared_memory">最大共享内存</string>
-    <string name="ncnn_cpu_cache">缓存</string>
-    <string name="ncnn_cpu_cache_desc">L2 %1$s · L3 %2$s</string>
-    <string name="ncnn_device_info">设备信息</string>
-    <string name="ncnn_device_info_desc">GPU 与 CPU 的只读信息</string>
-    <string name="ncnn_group_cpu_info">CPU</string>
-    <string name="ncnn_cpu_cores_title">核心</string>
-    <string name="ncnn_gpu_device_name">设备</string>
+    <string name="onnx_model_bytes_info">仅限 .ort 模型：下面两个开关只对从字节数组加载的 ORT 格式模型生效，.onnx 路径始终整份拷贝</string>
 </resources>

@@ -292,7 +292,6 @@
     <string name="ncnn_powersave_all">All cores</string>
     <string name="ncnn_powersave_little">Little cores only</string>
     <string name="ncnn_powersave_big">Big cores only</string>
-    <string name="ncnn_cpu_cores">%1$d cores, %2$d big + %3$d little</string>
     <string name="onnx_group_spin">Spin &amp; scheduling</string>
     <string name="onnx_group_quant_graph">Quantized graph</string>
     <string name="onnx_spin_intra_duration">Intra-op spin duration</string>
@@ -329,17 +328,5 @@
     <string name="onnx_model_settings_desc">ORT model bytes and the optimized model cache</string>
     <string name="onnx_group_model_bytes">Model bytes</string>
     <string name="onnx_group_optimized">Optimized model</string>
-    <string name="onnx_model_bytes_info_title">.ort models only</string>
-    <string name="onnx_model_bytes_info">Both switches above only take effect for ORT format models loaded from a byte array, the .onnx path always copies the file</string>
-    <string name="ncnn_group_gpu_info">GPU details</string>
-    <string name="ncnn_gpu_api">Vulkan API</string>
-    <string name="ncnn_gpu_workgroup">Max workgroup size</string>
-    <string name="ncnn_gpu_shared_memory">Max shared memory</string>
-    <string name="ncnn_cpu_cache">Cache</string>
-    <string name="ncnn_cpu_cache_desc">L2 %1$s · L3 %2$s</string>
-    <string name="ncnn_device_info">Device info</string>
-    <string name="ncnn_device_info_desc">GPU and CPU details, read only</string>
-    <string name="ncnn_group_cpu_info">CPU</string>
-    <string name="ncnn_cpu_cores_title">Cores</string>
-    <string name="ncnn_gpu_device_name">Device</string>
+    <string name="onnx_model_bytes_info">.ort models only: the two switches below take effect only when a session is created from ORT format bytes, the .onnx path always copies the file</string>
 </resources>

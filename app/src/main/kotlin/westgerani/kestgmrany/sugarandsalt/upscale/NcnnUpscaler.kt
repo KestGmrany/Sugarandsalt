@@ -169,29 +169,6 @@ class NcnnUpscaler(
                 little = values.getOrElse(2) { 0 },
             )
         }.getOrDefault(CpuCores(0, 0, 0))
-
-        fun gpuDetails(index: Int): GpuDetails = runCatching {
-            val values = NcnnBridge.gpuInfo(index)
-            GpuDetails(
-                apiVersion = formatVulkanVersion(values.getOrElse(0) { 0 }),
-                workgroupSize = values.getOrElse(1) { 0 },
-                sharedMemory = values.getOrElse(2) { 0 },
-            )
-        }.getOrDefault(GpuDetails())
-
-        fun cpuCaches(): CpuCaches = runCatching {
-            val values = NcnnBridge.cpuCaches()
-            CpuCaches(
-                level2 = values.getOrElse(0) { 0 },
-                level3 = values.getOrElse(1) { 0 },
-            )
-        }.getOrDefault(CpuCaches(0, 0))
-
-        private fun formatVulkanVersion(value: Int): String = if (value <= 0) {
-            ""
-        } else {
-            "${value shr 22}.${(value shr 12) and 0x3FF}.${value and 0xFFF}"
-        }
     }
 
     data class GpuCapabilities(
@@ -215,16 +192,5 @@ class NcnnUpscaler(
         val total: Int,
         val big: Int,
         val little: Int,
-    )
-
-    data class GpuDetails(
-        val apiVersion: String = "",
-        val workgroupSize: Int = 0,
-        val sharedMemory: Int = 0,
-    )
-
-    data class CpuCaches(
-        val level2: Int,
-        val level3: Int,
     )
 }

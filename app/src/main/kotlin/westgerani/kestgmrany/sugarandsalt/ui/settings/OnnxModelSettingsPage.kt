@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,12 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -90,6 +93,9 @@ fun OnnxModelSettingsPage(
                     scrollBehavior,
                 ),
             ) {
+                item(key = "onnxModelTip") {
+                    MiuixTipCard(stringResource(R.string.onnx_model_bytes_info))
+                }
                 item(key = "onnxModelBytes") {
                     SmallTitle(stringResource(R.string.onnx_group_model_bytes))
                     Card(
@@ -107,10 +113,6 @@ fun OnnxModelSettingsPage(
                             checked = appState.upscaleModelBytesForInitializers,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleModelBytesForInitializers = it) } },
                             enabled = appState.upscaleModelBytesDirectly,
-                        )
-                        BasicComponent(
-                            title = stringResource(R.string.onnx_model_bytes_info_title),
-                            summary = stringResource(R.string.onnx_model_bytes_info),
                         )
                     }
                 }
@@ -135,5 +137,28 @@ fun OnnxModelSettingsPage(
                 trackPadding = contentPadding,
             )
         }
+    }
+}
+
+@Composable
+private fun MiuixTipCard(text: String) {
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .fillMaxWidth(),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+            contentColor = MiuixTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        )
     }
 }
