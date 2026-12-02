@@ -72,19 +72,19 @@ fun OnnxSettingsPage(
     var noticeRes by remember { mutableStateOf(R.string.notice_backend_nnapi) }
     var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
     val nnapiAvailable = remember { NnapiProbe.hasAccelerator() }
-    val selectBackend: (Int) -> Unit = { index ->
-        when (index) {
-            UpscaleBackend.Xnnpack.ordinal -> showNoticeOnce(R.string.notice_backend_xnnpack)
-            UpscaleBackend.Nnapi.ordinal -> showNoticeOnce(R.string.notice_backend_nnapi)
-        }
-        updateAppState { state -> state.copy(upscaleBackend = index) }
-    }
     val showNoticeOnce: (Int) -> Unit = { res ->
         if (res !in shownNotices) {
             noticeRes = res
             showNotice = true
             shownNotices = shownNotices + res
         }
+    }
+    val selectBackend: (Int) -> Unit = { index ->
+        when (index) {
+            UpscaleBackend.Xnnpack.ordinal -> showNoticeOnce(R.string.notice_backend_xnnpack)
+            UpscaleBackend.Nnapi.ordinal -> showNoticeOnce(R.string.notice_backend_nnapi)
+        }
+        updateAppState { state -> state.copy(upscaleBackend = index) }
     }
 
     Scaffold(
