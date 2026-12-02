@@ -27,6 +27,9 @@ sealed interface Route : NavKey {
     data object OnnxModelSettings : Route
 
     @Serializable
+    data object NcnnDeviceInfo : Route
+
+    @Serializable
     data object About : Route
 
     @Serializable

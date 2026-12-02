@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -32,12 +31,14 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.upscale.NcnnUpscaler
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -66,36 +67,19 @@ fun NcnnSettingsPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     var gpuDevices by remember { mutableStateOf<List<String>>(emptyList()) }
-    var cpuCores by remember { mutableStateOf(NcnnUpscaler.CpuCores(0, 0, 0)) }
     var gpuCapabilities by remember { mutableStateOf(NcnnUpscaler.GpuCapabilities()) }
-    var gpuDeviceDetails by remember { mutableStateOf(NcnnUpscaler.GpuDetails()) }
-    var cpuCaches by remember { mutableStateOf(NcnnUpscaler.CpuCaches(0, 0)) }
 
     LaunchedEffect(Unit) {
         gpuDevices = withContext(Dispatchers.IO) { NcnnUpscaler.gpuDevices() }
     }
 
-    LaunchedEffect(Unit) {
-        cpuCores = withContext(Dispatchers.IO) { NcnnUpscaler.cpuCores() }
-    }
-
-    LaunchedEffect(Unit) {
-        cpuCaches = withContext(Dispatchers.IO) { NcnnUpscaler.cpuCaches() }
-    }
-
     LaunchedEffect(appState.upscaleNcnnGpuDevice) {
         val index = if (appState.upscaleNcnnGpuDevice >= 0) appState.upscaleNcnnGpuDevice else 0
         gpuCapabilities = withContext(Dispatchers.IO) { NcnnUpscaler.gpuCapabilities(index) }
-        gpuDeviceDetails = withContext(Dispatchers.IO) { NcnnUpscaler.gpuDetails(index) }
     }
 
     val gpuAutoLabel = stringResource(R.string.ncnn_gpu_auto)
     val gpuDeviceItems = remember(gpuDevices, gpuAutoLabel) { listOf(gpuAutoLabel) + gpuDevices }
-    val cpuSummary = if (cpuCores.total > 0) {
-        " · " + stringResource(R.string.ncnn_cpu_cores, cpuCores.total, cpuCores.big, cpuCores.little)
-    } else {
-        ""
-    }
     val flushDenormalsItems = listOf(
         stringResource(R.string.ncnn_flush_0),
         stringResource(R.string.ncnn_flush_1),
@@ -214,29 +198,6 @@ fun NcnnSettingsPage(
                         )
                     }
                 }
-                item(key = "ncnnGpuInfo") {
-                    SmallTitle(stringResource(R.string.ncnn_group_gpu_info))
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                    ) {
-                        BasicComponent(
-                            title = stringResource(R.string.ncnn_gpu_api),
-                            summary = gpuDeviceDetails.apiVersion.ifEmpty { UnavailableValue },
-                        )
-                        BasicComponent(
-                            title = stringResource(R.string.ncnn_gpu_workgroup),
-                            summary = if (gpuDeviceDetails.workgroupSize > 0) {
-                                gpuDeviceDetails.workgroupSize.toString()
-                            } else {
-                                UnavailableValue
-                            },
-                        )
-                        BasicComponent(
-                            title = stringResource(R.string.ncnn_gpu_shared_memory),
-                            summary = formatSize(gpuDeviceDetails.sharedMemory),
-                        )
-                    }
-                }
                 item(key = "ncnnCpu") {
                     SmallTitle(stringResource(R.string.ncnn_group_cpu))
                     Card(
@@ -245,7 +206,7 @@ fun NcnnSettingsPage(
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.ncnn_threads),
-                            summary = stringResource(R.string.ncnn_threads_desc) + cpuSummary,
+                            summary = stringResource(R.string.ncnn_threads_desc),
                             items = UpscaleThreadValues.map { stringResource(R.string.engine_threads_format, it) },
                             selectedIndex = appState.upscaleNcnnThreads,
                             onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleNcnnThreads = it) } },
@@ -285,14 +246,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_a53a55_desc),
                             checked = appState.upscaleNcnnA53A55Kernel,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnA53A55Kernel = it) } },
-                        )
-                        BasicComponent(
-                            title = stringResource(R.string.ncnn_cpu_cache),
-                            summary = stringResource(
-                                R.string.ncnn_cpu_cache_desc,
-                                formatSize(cpuCaches.level2),
-                                formatSize(cpuCaches.level3),
-                            ),
                         )
                     }
                 }
@@ -542,6 +495,18 @@ fun NcnnSettingsPage(
                         )
                     }
                 }
+                item(key = "ncnnDeviceInfo") {
+                    SmallTitle(stringResource(R.string.ncnn_device_info))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        ArrowPreference(
+                            title = stringResource(R.string.ncnn_device_info),
+                            summary = stringResource(R.string.ncnn_device_info_desc),
+                            onClick = { navigator.push(Route.NcnnDeviceInfo) },
+                        )
+                    }
+                }
                 item { Spacer(modifier = Modifier.height(12.dp)) }
             }
             VerticalScrollBar(
@@ -559,12 +524,4 @@ fun NcnnSettingsPage(
             )
         }
     }
-}
-
-private const val UnavailableValue = "—"
-
-private fun formatSize(bytes: Int): String = when {
-    bytes <= 0 -> UnavailableValue
-    bytes >= 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
-    else -> "${bytes / 1024} KB"
 }

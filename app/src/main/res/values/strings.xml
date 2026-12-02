@@ -337,4 +337,9 @@
     <string name="ncnn_gpu_shared_memory">Max shared memory</string>
     <string name="ncnn_cpu_cache">Cache</string>
     <string name="ncnn_cpu_cache_desc">L2 %1$s · L3 %2$s</string>
+    <string name="ncnn_device_info">Device info</string>
+    <string name="ncnn_device_info_desc">GPU and CPU details, read only</string>
+    <string name="ncnn_group_cpu_info">CPU</string>
+    <string name="ncnn_cpu_cores_title">Cores</string>
+    <string name="ncnn_gpu_device_name">Device</string>
 </resources>
