@@ -360,5 +360,9 @@
     <string name="risk_tile_768_title">使用 768 px 分块？</string>
     <string name="risk_tile_768_desc">单块面积是 256 px 的 9 倍，4 倍超分时单边输出达 3072 px，内存吃紧时进程可能被系统回收。</string>
     <string name="models_add">添加模型</string>
+    <string name="models_sheet_variant">默认变体</string>
+    <string name="models_sheet_after_import">导入后</string>
+    <string name="models_sheet_after_select">选中该模型</string>
+    <string name="models_sheet_after_add">只加入列表</string>
     <string name="models_prepare_running">正在解析模型包，稍等一下就好…</string>
 </resources>

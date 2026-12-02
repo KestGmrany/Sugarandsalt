@@ -56,6 +56,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
@@ -82,6 +83,7 @@ import westgerani.kestgmrany.sugarandsalt.upscale.ModelPrepareResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
+import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
@@ -346,7 +348,7 @@ fun ModelPage(
                 when {
                     preparing -> SheetNotice(stringResource(R.string.models_prepare_running))
                     error != null -> SheetNotice(error)
-                    ready != null -> PackageSummary(ready)
+                    ready != null -> PackageSummary(ready = ready, backdrop = backdrop)
                 }
             }
         }
@@ -403,8 +405,17 @@ private fun PackagePreview(ready: ModelPrepareResult.Ready) {
 }
 
 @Composable
-private fun PackageSummary(ready: ModelPrepareResult.Ready) {
+private fun PackageSummary(
+    ready: ModelPrepareResult.Ready,
+    backdrop: Backdrop?,
+) {
     val manifest = ready.manifest
+    var variantIndex by remember(ready.root) { mutableStateOf(0) }
+    var afterImportIndex by remember(ready.root) { mutableStateOf(0) }
+    val afterImportItems = listOf(
+        stringResource(R.string.models_sheet_after_select),
+        stringResource(R.string.models_sheet_after_add),
+    )
     val variantCount = manifest.models.size.coerceAtLeast(1)
     val scales = manifest.models
         .mapNotNull { it.scale }
@@ -414,6 +425,24 @@ private fun PackageSummary(ready: ModelPrepareResult.Ready) {
         .joinToString(" · ") { "${it}×" }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PackagePreview(ready)
+        Card {
+            if (ready.modelNames.isNotEmpty()) {
+                AdaptiveDropdownPreference(
+                    backdrop = backdrop,
+                    title = stringResource(R.string.models_sheet_variant),
+                    items = ready.modelNames,
+                    selectedIndex = variantIndex.coerceIn(0, ready.modelNames.lastIndex),
+                    onSelectedIndexChange = { variantIndex = it },
+                )
+            }
+            AdaptiveDropdownPreference(
+                backdrop = backdrop,
+                title = stringResource(R.string.models_sheet_after_import),
+                items = afterImportItems,
+                selectedIndex = afterImportIndex.coerceIn(0, afterImportItems.lastIndex),
+                onSelectedIndexChange = { afterImportIndex = it },
+            )
+        }
         Card {
             BasicComponent(
                 title = stringResource(R.string.model_engine),
@@ -454,10 +483,6 @@ private fun PackageSummary(ready: ModelPrepareResult.Ready) {
                     ),
                 )
             }
-            BasicComponent(
-                title = stringResource(R.string.model_size),
-                summary = ready.totalSize.toReadableSize(),
-            )
             if (manifest.tags.isNotEmpty()) {
                 BasicComponent(
                     title = stringResource(R.string.model_tags),

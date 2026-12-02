@@ -360,5 +360,9 @@
     <string name="risk_tile_768_title">Use 768 px tiles?</string>
     <string name="risk_tile_768_desc">One tile covers nine times the area of 256 px, a 4x upscale emits 3072 px per side, devices under memory pressure may get the process killed.</string>
     <string name="models_add">Add model</string>
+    <string name="models_sheet_variant">Default variant</string>
+    <string name="models_sheet_after_import">After import</string>
+    <string name="models_sheet_after_select">Select it</string>
+    <string name="models_sheet_after_add">Add to the list only</string>
     <string name="models_prepare_running">Parsing the package, this only takes a moment…</string>
 </resources>
