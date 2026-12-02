@@ -134,6 +134,7 @@
     <string name="about_join">Tap to join</string>
     <string name="about_no_feature">Not available yet</string>
     <string name="common_back">Back</string>
+    <string name="common_help">Help</string>
     <string name="common_cancel">Cancel</string>
     <string name="engine_threads_format">%1$d threads</string>
     <string name="graph_opt_disable">Off</string>
@@ -248,8 +249,6 @@
     <string name="onnx_group_tiling">Tiling</string>
     <string name="onnx_tile_size">Tile size</string>
     <string name="onnx_tile_overlap">Tile overlap</string>
-    <string name="engine_notice_title">Please read</string>
-    <string name="engine_notice_confirm">Got it</string>
     <string name="notice_vulkan_toggle">Vulkan off means CPU only: the GPU device, shader local memory, cooperative matrix, subgroup ops, host-side weights and FP16 packing stop applying.</string>
     <string name="notice_int8_quantized">The int8 path only applies to models with int8 weights, plain fp32 models are unaffected.</string>
     <string name="notice_winograd_branch">The 2×2, 4×4 and 6×6 variants only apply while Winograd is enabled.</string>

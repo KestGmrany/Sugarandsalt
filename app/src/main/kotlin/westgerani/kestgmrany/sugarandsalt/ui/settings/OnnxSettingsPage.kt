@@ -15,9 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +37,8 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.ui.component.HelpActionIcon
+import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.upscale.NnapiProbe
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -67,16 +67,10 @@ fun OnnxSettingsPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
 
-    var showNotice by remember { mutableStateOf(false) }
-    var noticeRes by remember { mutableStateOf(R.string.notice_backend_xnnpack) }
-    var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
-    val showNoticeOnce: (Int) -> Unit = { res ->
-        if (res !in shownNotices) {
-            noticeRes = res
-            showNotice = true
-            shownNotices = shownNotices + res
-        }
-    }
+    val noticeLines = listOf(
+        stringResource(R.string.notice_backend_xnnpack),
+        stringResource(R.string.notice_tiling_upscale),
+    )
     val nnapiAvailable = remember { NnapiProbe.hasAccelerator() }
     val backendOptions = remember(nnapiAvailable) {
         UpscaleBackendOptions.filterIndexed { index, _ ->
@@ -105,6 +99,9 @@ fun OnnxSettingsPage(
                             onClick = { navigator.pop() },
                         )
                     },
+                    actions = {
+                        HelpActionIcon(onClick = {})
+                    },
                 )
             }
         },
@@ -121,6 +118,9 @@ fun OnnxSettingsPage(
                     scrollBehavior,
                 ),
             ) {
+                item(key = "onnxNotice") {
+                    NoticeTipCard(noticeLines.joinToString("\n") { "· $it" })
+                }
                 item(key = "onnxBackend") {
                     SmallTitle(stringResource(R.string.onnx_group_backend))
                     Card(
@@ -139,7 +139,6 @@ fun OnnxSettingsPage(
                                     .indexOf(backendOptions.getOrElse(position) { "CPU" })
                                     .coerceAtLeast(0)
                                 if (index == UpscaleBackend.Xnnpack.ordinal) {
-                                    showNoticeOnce(R.string.notice_backend_xnnpack)
                                 }
                                 updateAppState { state -> state.copy(upscaleBackend = index) }
                             },
@@ -513,7 +512,6 @@ fun OnnxSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleTileSize },
@@ -528,7 +526,6 @@ fun OnnxSettingsPage(
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleTileOverlap).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleTileOverlap },
@@ -556,14 +553,6 @@ fun OnnxSettingsPage(
                 adapter = rememberScrollBarAdapter(lazyListState),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
-            )
-            EngineNoticeDialog(
-                show = showNotice,
-                onDismiss = { showNotice = false },
-                title = stringResource(R.string.engine_notice_title),
-                message = stringResource(noticeRes),
-                confirm = stringResource(R.string.engine_notice_confirm),
-                backdrop = backdrop,
             )
         }
     }

@@ -39,6 +39,8 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.upscale.NcnnUpscaler
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.ui.component.HelpActionIcon
+import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -90,17 +92,12 @@ fun NcnnSettingsPage(
         stringResource(R.string.ncnn_powersave_big),
     )
 
-    var showNotice by remember { mutableStateOf(false) }
-    var noticeRes by remember { mutableStateOf(R.string.notice_vulkan_toggle) }
-    var shownNotices by remember { mutableStateOf(emptySet<Int>()) }
-    val showNoticeOnce: (Int) -> Unit = { res ->
-        if (res !in shownNotices) {
-            noticeRes = res
-            showNotice = true
-            shownNotices = shownNotices + res
-        }
-    }
-
+    val noticeLines = listOf(
+        stringResource(R.string.notice_vulkan_toggle),
+        stringResource(R.string.notice_int8_quantized),
+        stringResource(R.string.notice_winograd_branch),
+        stringResource(R.string.notice_tiling_upscale),
+    )
     Scaffold(
         topBar = {
             BlurredBar(backdrop, blurActive) {
@@ -115,6 +112,9 @@ fun NcnnSettingsPage(
                         BackNavigationIcon(
                             onClick = { navigator.pop() },
                         )
+                    },
+                    actions = {
+                        HelpActionIcon(onClick = {})
                     },
                 )
             }
@@ -132,6 +132,9 @@ fun NcnnSettingsPage(
                     scrollBehavior,
                 ),
             ) {
+                item(key = "ncnnNotice") {
+                    NoticeTipCard(noticeLines.joinToString("\n") { "· $it" })
+                }
                 item(key = "ncnnVulkan") {
                     SmallTitle(stringResource(R.string.ncnn_group_gpu))
                     Card(
@@ -142,7 +145,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_vulkan_desc),
                             checked = appState.upscaleVulkan,
                             onCheckedChange = { on ->
-                                if (!on) showNoticeOnce(R.string.notice_vulkan_toggle)
                                 updateAppState { state -> state.copy(upscaleVulkan = on) }
                             },
                         )
@@ -303,7 +305,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_inference_desc),
                             checked = appState.upscaleNcnnInt8Inference,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Inference = on) }
                             },
                         )
@@ -312,7 +313,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_storage_desc),
                             checked = appState.upscaleNcnnInt8Storage,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Storage = on) }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int8Storage,
@@ -322,7 +322,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_packed_desc),
                             checked = appState.upscaleNcnnInt8Packed,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Packed = on) }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int8Packed,
@@ -332,7 +331,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_arithmetic_desc),
                             checked = appState.upscaleNcnnInt8Arithmetic,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Arithmetic = on) }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int8Arithmetic,
@@ -342,7 +340,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int8_uniform_desc),
                             checked = appState.upscaleNcnnInt8Uniform,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt8Uniform = on) }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int8Uniform,
@@ -352,7 +349,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int16_packed_desc),
                             checked = appState.upscaleNcnnInt16Packed,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt16Packed = on) }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int16Packed,
@@ -362,7 +358,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_int16_storage_desc),
                             checked = appState.upscaleNcnnInt16Storage,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_int8_quantized)
                                 updateAppState { state -> state.copy(upscaleNcnnInt16Storage = on) }
                             },
                             enabled = appState.upscaleVulkan && gpuCapabilities.int16Storage,
@@ -391,7 +386,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_winograd23),
                             checked = appState.upscaleNcnnWinograd23,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_winograd_branch)
                                 updateAppState { state -> state.copy(upscaleNcnnWinograd23 = on) }
                             },
                             enabled = appState.upscaleNcnnWinograd,
@@ -401,7 +395,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_winograd43),
                             checked = appState.upscaleNcnnWinograd43,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_winograd_branch)
                                 updateAppState { state -> state.copy(upscaleNcnnWinograd43 = on) }
                             },
                             enabled = appState.upscaleNcnnWinograd,
@@ -411,7 +404,6 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_winograd63),
                             checked = appState.upscaleNcnnWinograd63,
                             onCheckedChange = { on ->
-                                if (on) showNoticeOnce(R.string.notice_winograd_branch)
                                 updateAppState { state -> state.copy(upscaleNcnnWinograd63 = on) }
                             },
                             enabled = appState.upscaleNcnnWinograd,
@@ -468,7 +460,6 @@ fun NcnnSettingsPage(
                             items = UpscaleTileSizeOptions,
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleNcnnTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleNcnnTileSize = UpscaleTileValues.getOrElse(index) { state.upscaleNcnnTileSize },
@@ -483,7 +474,6 @@ fun NcnnSettingsPage(
                             items = UpscaleTileOverlapOptions,
                             selectedIndex = UpscaleTileOverlapValues.indexOf(appState.upscaleNcnnTileOverlap).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                showNoticeOnce(R.string.notice_tiling_upscale)
                                 updateAppState { state ->
                                     state.copy(
                                         upscaleNcnnTileOverlap = UpscaleTileOverlapValues.getOrElse(index) { state.upscaleNcnnTileOverlap },
@@ -499,14 +489,6 @@ fun NcnnSettingsPage(
                 adapter = rememberScrollBarAdapter(lazyListState),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
-            )
-            EngineNoticeDialog(
-                show = showNotice,
-                onDismiss = { showNotice = false },
-                title = stringResource(R.string.engine_notice_title),
-                message = stringResource(noticeRes),
-                confirm = stringResource(R.string.engine_notice_confirm),
-                backdrop = backdrop,
             )
         }
     }

@@ -134,6 +134,7 @@
     <string name="about_join">点击加入</string>
     <string name="about_no_feature">暂无功能</string>
     <string name="common_back">返回</string>
+    <string name="common_help">帮助</string>
     <string name="common_cancel">取消</string>
     <string name="engine_threads_format">%1$d 线程</string>
     <string name="graph_opt_disable">关闭</string>
@@ -248,8 +249,6 @@
     <string name="onnx_group_tiling">分块</string>
     <string name="onnx_tile_size">分块尺寸</string>
     <string name="onnx_tile_overlap">分块重叠</string>
-    <string name="engine_notice_title">用户须知</string>
-    <string name="engine_notice_confirm">我已知晓</string>
     <string name="notice_vulkan_toggle">关闭 Vulkan 后仅走 CPU：GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包都不再生效。</string>
     <string name="notice_int8_quantized">只有带 int8 权重的模型才走 int8 路径，普通 fp32 模型不受影响。</string>
     <string name="notice_winograd_branch">2×2、4×4、6×6 变体仅在开启 Winograd 时生效。</string>
