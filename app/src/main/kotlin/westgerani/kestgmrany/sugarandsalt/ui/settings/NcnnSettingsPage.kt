@@ -239,15 +239,20 @@ fun NcnnSettingsPage(
                             selectedIndex = appState.upscaleNcnnCpuPowersave
                                 .coerceIn(0, cpuPowersaveItems.lastIndex),
                             onSelectedIndexChange = { index ->
-                                if (index == 0) {
-                                    updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
-                                } else {
-                                    risk.request(
-                                        R.string.risk_cpu_cluster_title,
-                                        R.string.risk_cpu_cluster_desc,
+                                when (index) {
+                                    1 -> risk.request(
+                                        R.string.risk_cluster_little_title,
+                                        R.string.risk_cluster_little_desc,
                                     ) {
                                         updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
                                     }
+                                    2 -> risk.request(
+                                        R.string.risk_cluster_big_title,
+                                        R.string.risk_cluster_big_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
+                                    }
+                                    else -> updateAppState { state -> state.copy(upscaleNcnnCpuPowersave = index) }
                                 }
                             },
                         )
@@ -509,15 +514,26 @@ fun NcnnSettingsPage(
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleNcnnTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
                                 val value = UpscaleTileValues.getOrElse(index) { appState.upscaleNcnnTileSize }
-                                if (value >= 1024) {
-                                    risk.request(
+                                when {
+                                    value >= 1024 -> risk.request(
                                         R.string.risk_tile_1024_title,
                                         R.string.risk_tile_1024_desc,
                                     ) {
                                         updateAppState { state -> state.copy(upscaleNcnnTileSize = value) }
                                     }
-                                } else {
-                                    updateAppState { state -> state.copy(upscaleNcnnTileSize = value) }
+                                    value >= 768 -> risk.request(
+                                        R.string.risk_tile_768_title,
+                                        R.string.risk_tile_768_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnTileSize = value) }
+                                    }
+                                    value >= 512 -> risk.request(
+                                        R.string.risk_tile_512_title,
+                                        R.string.risk_tile_512_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnTileSize = value) }
+                                    }
+                                    else -> updateAppState { state -> state.copy(upscaleNcnnTileSize = value) }
                                 }
                             },
                         )

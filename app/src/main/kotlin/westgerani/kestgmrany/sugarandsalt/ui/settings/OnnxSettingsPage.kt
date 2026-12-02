@@ -561,15 +561,26 @@ fun OnnxSettingsPage(
                             selectedIndex = UpscaleTileValues.indexOf(appState.upscaleTileSize).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
                                 val value = UpscaleTileValues.getOrElse(index) { appState.upscaleTileSize }
-                                if (value >= 1024) {
-                                    risk.request(
+                                when {
+                                    value >= 1024 -> risk.request(
                                         R.string.risk_tile_1024_title,
                                         R.string.risk_tile_1024_desc,
                                     ) {
                                         updateAppState { state -> state.copy(upscaleTileSize = value) }
                                     }
-                                } else {
-                                    updateAppState { state -> state.copy(upscaleTileSize = value) }
+                                    value >= 768 -> risk.request(
+                                        R.string.risk_tile_768_title,
+                                        R.string.risk_tile_768_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleTileSize = value) }
+                                    }
+                                    value >= 512 -> risk.request(
+                                        R.string.risk_tile_512_title,
+                                        R.string.risk_tile_512_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleTileSize = value) }
+                                    }
+                                    else -> updateAppState { state -> state.copy(upscaleTileSize = value) }
                                 }
                             },
                         )
