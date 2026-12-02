@@ -387,7 +387,7 @@ fun NcnnSettingsPage(
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSgemm = it) } },
                         )
                         SwitchPreference(
-                            title = "Winograd 2×3",
+                            title = "F(2×2, 3×3)",
                             summary = stringResource(R.string.ncnn_winograd23),
                             checked = appState.upscaleNcnnWinograd23,
                             onCheckedChange = { on ->
@@ -397,7 +397,7 @@ fun NcnnSettingsPage(
                             enabled = appState.upscaleNcnnWinograd,
                         )
                         SwitchPreference(
-                            title = "Winograd 4×3",
+                            title = "F(4×4, 3×3)",
                             summary = stringResource(R.string.ncnn_winograd43),
                             checked = appState.upscaleNcnnWinograd43,
                             onCheckedChange = { on ->
@@ -407,7 +407,7 @@ fun NcnnSettingsPage(
                             enabled = appState.upscaleNcnnWinograd,
                         )
                         SwitchPreference(
-                            title = "Winograd 6×3",
+                            title = "F(6×6, 3×3)",
                             summary = stringResource(R.string.ncnn_winograd63),
                             checked = appState.upscaleNcnnWinograd63,
                             onCheckedChange = { on ->
