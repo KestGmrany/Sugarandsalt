@@ -358,4 +358,5 @@
     <string name="risk_tile_512_desc">单块面积是 256 px 的 4 倍，峰值内存同步上升，内存偏小的设备可能开始卡顿或分配失败。</string>
     <string name="risk_tile_768_title">使用 768 px 分块？</string>
     <string name="risk_tile_768_desc">单块面积是 256 px 的 9 倍，4 倍超分时单边输出达 3072 px，内存吃紧时进程可能被系统回收。</string>
+    <string name="models_add">添加模型</string>
 </resources>

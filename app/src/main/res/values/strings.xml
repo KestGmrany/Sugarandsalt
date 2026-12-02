@@ -358,4 +358,5 @@
     <string name="risk_tile_512_desc">One tile covers four times the area of 256 px and the peak allocation grows with it, low memory devices may start stuttering or fail to allocate.</string>
     <string name="risk_tile_768_title">Use 768 px tiles?</string>
     <string name="risk_tile_768_desc">One tile covers nine times the area of 256 px, a 4x upscale emits 3072 px per side, devices under memory pressure may get the process killed.</string>
+    <string name="models_add">Add model</string>
 </resources>

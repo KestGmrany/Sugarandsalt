@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +52,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
@@ -60,6 +64,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
@@ -69,7 +74,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
-import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveIconButton
+import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
@@ -100,6 +105,7 @@ fun ModelPage(
 
     var packages by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
     var importing by remember { mutableStateOf(false) }
+    var showAddSheet by remember { mutableStateOf(false) }
 
     suspend fun reload() {
         packages = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
@@ -159,75 +165,120 @@ fun ModelPage(
                     navigationIcon = {
                         BackNavigationIcon(onClick = { navigator.pop() })
                     },
-                    actions = {
-                        AdaptiveIconButton(
-                            onClick = { packagePicker.launch(arrayOf("*/*")) },
-                            icon = MiuixIcons.Symbol.Add.toImageVector(),
-                            contentDescription = stringResource(R.string.models_import),
-                            enabled = !importing,
-                        )
-                    },
                 )
             }
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPadding(innerPadding, padding)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-        ) {
-            if (packages.isEmpty()) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Ai.toImageVector(),
-                        contentDescription = null,
-                        tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
-                        modifier = Modifier.size(96.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.home_no_models),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            } else {
-                LazyColumn(
-                    state = lazyListState,
-                    overscrollEffect = null,
-                    modifier = Modifier.pageScrollModifiers(
-                        true,
-                        true,
-                        topAppBarScrollBehavior,
-                    ),
-                    contentPadding = contentPadding,
-                ) {
-                    packages.forEach { modelPackage ->
-                        item(key = modelPackage.id) {
-                            Box(modifier = Modifier.animateItem()) {
-                                ModelCard(
-                                    model = modelPackage.toCardData(),
-                                    onDetails = { navigator.push(Route.ModelDetail(modelPackage.id)) },
-                                    onDelete = { delete(modelPackage) },
-                                )
+        val bottomInset = with(LocalDensity.current) {
+            LocalAppPageInsets.current.contentInsets.getBottom(this).toDp()
+        }
+        val contentPadding = pageContentPadding(
+            innerPadding = innerPadding,
+            outerPadding = padding,
+            extraBottom = bottomInset + 24.dp + AddButtonSize,
+        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+            ) {
+                if (packages.isEmpty()) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Ai.toImageVector(),
+                            contentDescription = null,
+                            tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
+                            modifier = Modifier.size(96.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.home_no_models),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        state = lazyListState,
+                        overscrollEffect = null,
+                        modifier = Modifier.pageScrollModifiers(
+                            true,
+                            true,
+                            topAppBarScrollBehavior,
+                        ),
+                        contentPadding = contentPadding,
+                    ) {
+                        packages.forEach { modelPackage ->
+                            item(key = modelPackage.id) {
+                                Box(modifier = Modifier.animateItem()) {
+                                    ModelCard(
+                                        model = modelPackage.toCardData(),
+                                        onDetails = { navigator.push(Route.ModelDetail(modelPackage.id)) },
+                                        onDelete = { delete(modelPackage) },
+                                    )
+                                }
                             }
                         }
+                        item { Spacer(modifier = Modifier.height(12.dp)) }
                     }
-                    item { Spacer(modifier = Modifier.height(12.dp)) }
+                    VerticalScrollBar(
+                        adapter = rememberScrollBarAdapter(lazyListState),
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                        trackPadding = contentPadding,
+                    )
                 }
-                VerticalScrollBar(
-                    adapter = rememberScrollBarAdapter(lazyListState),
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    trackPadding = contentPadding,
+            }
+            GlassFloatingActionButton(
+                onClick = { showAddSheet = true },
+                backdrop = backdrop,
+                size = AddButtonSize,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 24.dp)
+                    .padding(bottom = bottomInset + 24.dp),
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                    contentDescription = stringResource(R.string.models_add),
+                    tint = MiuixTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp),
                 )
+            }
+        }
+        GlassBottomSheet(
+            show = showAddSheet,
+            onDismissRequest = { showAddSheet = false },
+            backdrop = backdrop,
+            title = stringResource(R.string.models_add),
+        ) { sheetPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(sheetPadding)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+            ) {
+                Card {
+                    ArrowPreference(
+                        title = stringResource(R.string.models_import),
+                        onClick = {
+                            showAddSheet = false
+                            packagePicker.launch(arrayOf("*/*"))
+                        },
+                        enabled = !importing,
+                    )
+                }
             }
         }
     }
 }
+
+private val AddButtonSize = 56.dp
 
 private data class ModelCardData(
     val name: String,
