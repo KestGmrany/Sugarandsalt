@@ -136,7 +136,8 @@ fun ModelPage(
     var engineTab by remember { mutableStateOf(0) }
     var showFilterMenu by remember { mutableStateOf(false) }
     val filterAnchor = rememberGlassPopupAnchor()
-    var sortMode by remember { mutableStateOf(0) }
+    var sortKey by remember { mutableStateOf(0) }
+    var sortDescending by remember { mutableStateOf(false) }
     var taskFilter by remember { mutableStateOf(0) }
 
     val hasModels = packages.isNotEmpty()
@@ -147,9 +148,7 @@ fun ModelPage(
     val engineTabs = listOf("NCNN", "ONNX")
     val sortOptions = listOf(
         stringResource(R.string.models_sort_name),
-        stringResource(R.string.models_sort_name_desc),
-        stringResource(R.string.models_sort_size_asc),
-        stringResource(R.string.models_sort_size_desc),
+        stringResource(R.string.models_sort_size),
     )
     val taskFilterOptions = listOf(
         stringResource(R.string.models_task_all),
@@ -158,13 +157,25 @@ fun ModelPage(
     )
     val filterEntries = listOf(
         DropdownEntry(
-            items = sortOptions.mapIndexed { index, label ->
+            items = listOf(
                 DropdownItem(
-                    text = label,
-                    selected = sortMode == index,
-                    onClick = { sortMode = index },
-                )
-            },
+                    text = stringResource(R.string.models_sort),
+                    children = sortOptions.mapIndexed { index, label ->
+                        DropdownItem(
+                            text = label,
+                            selected = sortKey == index,
+                            onClick = {
+                                if (sortKey == index) {
+                                    sortDescending = !sortDescending
+                                } else {
+                                    sortKey = index
+                                    sortDescending = false
+                                }
+                            },
+                        )
+                    },
+                ),
+            ),
         ),
         DropdownEntry(
             items = listOf(
@@ -194,11 +205,17 @@ fun ModelPage(
             }
         }
         .let { list ->
-            when (sortMode) {
-                1 -> list.sortedByDescending { it.name.lowercase() }
-                2 -> list.sortedBy { it.sizeBytes }
-                3 -> list.sortedByDescending { it.sizeBytes }
-                else -> list.sortedBy { it.name.lowercase() }
+            when (sortKey) {
+                1 -> if (sortDescending) {
+                    list.sortedByDescending { it.sizeBytes }
+                } else {
+                    list.sortedBy { it.sizeBytes }
+                }
+                else -> if (sortDescending) {
+                    list.sortedByDescending { it.name.lowercase() }
+                } else {
+                    list.sortedBy { it.name.lowercase() }
+                }
             }
         }
     var preparing by remember { mutableStateOf(false) }
