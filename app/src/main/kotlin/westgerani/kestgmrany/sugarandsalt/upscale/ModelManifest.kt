@@ -21,6 +21,7 @@ data class ModelManifest(
     val author: ModelAuthor? = null,
     val repository: String? = null,
     val license: String? = null,
+    val weightPrecision: String? = null,
     val params: List<ModelParamSpec> = emptyList(),
 )
 
@@ -41,6 +42,7 @@ data class ModelVariant(
     val input: ModelInputSpec? = null,
     val tiling: ModelTilingSpec? = null,
     val files: ModelFiles? = null,
+    val weightPrecision: String? = null,
     val params: List<ModelParamSpec> = emptyList(),
 )
 

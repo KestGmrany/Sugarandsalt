@@ -82,6 +82,7 @@ import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelPrepareResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
+import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -449,6 +450,17 @@ private fun PackageSummary(
                 summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX Runtime",
             )
             BasicComponent(
+                title = stringResource(R.string.model_weight_precision),
+                summary = ready.weightPrecision?.let { value ->
+                    WeightPrecision.label(value) +
+                        if (ready.weightPrecisionDetected) {
+                            stringResource(R.string.model_weight_precision_detected)
+                        } else {
+                            ""
+                        }
+                } ?: stringResource(R.string.model_weight_precision_unknown),
+            )
+            BasicComponent(
                 title = stringResource(R.string.model_task),
                 summary = stringResource(
                     if (manifest.task.equals("matting", ignoreCase = true)) {
@@ -520,6 +532,7 @@ private fun PackageSummary(
 private data class ModelCardData(
     val name: String,
     val engine: String,
+    val precision: String?,
     val task: ModelTask,
     val scales: String,
     val variants: Int,
@@ -534,6 +547,7 @@ private enum class ModelTask(@StringRes val labelRes: Int) {
 private fun UpscalePackage.toCardData(): ModelCardData = ModelCardData(
     name = name,
     engine = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX Runtime",
+    precision = weightPrecision?.let { WeightPrecision.label(it) },
     task = if (manifest.task.equals("matting", ignoreCase = true)) ModelTask.Matting else ModelTask.Upscale,
     scales = scales.joinToString("/"),
     variants = models.size,
@@ -570,6 +584,9 @@ private fun ModelCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 ModelTag(text = model.engine)
+                model.precision?.let { precision ->
+                    ModelTag(text = precision)
+                }
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(

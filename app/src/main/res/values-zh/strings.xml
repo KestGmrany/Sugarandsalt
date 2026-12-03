@@ -187,6 +187,9 @@
     <string name="model_input">输入</string>
     <string name="model_tiling">分块</string>
     <string name="model_engine">引擎</string>
+    <string name="model_weight_precision">权重精度</string>
+    <string name="model_weight_precision_unknown">未声明</string>
+    <string name="model_weight_precision_detected">（探测）</string>
     <string name="model_tags">标签</string>
     <string name="model_author">作者</string>
     <string name="model_author_page">作者主页</string>

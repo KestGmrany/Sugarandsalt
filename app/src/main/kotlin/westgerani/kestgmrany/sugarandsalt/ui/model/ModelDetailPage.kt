@@ -45,6 +45,7 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelParamSpec
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
+import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -193,6 +194,17 @@ fun ModelDetailPage(
                                 } else {
                                     "ONNX Runtime"
                                 },
+                            )
+                            BasicComponent(
+                                title = stringResource(R.string.model_weight_precision),
+                                summary = current.weightPrecision?.let { value ->
+                                    WeightPrecision.label(value) +
+                                        if (current.weightPrecisionDetected) {
+                                            stringResource(R.string.model_weight_precision_detected)
+                                        } else {
+                                            ""
+                                        }
+                                } ?: stringResource(R.string.model_weight_precision_unknown),
                             )
                             BasicComponent(
                                 title = stringResource(R.string.model_input),

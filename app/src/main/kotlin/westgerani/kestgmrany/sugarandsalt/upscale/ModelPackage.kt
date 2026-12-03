@@ -23,6 +23,8 @@ sealed interface ModelPrepareResult {
         val archiveSize: Long,
         val modelNames: List<String>,
         val totalSize: Long,
+        val weightPrecision: String?,
+        val weightPrecisionDetected: Boolean,
     ) : ModelPrepareResult
 
     data class Failure(val message: String) : ModelPrepareResult
@@ -62,6 +64,7 @@ object ModelPackage {
             }
             val isNcnn = manifest.engine.equals("ncnn", ignoreCase = true)
             val names = ArrayList<String>(variants.size)
+            var primaryModelFile: File? = null
             variants.forEach { variant ->
                 val files = variant.files ?: manifest.files
                     ?: return ModelPrepareResult.Failure(context.getString(R.string.model_err_variant_no_files))
@@ -69,6 +72,9 @@ object ModelPackage {
                 val modelFile = File(root, files.model)
                 if (!modelFile.isFile) {
                     return ModelPrepareResult.Failure(context.getString(R.string.model_err_model_missing, files.model))
+                }
+                if (primaryModelFile == null) {
+                    primaryModelFile = modelFile
                 }
                 if (isNcnn) {
                     val weightsName = files.weights
@@ -97,6 +103,13 @@ object ModelPackage {
                 }
             }
             keepRoot = true
+            val declared = WeightPrecision.normalize(manifest.weightPrecision)
+                ?: variants.firstNotNullOfOrNull { WeightPrecision.normalize(it.weightPrecision) }
+            val detected = if (declared == null) {
+                primaryModelFile?.let { WeightPrecision.detect(manifest.engine, it) }
+            } else {
+                null
+            }
             ModelPrepareResult.Ready(
                 manifest = manifest,
                 root = root,
@@ -104,6 +117,8 @@ object ModelPackage {
                 archiveSize = archiveSize,
                 modelNames = names,
                 totalSize = root.walkTopDown().filter { it.isFile }.sumOf { it.length() },
+                weightPrecision = declared ?: detected,
+                weightPrecisionDetected = declared == null && detected != null,
             )
         } catch (t: Throwable) {
             ModelPrepareResult.Failure(t.message ?: t::class.java.simpleName)

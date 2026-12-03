@@ -14,6 +14,8 @@ data class UpscaleModel(
     val modelFile: File,
     val weightsFile: File?,
     val readme: String?,
+    val weightPrecision: String?,
+    val weightPrecisionDetected: Boolean,
 ) {
     val packageId: String get() = manifest.id
 
@@ -38,6 +40,8 @@ data class UpscalePackage(
     val models: List<UpscaleModel>,
     val readme: String?,
     val sizeBytes: Long,
+    val weightPrecision: String?,
+    val weightPrecisionDetected: Boolean,
 ) {
     val id: String get() = manifest.id
 
@@ -84,11 +88,36 @@ object ModelStore {
             val weightsFile = files.weights?.let { name ->
                 File(dir, name).takeIf { it.isFile }
             }
-            UpscaleModel(dir, manifest, variant, modelFile, weightsFile, readme)
+            val declared = WeightPrecision.normalize(variant.weightPrecision)
+                ?: WeightPrecision.normalize(manifest.weightPrecision)
+            val detected = if (declared == null) {
+                WeightPrecision.detect(manifest.engine, modelFile)
+            } else {
+                null
+            }
+            UpscaleModel(
+                dir = dir,
+                manifest = manifest,
+                variant = variant,
+                modelFile = modelFile,
+                weightsFile = weightsFile,
+                readme = readme,
+                weightPrecision = declared ?: detected,
+                weightPrecisionDetected = declared == null && detected != null,
+            )
         }
         if (models.isEmpty()) return null
         val size = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        return UpscalePackage(dir, manifest, models, readme, size)
+        val precisions = models.mapNotNull { it.weightPrecision }.distinct()
+        return UpscalePackage(
+            dir = dir,
+            manifest = manifest,
+            models = models,
+            readme = readme,
+            sizeBytes = size,
+            weightPrecision = precisions.singleOrNull(),
+            weightPrecisionDetected = models.any { it.weightPrecisionDetected },
+        )
     }
 
     fun listModels(context: Context): List<UpscaleModel> =
