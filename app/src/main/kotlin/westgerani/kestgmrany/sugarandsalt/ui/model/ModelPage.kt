@@ -383,6 +383,8 @@ fun ModelPage(
     }
 }
 
+private val AddButtonSize = 56.dp
+
 @Composable
 private fun SheetNotice(text: String) {
     Card {

@@ -15,8 +15,6 @@ sealed interface Route : NavKey {
     data object Settings : Route
 
     @Serializable
-
-    @Serializable
     data object NcnnSettings : Route
 
     @Serializable
