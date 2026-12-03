@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateTopPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +73,7 @@ import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
@@ -105,6 +110,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.LocalTopAppBarBackdrop
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
+import westgerani.kestgmrany.sugarandsalt.utils.appPageHorizontalInsets
 import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
@@ -126,6 +132,9 @@ fun ModelPage(
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
+    val searchContentTop = LocalAppPageInsets.current.safeInsets.asPaddingValues().calculateTopPadding() +
+        GlassSearchOverlayDefaults.BarHeight + 20.dp
+    val pageInsets = LocalAppPageInsets.current
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
@@ -297,7 +306,7 @@ fun ModelPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface),
+            .background(MiuixTheme.colorScheme.background),
     ) {
         Scaffold(
             modifier = Modifier
@@ -579,6 +588,10 @@ fun ModelPage(
             expanded = showSearch,
             onDismissRequest = { showSearch = false },
             label = stringResource(R.string.models_search),
+            scrollMaterialThreshold = 0.dp,
+            topInsets = pageInsets.safeInsets.only(WindowInsetsSides.Top),
+            searchTopPadding = { pageInsets.searchTop() },
+            horizontalInsetsModifier = Modifier.appPageHorizontalInsets(),
             scrollOffset = {
                 if (searchListState.firstVisibleItemIndex > 0) {
                     Float.MAX_VALUE
@@ -587,26 +600,31 @@ fun ModelPage(
                 }
             },
             blurEnabled = blurActive,
+            shadow = null,
             searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
             closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
         ) { query ->
             val keyword = query.trim()
-            val searchResults = remember(keyword, packages) {
+            val searchResults = remember(keyword, packages, engineTab) {
                 if (keyword.isEmpty()) {
                     emptyList()
                 } else {
                     val lower = keyword.lowercase()
-                    packages.filter { modelPackage ->
-                        modelPackage.name.lowercase().contains(lower) ||
-                            modelPackage.id.lowercase().contains(lower) ||
-                            modelPackage.tags.any { tag -> tag.lowercase().contains(lower) }
-                    }
+                    packages
+                        .filter { modelPackage ->
+                            (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
+                        }
+                        .filter { modelPackage ->
+                            modelPackage.name.lowercase().contains(lower) ||
+                                modelPackage.id.lowercase().contains(lower) ||
+                                modelPackage.tags.any { tag -> tag.lowercase().contains(lower) }
+                        }
                 }
             }
             LazyColumn(
                 state = searchListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 52.dp),
+                contentPadding = PaddingValues(top = searchContentTop),
             ) {
                 if (keyword.isNotEmpty() && searchResults.isEmpty()) {
                     item(key = "searchEmpty") {
