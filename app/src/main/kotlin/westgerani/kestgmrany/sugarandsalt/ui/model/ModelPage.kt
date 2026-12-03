@@ -405,44 +405,44 @@ fun ModelPage(
                     modifier = Modifier.size(24.dp),
                 )
             }
-        }
-        GlassPopup(
-            show = showFilterMenu,
-            onDismissRequest = { showFilterMenu = false },
-            anchorBounds = filterAnchor,
-            backdrop = backdrop,
-        ) {
-            Text(
-                text = stringResource(R.string.models_sort),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            sortOptions.forEachIndexed { index, label ->
-                GlassPopupItem(
-                    text = label,
-                    selected = sortMode == index,
-                    onClick = {
-                        sortMode = index
-                        showFilterMenu = false
-                    },
+            GlassPopup(
+                show = showFilterMenu,
+                onDismissRequest = { showFilterMenu = false },
+                anchorBounds = filterAnchor,
+                backdrop = backdrop,
+            ) {
+                Text(
+                    text = stringResource(R.string.models_sort),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
-            }
-            Text(
-                text = stringResource(R.string.model_task),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            taskFilterOptions.forEachIndexed { index, label ->
-                GlassPopupItem(
-                    text = label,
-                    selected = taskFilter == index,
-                    onClick = {
-                        taskFilter = index
-                        showFilterMenu = false
-                    },
+                sortOptions.forEachIndexed { index, label ->
+                    GlassPopupItem(
+                        text = label,
+                        selected = sortMode == index,
+                        onClick = {
+                            sortMode = index
+                            showFilterMenu = false
+                        },
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.model_task),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
+                taskFilterOptions.forEachIndexed { index, label ->
+                    GlassPopupItem(
+                        text = label,
+                        selected = taskFilter == index,
+                        onClick = {
+                            taskFilter = index
+                            showFilterMenu = false
+                        },
+                    )
+                }
             }
         }
         GlassBottomSheet(
