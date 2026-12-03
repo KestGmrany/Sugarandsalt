@@ -38,9 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +51,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -66,10 +65,13 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
@@ -97,9 +99,10 @@ import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.LocalTopAppBarBackdrop
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
-import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
+import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
+import westgerani.kestgmrany.sugarandsalt.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
@@ -133,7 +136,7 @@ fun ModelPage(
     var showDetailSheet by remember { mutableStateOf(false) }
     var engineTab by remember { mutableStateOf(0) }
     var showFilterMenu by remember { mutableStateOf(false) }
-    var filterAnchor by remember { mutableStateOf(Rect.Zero) }
+    val filterAnchor = rememberGlassPopupAnchor()
     var sortMode by remember { mutableStateOf(0) }
     var taskFilter by remember { mutableStateOf(0) }
 
@@ -147,6 +150,31 @@ fun ModelPage(
         stringResource(R.string.models_task_all),
         stringResource(R.string.models_task_upscale),
         stringResource(R.string.models_task_matting),
+    )
+    val filterEntries = listOf(
+        DropdownEntry(
+            items = sortOptions.mapIndexed { index, label ->
+                DropdownItem(
+                    text = label,
+                    selected = sortMode == index,
+                    onClick = { sortMode = index },
+                )
+            },
+        ),
+        DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = stringResource(R.string.model_task),
+                    children = taskFilterOptions.mapIndexed { index, label ->
+                        DropdownItem(
+                            text = label,
+                            selected = taskFilter == index,
+                            onClick = { taskFilter = index },
+                        )
+                    },
+                ),
+            ),
+        ),
     )
     val filteredPackages = packages
         .filter { modelPackage ->
@@ -266,14 +294,24 @@ fun ModelPage(
                         BackNavigationIcon(onClick = { navigator.pop() })
                     },
                     actions = {
-                        AdaptiveIconButton(
-                            onClick = { showFilterMenu = true },
-                            icon = MiuixIcons.Symbol.Filter.toImageVector(),
-                            contentDescription = stringResource(R.string.models_filter),
-                            modifier = Modifier.onGloballyPositioned { coordinates ->
-                                filterAnchor = coordinates.boundsInWindow()
-                            },
-                        )
+                        GlassTipIconButton(
+                            onClick = { showFilterMenu = !showFilterMenu },
+                            tooltip = stringResource(R.string.models_filter),
+                            size = GlassTopAppBarDefaults.ButtonSize,
+                            modifier = Modifier.glassPopupAnchor(
+                                anchor = filterAnchor,
+                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                floating = true,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
+                                contentDescription = stringResource(R.string.models_filter),
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .glassPopupAnchorContent(filterAnchor),
+                            )
+                        }
                     },
                     bottomContent = {
                         if (packages.isNotEmpty()) {
@@ -405,44 +443,22 @@ fun ModelPage(
                     modifier = Modifier.size(24.dp),
                 )
             }
-            GlassPopup(
-                show = showFilterMenu,
-                onDismissRequest = { showFilterMenu = false },
-                anchorBounds = filterAnchor,
-                backdrop = backdrop,
-            ) {
-                Text(
-                    text = stringResource(R.string.models_sort),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            TopLayer {
+                GlassIconDropdownMenu(
+                    show = showFilterMenu,
+                    onDismissRequest = { showFilterMenu = false },
+                    anchor = filterAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = filterEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = false,
                 )
-                sortOptions.forEachIndexed { index, label ->
-                    GlassPopupItem(
-                        text = label,
-                        selected = sortMode == index,
-                        onClick = {
-                            sortMode = index
-                            showFilterMenu = false
-                        },
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.model_task),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                taskFilterOptions.forEachIndexed { index, label ->
-                    GlassPopupItem(
-                        text = label,
-                        selected = taskFilter == index,
-                        onClick = {
-                            taskFilter = index
-                            showFilterMenu = false
-                        },
-                    )
-                }
             }
         }
         GlassBottomSheet(
