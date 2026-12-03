@@ -350,6 +350,8 @@
     <string name="risk_tile_768_desc">One tile covers nine times the area of 256 px, a 4x upscale emits 3072 px per side, devices under memory pressure may get the process killed.</string>
     <string name="models_add">Add model</string>
     <string name="models_tab_empty">No models of this type yet</string>
+    <string name="models_filter">Filter</string>
+    <string name="models_filter_placeholder">Example dialog, the filter options are not wired up yet</string>
     <string name="models_sheet_variant">Default variant</string>
     <string name="models_sheet_after_import">After import</string>
     <string name="models_sheet_after_select">Select it</string>

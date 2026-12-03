@@ -61,6 +61,8 @@ import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
@@ -72,6 +74,7 @@ import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
@@ -125,6 +128,7 @@ fun ModelPage(
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var engineTab by remember { mutableStateOf(0) }
+    var showFilterDialog by remember { mutableStateOf(false) }
 
     val engineTabs = listOf("NCNN", "ONNX")
     val filteredPackages = packages.filter { modelPackage ->
@@ -228,6 +232,18 @@ fun ModelPage(
                     navigationIcon = {
                         BackNavigationIcon(onClick = { navigator.pop() })
                     },
+                    actions = {
+                        GlassIconButton(
+                            onClick = { showFilterDialog = true },
+                            modifier = Modifier.padding(end = 12.dp),
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
+                                contentDescription = stringResource(R.string.models_filter),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
+                        }
+                    },
                     bottomContent = {
                         if (packages.isNotEmpty()) {
                             val tabBackdrop = LocalTopAppBarBackdrop.current
@@ -241,7 +257,7 @@ fun ModelPage(
                                     selectedIndex = engineTab,
                                     onSelect = { engineTab = it },
                                     backdrop = tabBackdrop,
-                                    surfaceAlpha = if (contentUnderTopBar) 1f else 0f,
+                                    surfaceAlpha = 1f,
                                     trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                                     modifier = tabModifier,
                                 )
@@ -357,6 +373,26 @@ fun ModelPage(
                     tint = MiuixTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(24.dp),
                 )
+            }
+        }
+        GlassDialog(
+            show = showFilterDialog,
+            onDismissRequest = { showFilterDialog = false },
+            backdrop = backdrop,
+            title = stringResource(R.string.models_filter),
+            summary = stringResource(R.string.models_filter_placeholder),
+            maxWidth = 340.dp,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassDialogButton(
+                    onClick = { showFilterDialog = false },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = stringResource(R.string.common_confirm),
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
             }
         }
         GlassBottomSheet(
