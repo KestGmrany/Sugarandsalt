@@ -470,10 +470,12 @@ private fun PackageSummary(
                     },
                 ),
             )
-            BasicComponent(
-                title = stringResource(R.string.model_scale),
-                summary = scales,
-            )
+            if (!manifest.task.equals("matting", ignoreCase = true)) {
+                BasicComponent(
+                    title = stringResource(R.string.model_scale),
+                    summary = scales,
+                )
+            }
             BasicComponent(
                 title = stringResource(R.string.model_variants),
                 summary = stringResource(R.string.models_variant_count, variantCount),

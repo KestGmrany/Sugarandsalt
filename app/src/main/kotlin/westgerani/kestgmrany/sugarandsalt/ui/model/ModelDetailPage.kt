@@ -234,8 +234,10 @@ fun ModelDetailPage(
                                 BasicComponent(
                                     title = variant.name,
                                     summary = buildString {
-                                        append("x${variant.scale}")
-                                        append(" · ")
+                                        if (!current.manifest.task.equals("matting", ignoreCase = true)) {
+                                            append("x${variant.scale}")
+                                            append(" · ")
+                                        }
                                         append(variant.modelFile.name)
                                         variant.weightsFile?.let { weights ->
                                             append(" + ")
