@@ -39,7 +39,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.upscale.NcnnUpscaler
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.component.HelpActionIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
 import westgerani.kestgmrany.sugarandsalt.ui.component.rememberRiskPrompt
@@ -115,9 +114,6 @@ fun NcnnSettingsPage(
                         BackNavigationIcon(
                             onClick = { navigator.pop() },
                         )
-                    },
-                    actions = {
-                        HelpActionIcon(onClick = {})
                     },
                 )
             }
