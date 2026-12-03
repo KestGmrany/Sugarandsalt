@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -302,10 +303,11 @@ fun ModelPage(
         reload()
     }
 
-    Box(
+    Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .background(MiuixTheme.colorScheme.background),
+        contentWindowInsets = WindowInsets(0),
     ) {
         Scaffold(
             modifier = Modifier
@@ -560,28 +562,6 @@ fun ModelPage(
                     }
                 }
             }
-            GlassBottomSheet(
-                show = showDetailSheet,
-                onDismissRequest = { showDetailSheet = false },
-                backdrop = backdrop,
-                insideMargin = DpSize(0.dp, 0.dp),
-                title = detailPackage?.name.orEmpty(),
-            ) { sheetPadding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(sheetPadding)
-                        .padding(horizontal = 12.dp)
-                        .navigationBarsPadding()
-                        .padding(bottom = 16.dp),
-                ) {
-                    val detail = detailPackage
-                    if (detail != null) {
-                        DetailContent(pkg = detail)
-                    }
-                }
-            }
         }
         GlassSearchOverlay(
             expanded = showSearch,
@@ -642,13 +622,34 @@ fun ModelPage(
                         ModelCard(
                             model = modelPackage.toCardData(),
                             onDetails = {
-                                showSearch = false
                                 detailPackage = modelPackage
                                 showDetailSheet = true
                             },
                             onDelete = { delete(modelPackage) },
                         )
                     }
+                }
+            }
+        }
+        GlassBottomSheet(
+            show = showDetailSheet,
+            onDismissRequest = { showDetailSheet = false },
+            backdrop = backdrop,
+            insideMargin = DpSize(0.dp, 0.dp),
+            title = detailPackage?.name.orEmpty(),
+        ) { sheetPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(sheetPadding)
+                    .padding(horizontal = 12.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
+            ) {
+                val detail = detailPackage
+                if (detail != null) {
+                    DetailContent(pkg = detail)
                 }
             }
         }
