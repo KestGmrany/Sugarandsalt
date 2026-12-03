@@ -354,6 +354,7 @@
     <string name="models_filter">Filter</string>
     <string name="models_sort">Sort by</string>
     <string name="models_sort_name">Name</string>
+    <string name="models_sort_name_desc">Name descending</string>
     <string name="models_sort_size_asc">Size ascending</string>
     <string name="models_sort_size_desc">Size descending</string>
     <string name="models_task_all">All</string>

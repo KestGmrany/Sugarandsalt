@@ -91,7 +91,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelPrepareResult
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
@@ -120,7 +119,6 @@ fun ModelPage(
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
-    val isInDark = isInDarkTheme()
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
@@ -142,10 +140,14 @@ fun ModelPage(
     var taskFilter by remember { mutableStateOf(0) }
 
     val hasModels = packages.isNotEmpty()
+    val hasTabModels = packages.any { modelPackage ->
+        (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
+    }
 
     val engineTabs = listOf("NCNN", "ONNX")
     val sortOptions = listOf(
         stringResource(R.string.models_sort_name),
+        stringResource(R.string.models_sort_name_desc),
         stringResource(R.string.models_sort_size_asc),
         stringResource(R.string.models_sort_size_desc),
     )
@@ -193,8 +195,9 @@ fun ModelPage(
         }
         .let { list ->
             when (sortMode) {
-                1 -> list.sortedBy { it.sizeBytes }
-                2 -> list.sortedByDescending { it.sizeBytes }
+                1 -> list.sortedByDescending { it.name.lowercase() }
+                2 -> list.sortedBy { it.sizeBytes }
+                3 -> list.sortedByDescending { it.sizeBytes }
                 else -> list.sortedBy { it.name.lowercase() }
             }
         }
@@ -362,7 +365,7 @@ fun ModelPage(
                     .fillMaxSize()
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
-                if (packages.isEmpty()) {
+                if (!hasTabModels) {
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
