@@ -353,8 +353,9 @@
     <string name="models_tab_empty">该类型暂无模型</string>
     <string name="models_filter">筛选</string>
     <string name="models_sort">排序方式</string>
-    <string name="models_sort_name">名称</string>
-    <string name="models_sort_size">体积</string>
+    <string name="models_sort_name">按文件名称排序</string>
+    <string name="models_sort_size">按文件体积排序</string>
+    <string name="models_sort_added">按添加时间排序</string>
     <string name="models_sort_size_asc">体积从小到大</string>
     <string name="models_sort_size_desc">体积从大到小</string>
     <string name="models_task_all">全部</string>

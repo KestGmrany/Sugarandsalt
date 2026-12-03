@@ -64,13 +64,22 @@ object ModelStore {
     fun modelsRoot(context: Context): File =
         File(context.filesDir, MODELS_DIR).apply { if (!exists()) mkdirs() }
 
-    fun listPackages(context: Context): List<UpscalePackage> =
-        modelsRoot(context)
+    private var cachedPackages: List<UpscalePackage>? = null
+    private var cachedRevision = Int.MIN_VALUE
+
+    fun listPackages(context: Context): List<UpscalePackage> {
+        val cached = cachedPackages
+        if (cached != null && cachedRevision == revision) return cached
+        val loaded = modelsRoot(context)
             .listFiles()
             ?.filter { it.isDirectory && !it.name.startsWith(".") }
             ?.mapNotNull { readPackage(it) }
             ?.sortedBy { it.name.lowercase() }
             .orEmpty()
+        cachedPackages = loaded
+        cachedRevision = revision
+        return loaded
+    }
 
     fun readPackage(dir: File): UpscalePackage? {
         val infoFile = File(dir, "info.json")
