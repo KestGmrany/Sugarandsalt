@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -72,10 +73,10 @@ import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
@@ -117,6 +118,8 @@ fun ModelPage(
 
     var packages by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
     var showAddSheet by remember { mutableStateOf(false) }
+    var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
+    var showDetailSheet by remember { mutableStateOf(false) }
     var preparing by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf<ModelPrepareResult.Ready?>(null) }
     var prepareError by remember { mutableStateOf<String?>(null) }
@@ -267,7 +270,10 @@ fun ModelPage(
                                 Box(modifier = Modifier.animateItem()) {
                                     ModelCard(
                                         model = modelPackage.toCardData(),
-                                        onDetails = { navigator.push(Route.ModelDetail(modelPackage.id)) },
+                                        onDetails = {
+                                            detailPackage = modelPackage
+                                            showDetailSheet = true
+                                        },
                                         onDelete = { delete(modelPackage) },
                                     )
                                 }
@@ -353,10 +359,29 @@ fun ModelPage(
                 }
             }
         }
+        GlassBottomSheet(
+            show = showDetailSheet,
+            onDismissRequest = { showDetailSheet = false },
+            backdrop = backdrop,
+            title = detailPackage?.name.orEmpty(),
+        ) { sheetPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(sheetPadding)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+            ) {
+                val detail = detailPackage
+                if (detail != null) {
+                    DetailContent(pkg = detail)
+                }
+            }
+        }
     }
 }
-
-private val AddButtonSize = 56.dp
 
 @Composable
 private fun SheetNotice(text: String) {
@@ -697,4 +722,167 @@ internal fun Long.toReadableSize(): String {
         index++
     }
     return String.format(Locale.getDefault(), "%.1f %s", value, units[index])
+}
+
+@Composable
+private fun DetailContent(pkg: UpscalePackage) {
+    val uriHandler = LocalUriHandler.current
+    val manifest = pkg.manifest
+    val isMatting = manifest.task.equals("matting", ignoreCase = true)
+    val precision = pkg.weightPrecision?.let { value ->
+        WeightPrecision.label(value) +
+            if (pkg.weightPrecisionDetected) {
+                stringResource(R.string.model_weight_precision_detected)
+            } else {
+                ""
+            }
+    } ?: stringResource(R.string.model_weight_precision_unknown)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card {
+            BasicComponent(
+                title = stringResource(R.string.model_task),
+                summary = stringResource(
+                    if (isMatting) R.string.processing_matting else R.string.model_task_upscale,
+                ),
+            )
+            if (!isMatting) {
+                BasicComponent(
+                    title = stringResource(R.string.model_scale),
+                    summary = pkg.scales.joinToString(" · ") { "${it}×" },
+                )
+            }
+            BasicComponent(
+                title = stringResource(R.string.model_format),
+                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
+            )
+            BasicComponent(
+                title = stringResource(R.string.model_weight_precision),
+                summary = precision,
+            )
+            BasicComponent(
+                title = stringResource(R.string.model_input),
+                summary = with(manifest.input) {
+                    stringResource(R.string.model_input_summary, layout, dtype, channels, range) +
+                        if (dynamic) stringResource(R.string.model_dynamic_suffix) else ""
+                },
+            )
+            if (manifest.tiling.tileSize > 0) {
+                BasicComponent(
+                    title = stringResource(R.string.model_tiling),
+                    summary = stringResource(
+                        R.string.model_tiling_summary,
+                        manifest.tiling.tileSize,
+                        manifest.tiling.overlap,
+                    ),
+                )
+            }
+            BasicComponent(
+                title = stringResource(R.string.model_size),
+                summary = pkg.sizeBytes.toReadableSize(),
+            )
+            if (manifest.tags.isNotEmpty()) {
+                BasicComponent(
+                    title = stringResource(R.string.model_tags),
+                    summary = manifest.tags.joinToString(" · "),
+                )
+            }
+            manifest.author?.let { author ->
+                if (author.name.isNotBlank()) {
+                    BasicComponent(
+                        title = stringResource(R.string.model_author),
+                        summary = author.name,
+                    )
+                }
+            }
+        }
+        val repository = manifest.repository
+        val license = manifest.license
+        val authorGithub = manifest.author?.github?.takeIf { it.isNotBlank() }
+        if (repository != null || license != null || authorGithub != null) {
+            Card {
+                repository?.let { uri ->
+                    ArrowPreference(
+                        title = stringResource(R.string.model_repository),
+                        endActions = {
+                            Text(
+                                text = stringResource(R.string.model_tap_to_open),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                maxLines = 1,
+                            )
+                        },
+                        onClick = { uriHandler.openUri(uri) },
+                    )
+                }
+                license?.let { value ->
+                    ArrowPreference(
+                        title = stringResource(R.string.model_license),
+                        endActions = {
+                            Text(
+                                text = value,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        onClick = { uriHandler.openUri(licenseUrl(value)) },
+                    )
+                }
+                authorGithub?.let { uri ->
+                    ArrowPreference(
+                        title = stringResource(R.string.model_author_page),
+                        endActions = {
+                            Text(
+                                text = stringResource(R.string.model_tap_to_open),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                maxLines = 1,
+                            )
+                        },
+                        onClick = { uriHandler.openUri(uri) },
+                    )
+                }
+            }
+        }
+        Card {
+            pkg.models.forEach { model ->
+                BasicComponent(
+                    title = model.name,
+                    summary = buildString {
+                        if (!isMatting) {
+                            append("x${model.scale}")
+                            append(" · ")
+                        }
+                        append(model.modelFile.name)
+                        model.weightsFile?.let { weights ->
+                            append(" + ")
+                            append(weights.name)
+                        }
+                    },
+                )
+            }
+        }
+        pkg.readme?.let { readme ->
+            Card {
+                Text(
+                    text = readme,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+private fun licenseUrl(license: String): String {
+    val trimmed = license.trim()
+    return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        trimmed
+    } else {
+        "https://spdx.org/licenses/${trimmed.replace(" ", "-")}.html"
+    }
 }

@@ -15,7 +15,6 @@ sealed interface Route : NavKey {
     data object Settings : Route
 
     @Serializable
-    data class ModelDetail(val id: String) : Route
 
     @Serializable
     data object NcnnSettings : Route

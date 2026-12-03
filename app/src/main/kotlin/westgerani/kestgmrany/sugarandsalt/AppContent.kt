@@ -16,7 +16,6 @@ import westgerani.kestgmrany.sugarandsalt.navigation.CrossActivityTransition
 import westgerani.kestgmrany.sugarandsalt.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.home.HomePage
-import westgerani.kestgmrany.sugarandsalt.ui.model.ModelDetailPage
 import westgerani.kestgmrany.sugarandsalt.ui.model.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.AboutPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.NcnnSettingsPage
@@ -155,12 +154,6 @@ private fun AppNavHost(
         }
         entry<Route.Settings>(swipeDismiss = swipeBackDirection) {
             SettingsPage(padding = padding)
-        }
-        entry<Route.ModelDetail>(swipeDismiss = swipeBackDirection) { route ->
-            ModelDetailPage(
-                modelId = route.id,
-                padding = padding,
-            )
         }
         entry<Route.NcnnSettings>(swipeDismiss = swipeBackDirection) {
             NcnnSettingsPage(padding = padding)
