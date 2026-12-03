@@ -278,7 +278,7 @@ fun ModelPage(
                                 tabs = engineTabs,
                                 selectedIndex = engineTab,
                                 onSelect = { engineTab = it },
-                                backdrop = backdrop,
+                                backdrop = null,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp)
@@ -780,10 +780,10 @@ private fun DetailContent(pkg: UpscalePackage) {
             }
     } ?: stringResource(R.string.model_weight_precision_unknown)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        pkg.readme?.let { readme ->
+        pkg.readme?.trim()?.takeIf { it.isNotEmpty() }?.let { readme ->
             Card {
                 Text(
-                    text = readme,
+                    text = readme.replace(Regex("\n{3,}"), "\n\n"),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
