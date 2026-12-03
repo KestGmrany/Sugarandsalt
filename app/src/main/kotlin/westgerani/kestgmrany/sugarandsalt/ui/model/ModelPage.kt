@@ -368,12 +368,11 @@ fun ModelPage(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Icon(
+                        Image(
                             painter = painterResource(
                                 if (engineTab == 0) R.drawable.ncnn else R.drawable.onnx_symbol,
                             ),
                             contentDescription = null,
-                            tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
                             modifier = Modifier.size(96.dp),
                         )
                         Text(
