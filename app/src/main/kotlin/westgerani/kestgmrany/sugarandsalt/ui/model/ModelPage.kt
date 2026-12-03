@@ -296,6 +296,7 @@ fun ModelPage(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
+            .background(MiuixTheme.colorScheme.surface)
             .graphicsLayer { alpha = searchBarAlpha.value }
             .then(if (showSearch) Modifier.clearAndSetSemantics { } else Modifier),
         topBar = {
