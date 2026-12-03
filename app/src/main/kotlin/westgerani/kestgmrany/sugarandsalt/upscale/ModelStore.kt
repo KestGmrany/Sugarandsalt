@@ -181,7 +181,7 @@ object ModelStore {
                 .listFiles()
                 ?.filter { it.isDirectory && it.name.startsWith(".import_") }
                 ?.forEach { it.deleteRecursively() }
-        }
+        }.getOrNull()
     }
 
     fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {
