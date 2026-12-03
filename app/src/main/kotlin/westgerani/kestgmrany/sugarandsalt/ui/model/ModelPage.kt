@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
@@ -92,6 +89,7 @@ import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
+import westgerani.kestgmrany.sugarandsalt.utils.LocalTopAppBarBackdrop
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -230,6 +228,34 @@ fun ModelPage(
                     navigationIcon = {
                         BackNavigationIcon(onClick = { navigator.pop() })
                     },
+                    bottomContent = {
+                        if (packages.isNotEmpty()) {
+                            val tabBackdrop = LocalTopAppBarBackdrop.current
+                            val tabModifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .padding(bottom = 12.dp)
+                            if (tabBackdrop != null) {
+                                GlassSegmentedTabRow(
+                                    tabs = engineTabs,
+                                    selectedIndex = engineTab,
+                                    onSelect = { engineTab = it },
+                                    backdrop = tabBackdrop,
+                                    surfaceAlpha = if (contentUnderTopBar) 1f else 0f,
+                                    trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                                    modifier = tabModifier,
+                                )
+                            } else {
+                                GlassTabRow(
+                                    tabs = engineTabs,
+                                    selectedIndex = engineTab,
+                                    onSelect = { engineTab = it },
+                                    backdrop = null,
+                                    modifier = tabModifier,
+                                )
+                            }
+                        }
+                    },
                 )
             }
         },
@@ -242,113 +268,78 @@ fun ModelPage(
             outerPadding = padding,
             extraBottom = bottomInset + 24.dp + AddButtonSize,
         )
-        val listPadding = PaddingValues(
-            start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
-            top = 12.dp,
-            end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
-            bottom = contentPadding.calculateBottomPadding(),
-        )
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (packages.isNotEmpty()) {
-                    val tabBackdrop = backdrop
-                    val tabModifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp)
-                        .padding(top = contentPadding.calculateTopPadding())
-                        .padding(bottom = 12.dp)
-                    if (tabBackdrop != null) {
-                        GlassSegmentedTabRow(
-                            tabs = engineTabs,
-                            selectedIndex = engineTab,
-                            onSelect = { engineTab = it },
-                            backdrop = tabBackdrop,
-                            trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                            modifier = tabModifier,
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+            ) {
+                if (packages.isEmpty()) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Ai.toImageVector(),
+                            contentDescription = null,
+                            tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
+                            modifier = Modifier.size(96.dp),
                         )
-                    } else {
-                        GlassTabRow(
-                            tabs = engineTabs,
-                            selectedIndex = engineTab,
-                            onSelect = { engineTab = it },
-                            backdrop = null,
-                            modifier = tabModifier,
+                        Text(
+                            text = stringResource(R.string.home_no_models),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-                ) {
-                    if (packages.isEmpty()) {
-                        Column(
-                            modifier = Modifier.align(Alignment.Center),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Ai.toImageVector(),
-                                contentDescription = null,
-                                tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
-                                modifier = Modifier.size(96.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.home_no_models),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            state = lazyListState,
-                            overscrollEffect = null,
-                            modifier = Modifier.pageScrollModifiers(
-                                true,
-                                true,
-                                topAppBarScrollBehavior,
-                            ),
-                            contentPadding = listPadding,
-                        ) {
-                            if (filteredPackages.isEmpty()) {
-                                item(key = "modelsTabEmpty") {
-                                    Card(
-                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.models_tab_empty),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        )
-                                    }
+                } else {
+                    LazyColumn(
+                        state = lazyListState,
+                        overscrollEffect = null,
+                        modifier = Modifier.pageScrollModifiers(
+                            true,
+                            true,
+                            topAppBarScrollBehavior,
+                        ),
+                        contentPadding = contentPadding,
+                    ) {
+                        if (filteredPackages.isEmpty()) {
+                            item(key = "modelsTabEmpty") {
+                                Card(
+                                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.models_tab_empty),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
                                 }
                             }
-                            filteredPackages.forEach { modelPackage ->
-                                item(key = modelPackage.id) {
-                                    Box(modifier = Modifier.animateItem()) {
-                                        ModelCard(
-                                            model = modelPackage.toCardData(),
-                                            onDetails = {
-                                                detailPackage = modelPackage
-                                                showDetailSheet = true
-                                            },
-                                            onDelete = { delete(modelPackage) },
-                                        )
-                                    }
+                        }
+                        filteredPackages.forEach { modelPackage ->
+                            item(key = modelPackage.id) {
+                                Box(modifier = Modifier.animateItem()) {
+                                    ModelCard(
+                                        model = modelPackage.toCardData(),
+                                        onDetails = {
+                                            detailPackage = modelPackage
+                                            showDetailSheet = true
+                                        },
+                                        onDelete = { delete(modelPackage) },
+                                    )
                                 }
                             }
-                            item { Spacer(modifier = Modifier.height(12.dp)) }
                         }
-                        VerticalScrollBar(
-                            adapter = rememberScrollBarAdapter(lazyListState),
-                            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                            trackPadding = listPadding,
-                        )
+                        item { Spacer(modifier = Modifier.height(12.dp)) }
                     }
+                    VerticalScrollBar(
+                        adapter = rememberScrollBarAdapter(lazyListState),
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                        trackPadding = contentPadding,
+                    )
                 }
             }
             GlassFloatingActionButton(
