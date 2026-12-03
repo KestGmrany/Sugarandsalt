@@ -129,6 +129,7 @@ fun ModelPage(
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val searchListState = rememberLazyListState()
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
     }
@@ -293,287 +294,344 @@ fun ModelPage(
         reload()
     }
 
-    Scaffold(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface)
-            .graphicsLayer { alpha = searchBarAlpha.value }
-            .then(if (showSearch) Modifier.clearAndSetSemantics { } else Modifier),
-        topBar = {
-            BlurredBar(backdrop, blurActive) {
-                AdaptiveTopAppBar(
-                    title = stringResource(R.string.models_title),
-                    showTopAppBar = true,
-                    isWideScreen = isWideScreen,
-                    scrollBehavior = topAppBarScrollBehavior,
-                    isContentScrolled = contentUnderTopBar,
-                    color = barColor,
-                    navigationIcon = {
-                        BackNavigationIcon(onClick = { navigator.pop() })
-                    },
-                    actions = {
-                        GlassTipIconButton(
-                            onClick = { showSearch = true },
-                            tooltip = stringResource(R.string.models_search),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
-                                contentDescription = stringResource(R.string.models_search),
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        GlassTipIconButton(
-                            onClick = { if (hasModels) showFilterMenu = !showFilterMenu },
-                            tooltip = stringResource(R.string.models_filter),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier
-                                .alpha(if (modelsLoaded && !hasModels) 0.38f else 1f)
-                                .glassPopupAnchor(
-                                    anchor = filterAnchor,
-                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                    floating = true,
-                                ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
-                                contentDescription = stringResource(R.string.models_filter),
+            .background(MiuixTheme.colorScheme.surface),
+    ) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = searchBarAlpha.value }
+                .then(if (showSearch) Modifier.clearAndSetSemantics { } else Modifier),
+            topBar = {
+                BlurredBar(backdrop, blurActive) {
+                    AdaptiveTopAppBar(
+                        title = stringResource(R.string.models_title),
+                        showTopAppBar = true,
+                        isWideScreen = isWideScreen,
+                        scrollBehavior = topAppBarScrollBehavior,
+                        isContentScrolled = contentUnderTopBar,
+                        color = barColor,
+                        navigationIcon = {
+                            BackNavigationIcon(onClick = { navigator.pop() })
+                        },
+                        actions = {
+                            GlassTipIconButton(
+                                onClick = { showSearch = true },
+                                tooltip = stringResource(R.string.models_search),
+                                size = GlassTopAppBarDefaults.ButtonSize,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                                    contentDescription = stringResource(R.string.models_search),
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            GlassTipIconButton(
+                                onClick = { if (hasModels) showFilterMenu = !showFilterMenu },
+                                tooltip = stringResource(R.string.models_filter),
+                                size = GlassTopAppBarDefaults.ButtonSize,
                                 modifier = Modifier
-                                    .size(28.dp)
-                                    .glassPopupAnchorContent(filterAnchor),
-                            )
-                        }
-                    },
-                    bottomContent = {
-                        val tabBackdrop = LocalTopAppBarBackdrop.current
-                        val tabModifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
-                        if (tabBackdrop != null) {
-                            GlassSegmentedTabRow(
-                                tabs = engineTabs,
-                                selectedIndex = engineTab,
-                                onSelect = { engineTab = it },
-                                backdrop = tabBackdrop,
-                                surfaceAlpha = 1f,
-                                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                                modifier = tabModifier,
-                            )
-                        } else {
-                            GlassTabRow(
-                                tabs = engineTabs,
-                                selectedIndex = engineTab,
-                                onSelect = { engineTab = it },
-                                backdrop = null,
-                                modifier = tabModifier,
-                            )
-                        }
-                    },
-                )
-            }
-        },
-    ) { innerPadding ->
-        val bottomInset = with(LocalDensity.current) {
-            LocalAppPageInsets.current.contentInsets.getBottom(this).toDp()
-        }
-        val contentPadding = pageContentPadding(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            extraBottom = bottomInset + 24.dp + AddButtonSize,
-        )
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-            ) {
-                if (!modelsLoaded) {
-                    Box(modifier = Modifier.fillMaxSize())
-                } else if (!hasTabModels) {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Image(
-                            painter = painterResource(
-                                if (engineTab == 0) R.drawable.ncnn else R.drawable.onnx_symbol,
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.size(96.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.home_no_models),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        state = lazyListState,
-                        overscrollEffect = null,
-                        modifier = Modifier.pageScrollModifiers(
-                            true,
-                            true,
-                            topAppBarScrollBehavior,
-                        ),
-                        contentPadding = contentPadding,
-                    ) {
-                        if (filteredPackages.isEmpty()) {
-                            item(key = "modelsTabEmpty") {
-                                Card(
-                                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.models_tab_empty),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        style = MiuixTheme.textStyles.body2,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    )
-                                }
+                                    .alpha(if (modelsLoaded && !hasModels) 0.38f else 1f)
+                                    .glassPopupAnchor(
+                                        anchor = filterAnchor,
+                                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                        floating = true,
+                                    ),
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
+                                    contentDescription = stringResource(R.string.models_filter),
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .glassPopupAnchorContent(filterAnchor),
+                                )
                             }
-                        }
-                        filteredPackages.forEach { modelPackage ->
-                            item(key = modelPackage.id) {
-                                Box(modifier = Modifier.animateItem()) {
-                                    ModelCard(
-                                        model = modelPackage.toCardData(),
-                                        onDetails = {
-                                            detailPackage = modelPackage
-                                            showDetailSheet = true
-                                        },
-                                        onDelete = { delete(modelPackage) },
-                                    )
-                                }
+                        },
+                        bottomContent = {
+                            val tabBackdrop = LocalTopAppBarBackdrop.current
+                            val tabModifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .padding(bottom = 12.dp)
+                            if (tabBackdrop != null) {
+                                GlassSegmentedTabRow(
+                                    tabs = engineTabs,
+                                    selectedIndex = engineTab,
+                                    onSelect = { engineTab = it },
+                                    backdrop = tabBackdrop,
+                                    surfaceAlpha = 1f,
+                                    trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                                    modifier = tabModifier,
+                                )
+                            } else {
+                                GlassTabRow(
+                                    tabs = engineTabs,
+                                    selectedIndex = engineTab,
+                                    onSelect = { engineTab = it },
+                                    backdrop = null,
+                                    modifier = tabModifier,
+                                )
                             }
-                        }
-                        item { Spacer(modifier = Modifier.height(12.dp)) }
-                    }
-                    VerticalScrollBar(
-                        adapter = rememberScrollBarAdapter(lazyListState),
-                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                        trackPadding = contentPadding,
-                    )
-                }
-            }
-            GlassFloatingActionButton(
-                onClick = { packagePicker.launch(arrayOf("*/*")) },
-                backdrop = backdrop,
-                size = AddButtonSize,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 24.dp)
-                    .padding(bottom = bottomInset + 24.dp),
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Symbol.Add.toImageVector(),
-                    contentDescription = stringResource(R.string.models_add),
-                    tint = MiuixTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            TopLayer {
-                GlassIconDropdownMenu(
-                    show = showFilterMenu,
-                    onDismissRequest = { showFilterMenu = false },
-                    anchor = filterAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    },
-                    entries = filterEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = false,
-                )
-                GlassSearchOverlay(
-                    expanded = showSearch,
-                    onDismissRequest = { showSearch = false },
-                    label = stringResource(R.string.models_search),
-                    blurEnabled = blurActive,
-                    searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
-                    closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
-                )
-            }
-        }
-        GlassBottomSheet(
-            show = showAddSheet,
-            onDismissRequest = dismissAddSheet,
-            backdrop = backdrop,
-            insideMargin = DpSize(0.dp, 0.dp),
-            title = stringResource(R.string.models_add),
-            startAction = {
-                GlassIconButton(
-                    onClick = dismissAddSheet,
-                    modifier = Modifier.padding(start = 12.dp),
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-                        contentDescription = stringResource(R.string.common_cancel),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                    )
-                }
-            },
-            endAction = {
-                GlassIconButton(
-                    onClick = confirmImport,
-                    modifier = Modifier.padding(end = 12.dp),
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
-                        contentDescription = stringResource(R.string.common_confirm),
-                        tint = if (prepared != null) {
-                            MiuixTheme.colorScheme.primary
-                        } else {
-                            MiuixTheme.colorScheme.disabledOnSecondaryVariant
                         },
                     )
                 }
             },
-        ) { sheetPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(sheetPadding)
-                    .padding(horizontal = 12.dp)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
-            ) {
-                val ready = prepared
-                val error = prepareError
-                when {
-                    preparing -> SheetNotice(stringResource(R.string.models_prepare_running))
-                    error != null -> SheetNotice(error)
-                    ready != null -> PackageSummary(ready = ready, backdrop = backdrop)
+        ) { innerPadding ->
+            val bottomInset = with(LocalDensity.current) {
+                LocalAppPageInsets.current.contentInsets.getBottom(this).toDp()
+            }
+            val contentPadding = pageContentPadding(
+                innerPadding = innerPadding,
+                outerPadding = padding,
+                extraBottom = bottomInset + 24.dp + AddButtonSize,
+            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                ) {
+                    if (!modelsLoaded) {
+                        Box(modifier = Modifier.fillMaxSize())
+                    } else if (!hasTabModels) {
+                        Column(
+                            modifier = Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Image(
+                                painter = painterResource(
+                                    if (engineTab == 0) R.drawable.ncnn else R.drawable.onnx_symbol,
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(96.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.home_no_models),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            state = lazyListState,
+                            overscrollEffect = null,
+                            modifier = Modifier.pageScrollModifiers(
+                                true,
+                                true,
+                                topAppBarScrollBehavior,
+                            ),
+                            contentPadding = contentPadding,
+                        ) {
+                            if (filteredPackages.isEmpty()) {
+                                item(key = "modelsTabEmpty") {
+                                    Card(
+                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.models_tab_empty),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                            style = MiuixTheme.textStyles.body2,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
+                                }
+                            }
+                            filteredPackages.forEach { modelPackage ->
+                                item(key = modelPackage.id) {
+                                    Box(modifier = Modifier.animateItem()) {
+                                        ModelCard(
+                                            model = modelPackage.toCardData(),
+                                            onDetails = {
+                                                detailPackage = modelPackage
+                                                showDetailSheet = true
+                                            },
+                                            onDelete = { delete(modelPackage) },
+                                        )
+                                    }
+                                }
+                            }
+                            item { Spacer(modifier = Modifier.height(12.dp)) }
+                        }
+                        VerticalScrollBar(
+                            adapter = rememberScrollBarAdapter(lazyListState),
+                            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                            trackPadding = contentPadding,
+                        )
+                    }
+                }
+                GlassFloatingActionButton(
+                    onClick = { packagePicker.launch(arrayOf("*/*")) },
+                    backdrop = backdrop,
+                    size = AddButtonSize,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 24.dp)
+                        .padding(bottom = bottomInset + 24.dp),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                        contentDescription = stringResource(R.string.models_add),
+                        tint = MiuixTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                TopLayer {
+                    GlassIconDropdownMenu(
+                        show = showFilterMenu,
+                        onDismissRequest = { showFilterMenu = false },
+                        anchor = filterAnchor,
+                        anchorContent = {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
+                                contentDescription = null,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        },
+                        entries = filterEntries,
+                        backdrop = backdrop,
+                        collapseOnSelection = false,
+                )
+            }
+            }
+            GlassBottomSheet(
+                show = showAddSheet,
+                onDismissRequest = dismissAddSheet,
+                backdrop = backdrop,
+                insideMargin = DpSize(0.dp, 0.dp),
+                title = stringResource(R.string.models_add),
+                startAction = {
+                    GlassIconButton(
+                        onClick = dismissAddSheet,
+                        modifier = Modifier.padding(start = 12.dp),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                            contentDescription = stringResource(R.string.common_cancel),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                },
+                endAction = {
+                    GlassIconButton(
+                        onClick = confirmImport,
+                        modifier = Modifier.padding(end = 12.dp),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                            contentDescription = stringResource(R.string.common_confirm),
+                            tint = if (prepared != null) {
+                                MiuixTheme.colorScheme.primary
+                            } else {
+                                MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                            },
+                        )
+                    }
+                },
+            ) { sheetPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(sheetPadding)
+                        .padding(horizontal = 12.dp)
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp),
+                ) {
+                    val ready = prepared
+                    val error = prepareError
+                    when {
+                        preparing -> SheetNotice(stringResource(R.string.models_prepare_running))
+                        error != null -> SheetNotice(error)
+                        ready != null -> PackageSummary(ready = ready, backdrop = backdrop)
+                    }
+                }
+            }
+            GlassBottomSheet(
+                show = showDetailSheet,
+                onDismissRequest = { showDetailSheet = false },
+                backdrop = backdrop,
+                insideMargin = DpSize(0.dp, 0.dp),
+                title = detailPackage?.name.orEmpty(),
+            ) { sheetPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(sheetPadding)
+                        .padding(horizontal = 12.dp)
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp),
+                ) {
+                    val detail = detailPackage
+                    if (detail != null) {
+                        DetailContent(pkg = detail)
+                    }
                 }
             }
         }
-        GlassBottomSheet(
-            show = showDetailSheet,
-            onDismissRequest = { showDetailSheet = false },
-            backdrop = backdrop,
-            insideMargin = DpSize(0.dp, 0.dp),
-            title = detailPackage?.name.orEmpty(),
-        ) { sheetPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(sheetPadding)
-                    .padding(horizontal = 12.dp)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
+        GlassSearchOverlay(
+            expanded = showSearch,
+            onDismissRequest = { showSearch = false },
+            label = stringResource(R.string.models_search),
+            scrollOffset = {
+                if (searchListState.firstVisibleItemIndex > 0) {
+                    Float.MAX_VALUE
+                } else {
+                    searchListState.firstVisibleItemScrollOffset.toFloat()
+                }
+            },
+            blurEnabled = blurActive,
+            searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
+            closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+        ) { query ->
+            val keyword = query.trim()
+            val searchResults = remember(keyword, packages) {
+                if (keyword.isEmpty()) {
+                    emptyList()
+                } else {
+                    val lower = keyword.lowercase()
+                    packages.filter { modelPackage ->
+                        modelPackage.name.lowercase().contains(lower) ||
+                            modelPackage.id.lowercase().contains(lower) ||
+                            modelPackage.tags.any { tag -> tag.lowercase().contains(lower) }
+                    }
+                }
+            }
+            LazyColumn(
+                state = searchListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 52.dp),
             ) {
-                val detail = detailPackage
-                if (detail != null) {
-                    DetailContent(pkg = detail)
+                if (keyword.isNotEmpty() && searchResults.isEmpty()) {
+                    item(key = "searchEmpty") {
+                        Text(
+                            text = stringResource(R.string.models_search_empty),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+                searchResults.forEach { modelPackage ->
+                    item(key = modelPackage.id) {
+                        ModelCard(
+                            model = modelPackage.toCardData(),
+                            onDetails = {
+                                showSearch = false
+                                detailPackage = modelPackage
+                                showDetailSheet = true
+                            },
+                            onDelete = { delete(modelPackage) },
+                        )
+                    }
                 }
             }
         }
