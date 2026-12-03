@@ -186,7 +186,7 @@
     <string name="model_params">模型参数</string>
     <string name="model_input">输入</string>
     <string name="model_tiling">分块</string>
-    <string name="model_engine">引擎</string>
+    <string name="model_format">模型格式</string>
     <string name="model_weight_precision">权重精度</string>
     <string name="model_weight_precision_unknown">未声明</string>
     <string name="model_weight_precision_detected">（探测）</string>

@@ -186,7 +186,7 @@
     <string name="model_params">Model parameters</string>
     <string name="model_input">Input</string>
     <string name="model_tiling">Tiling</string>
-    <string name="model_engine">Engine</string>
+    <string name="model_format">Model format</string>
     <string name="model_weight_precision">Weight precision</string>
     <string name="model_weight_precision_unknown">Not declared</string>
     <string name="model_weight_precision_detected"> (detected)</string>

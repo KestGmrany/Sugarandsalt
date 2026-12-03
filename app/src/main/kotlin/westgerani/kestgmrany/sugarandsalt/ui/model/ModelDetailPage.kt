@@ -188,11 +188,11 @@ fun ModelDetailPage(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
                             BasicComponent(
-                                title = stringResource(R.string.model_engine),
+                                title = stringResource(R.string.model_format),
                                 summary = if (current.manifest.engine.equals("ncnn", ignoreCase = true)) {
                                     "NCNN"
                                 } else {
-                                    "ONNX Runtime"
+                                    "ONNX"
                                 },
                             )
                             BasicComponent(

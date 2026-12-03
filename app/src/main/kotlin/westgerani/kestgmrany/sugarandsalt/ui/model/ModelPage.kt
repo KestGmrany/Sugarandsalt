@@ -446,8 +446,8 @@ private fun PackageSummary(
         }
         Card {
             BasicComponent(
-                title = stringResource(R.string.model_engine),
-                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX Runtime",
+                title = stringResource(R.string.model_format),
+                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
             )
             BasicComponent(
                 title = stringResource(R.string.model_weight_precision),
@@ -509,29 +509,13 @@ private fun PackageSummary(
                     )
                 }
             }
-            manifest.license?.let { license ->
-                if (license.isNotBlank()) {
-                    BasicComponent(
-                        title = stringResource(R.string.model_license),
-                        summary = license,
-                    )
-                }
-            }
-            manifest.repository?.let { repository ->
-                if (repository.isNotBlank()) {
-                    BasicComponent(
-                        title = stringResource(R.string.model_repository),
-                        summary = repository,
-                    )
-                }
-            }
         }
     }
 }
 
 private data class ModelCardData(
     val name: String,
-    val engine: String,
+    val format: String,
     val precision: String?,
     val task: ModelTask,
     val scales: String,
@@ -546,7 +530,7 @@ private enum class ModelTask(@StringRes val labelRes: Int) {
 
 private fun UpscalePackage.toCardData(): ModelCardData = ModelCardData(
     name = name,
-    engine = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX Runtime",
+    format = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
     precision = weightPrecision?.let { WeightPrecision.label(it) },
     task = if (manifest.task.equals("matting", ignoreCase = true)) ModelTask.Matting else ModelTask.Upscale,
     scales = scales.joinToString("/"),
@@ -583,7 +567,7 @@ private fun ModelCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                ModelTag(text = model.engine)
+                ModelTag(text = model.format)
                 model.precision?.let { precision ->
                     ModelTag(text = precision)
                 }
