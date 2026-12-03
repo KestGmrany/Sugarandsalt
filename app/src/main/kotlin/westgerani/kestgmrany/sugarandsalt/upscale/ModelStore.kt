@@ -176,12 +176,13 @@ object ModelStore {
     }
 
     fun cleanStaleImports(context: Context) {
-        runCatching {
+        try {
             modelsRoot(context)
                 .listFiles()
                 ?.filter { it.isDirectory && it.name.startsWith(".import_") }
                 ?.forEach { it.deleteRecursively() }
-        }.getOrNull()
+        } catch (_: Exception) {
+        }
     }
 
     fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {

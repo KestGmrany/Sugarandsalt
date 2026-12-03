@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -74,6 +75,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
@@ -112,6 +114,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 import java.util.Locale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
@@ -139,6 +142,7 @@ fun ModelPage(
     var engineTab by remember { mutableStateOf(0) }
     var showFilterMenu by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
+    val searchBarAlpha = rememberGlassSearchBarAlpha(showSearch)
     val filterAnchor = rememberGlassPopupAnchor()
     var sortMode by remember { mutableStateOf(0) }
     var taskFilter by remember { mutableStateOf(0) }
@@ -290,6 +294,10 @@ fun ModelPage(
     }
 
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = searchBarAlpha.value }
+            .then(if (showSearch) Modifier.clearAndSetSemantics { } else Modifier),
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
@@ -483,15 +491,15 @@ fun ModelPage(
                     backdrop = backdrop,
                     collapseOnSelection = false,
                 )
+                GlassSearchOverlay(
+                    expanded = showSearch,
+                    onDismissRequest = { showSearch = false },
+                    label = stringResource(R.string.models_search),
+                    blurEnabled = blurActive,
+                    searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
+                    closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+                )
             }
-            GlassSearchOverlay(
-                expanded = showSearch,
-                onDismissRequest = { showSearch = false },
-                label = stringResource(R.string.models_search),
-                blurEnabled = blurActive,
-                searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
-                closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
-            )
         }
         GlassBottomSheet(
             show = showAddSheet,
