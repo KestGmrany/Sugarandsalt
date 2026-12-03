@@ -163,6 +163,10 @@ private fun SettingsContent(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
+                        title = stringResource(R.string.settings_storage),
+                        onClick = { navigator.push(Route.StorageUsage) },
+                    )
+                    ArrowPreference(
                         title = stringResource(R.string.settings_about),
                         onClick = { navigator.push(Route.About) },
                     )

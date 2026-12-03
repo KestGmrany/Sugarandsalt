@@ -61,8 +61,6 @@ import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
@@ -94,6 +92,7 @@ import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.LocalTopAppBarBackdrop
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
+import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
@@ -128,12 +127,40 @@ fun ModelPage(
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var engineTab by remember { mutableStateOf(0) }
-    var showFilterDialog by remember { mutableStateOf(false) }
+    var showFilterSheet by remember { mutableStateOf(false) }
+    var sortMode by remember { mutableStateOf(0) }
+    var taskFilter by remember { mutableStateOf(0) }
 
     val engineTabs = listOf("NCNN", "ONNX")
-    val filteredPackages = packages.filter { modelPackage ->
-        (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
-    }
+    val sortOptions = listOf(
+        stringResource(R.string.models_sort_name),
+        stringResource(R.string.models_sort_size_asc),
+        stringResource(R.string.models_sort_size_desc),
+    )
+    val taskFilterOptions = listOf(
+        stringResource(R.string.models_task_all),
+        stringResource(R.string.models_task_upscale),
+        stringResource(R.string.models_task_matting),
+    )
+    val filteredPackages = packages
+        .filter { modelPackage ->
+            (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
+        }
+        .filter { modelPackage ->
+            val isMatting = modelPackage.manifest.task.equals("matting", ignoreCase = true)
+            when (taskFilter) {
+                1 -> !isMatting
+                2 -> isMatting
+                else -> true
+            }
+        }
+        .let { list ->
+            when (sortMode) {
+                1 -> list.sortedBy { it.sizeBytes }
+                2 -> list.sortedByDescending { it.sizeBytes }
+                else -> list.sortedBy { it.name.lowercase() }
+            }
+        }
     var preparing by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf<ModelPrepareResult.Ready?>(null) }
     var prepareError by remember { mutableStateOf<String?>(null) }
@@ -233,16 +260,11 @@ fun ModelPage(
                         BackNavigationIcon(onClick = { navigator.pop() })
                     },
                     actions = {
-                        GlassIconButton(
-                            onClick = { showFilterDialog = true },
-                            modifier = Modifier.padding(end = 12.dp),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
-                                contentDescription = stringResource(R.string.models_filter),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
+                        AdaptiveIconButton(
+                            onClick = { showFilterSheet = true },
+                            icon = MiuixIcons.Symbol.Filter.toImageVector(),
+                            contentDescription = stringResource(R.string.models_filter),
+                        )
                     },
                     bottomContent = {
                         if (packages.isNotEmpty()) {
@@ -375,22 +397,37 @@ fun ModelPage(
                 )
             }
         }
-        GlassDialog(
-            show = showFilterDialog,
-            onDismissRequest = { showFilterDialog = false },
+        GlassBottomSheet(
+            show = showFilterSheet,
+            onDismissRequest = { showFilterSheet = false },
             backdrop = backdrop,
+            insideMargin = DpSize(0.dp, 0.dp),
             title = stringResource(R.string.models_filter),
-            summary = stringResource(R.string.models_filter_placeholder),
-            maxWidth = 340.dp,
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassDialogButton(
-                    onClick = { showFilterDialog = false },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.common_confirm),
-                        style = MiuixTheme.textStyles.button,
+        ) { sheetPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(sheetPadding)
+                    .padding(horizontal = 12.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Card {
+                    AdaptiveDropdownPreference(
+                        backdrop = backdrop,
+                        title = stringResource(R.string.models_sort),
+                        items = sortOptions,
+                        selectedIndex = sortMode.coerceIn(0, sortOptions.lastIndex),
+                        onSelectedIndexChange = { sortMode = it },
+                    )
+                    AdaptiveDropdownPreference(
+                        backdrop = backdrop,
+                        title = stringResource(R.string.model_task),
+                        items = taskFilterOptions,
+                        selectedIndex = taskFilter.coerceIn(0, taskFilterOptions.lastIndex),
+                        onSelectedIndexChange = { taskFilter = it },
                     )
                 }
             }
