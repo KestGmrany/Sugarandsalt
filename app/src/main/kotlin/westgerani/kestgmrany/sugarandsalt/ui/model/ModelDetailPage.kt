@@ -188,6 +188,16 @@ fun ModelDetailPage(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
                             BasicComponent(
+                                title = stringResource(R.string.model_task),
+                                summary = stringResource(
+                                    if (current.manifest.task.equals("matting", ignoreCase = true)) {
+                                        R.string.processing_matting
+                                    } else {
+                                        R.string.model_task_upscale
+                                    },
+                                ),
+                            )
+                            BasicComponent(
                                 title = stringResource(R.string.model_format),
                                 summary = if (current.manifest.engine.equals("ncnn", ignoreCase = true)) {
                                     "NCNN"

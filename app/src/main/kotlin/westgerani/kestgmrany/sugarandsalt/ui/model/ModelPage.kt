@@ -446,21 +446,6 @@ private fun PackageSummary(
         }
         Card {
             BasicComponent(
-                title = stringResource(R.string.model_format),
-                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
-            )
-            BasicComponent(
-                title = stringResource(R.string.model_weight_precision),
-                summary = ready.weightPrecision?.let { value ->
-                    WeightPrecision.label(value) +
-                        if (ready.weightPrecisionDetected) {
-                            stringResource(R.string.model_weight_precision_detected)
-                        } else {
-                            ""
-                        }
-                } ?: stringResource(R.string.model_weight_precision_unknown),
-            )
-            BasicComponent(
                 title = stringResource(R.string.model_task),
                 summary = stringResource(
                     if (manifest.task.equals("matting", ignoreCase = true)) {
@@ -477,9 +462,30 @@ private fun PackageSummary(
                 )
             }
             BasicComponent(
+                title = stringResource(R.string.model_format),
+                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
+            )
+            BasicComponent(
+                title = stringResource(R.string.model_weight_precision),
+                summary = ready.weightPrecision?.let { value ->
+                    WeightPrecision.label(value) +
+                        if (ready.weightPrecisionDetected) {
+                            stringResource(R.string.model_weight_precision_detected)
+                        } else {
+                            ""
+                        }
+                } ?: stringResource(R.string.model_weight_precision_unknown),
+            )
+            BasicComponent(
                 title = stringResource(R.string.model_variants),
                 summary = stringResource(R.string.models_variant_count, variantCount),
             )
+            if (manifest.tags.isNotEmpty()) {
+                BasicComponent(
+                    title = stringResource(R.string.model_tags),
+                    summary = manifest.tags.joinToString(" · "),
+                )
+            }
             BasicComponent(
                 title = stringResource(R.string.model_input),
                 summary = with(manifest.input) {
@@ -495,12 +501,6 @@ private fun PackageSummary(
                         manifest.tiling.tileSize,
                         manifest.tiling.overlap,
                     ),
-                )
-            }
-            if (manifest.tags.isNotEmpty()) {
-                BasicComponent(
-                    title = stringResource(R.string.model_tags),
-                    summary = manifest.tags.joinToString(" · "),
                 )
             }
             manifest.author?.let { author ->
