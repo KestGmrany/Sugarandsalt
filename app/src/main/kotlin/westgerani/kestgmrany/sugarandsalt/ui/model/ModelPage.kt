@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -139,6 +140,8 @@ fun ModelPage(
     val filterAnchor = rememberGlassPopupAnchor()
     var sortMode by remember { mutableStateOf(0) }
     var taskFilter by remember { mutableStateOf(0) }
+
+    val hasModels = packages.isNotEmpty()
 
     val engineTabs = listOf("NCNN", "ONNX")
     val sortOptions = listOf(
@@ -295,14 +298,16 @@ fun ModelPage(
                     },
                     actions = {
                         GlassTipIconButton(
-                            onClick = { showFilterMenu = !showFilterMenu },
+                            onClick = { if (hasModels) showFilterMenu = !showFilterMenu },
                             tooltip = stringResource(R.string.models_filter),
                             size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.glassPopupAnchor(
-                                anchor = filterAnchor,
-                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                floating = true,
-                            ),
+                            modifier = Modifier
+                                .alpha(if (hasModels) 1f else 0.38f)
+                                .glassPopupAnchor(
+                                    anchor = filterAnchor,
+                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                    floating = true,
+                                ),
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Filter.toImageVector(),
@@ -314,31 +319,29 @@ fun ModelPage(
                         }
                     },
                     bottomContent = {
-                        if (packages.isNotEmpty()) {
-                            val tabBackdrop = LocalTopAppBarBackdrop.current
-                            val tabModifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp)
-                            if (tabBackdrop != null) {
-                                GlassSegmentedTabRow(
-                                    tabs = engineTabs,
-                                    selectedIndex = engineTab,
-                                    onSelect = { engineTab = it },
-                                    backdrop = tabBackdrop,
-                                    surfaceAlpha = 1f,
-                                    trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                                    modifier = tabModifier,
-                                )
-                            } else {
-                                GlassTabRow(
-                                    tabs = engineTabs,
-                                    selectedIndex = engineTab,
-                                    onSelect = { engineTab = it },
-                                    backdrop = null,
-                                    modifier = tabModifier,
-                                )
-                            }
+                        val tabBackdrop = LocalTopAppBarBackdrop.current
+                        val tabModifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp)
+                        if (tabBackdrop != null) {
+                            GlassSegmentedTabRow(
+                                tabs = engineTabs,
+                                selectedIndex = engineTab,
+                                onSelect = { engineTab = it },
+                                backdrop = tabBackdrop,
+                                surfaceAlpha = 1f,
+                                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                                modifier = tabModifier,
+                            )
+                        } else {
+                            GlassTabRow(
+                                tabs = engineTabs,
+                                selectedIndex = engineTab,
+                                onSelect = { engineTab = it },
+                                backdrop = null,
+                                modifier = tabModifier,
+                            )
                         }
                     },
                 )
@@ -366,7 +369,9 @@ fun ModelPage(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Ai.toImageVector(),
+                            painter = painterResource(
+                                if (engineTab == 0) R.drawable.ncnn else R.drawable.onnx_symbol,
+                            ),
                             contentDescription = null,
                             tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
                             modifier = Modifier.size(96.dp),
