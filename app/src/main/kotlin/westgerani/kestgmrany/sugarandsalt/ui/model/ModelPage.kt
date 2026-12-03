@@ -130,6 +130,7 @@ fun ModelPage(
     val scope = rememberCoroutineScope()
 
     var packages by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
+    var modelsLoaded by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
@@ -225,6 +226,7 @@ fun ModelPage(
 
     suspend fun reload() {
         packages = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
+        modelsLoaded = true
     }
 
     val dismissAddSheet: () -> Unit = {
@@ -322,7 +324,7 @@ fun ModelPage(
                             tooltip = stringResource(R.string.models_filter),
                             size = GlassTopAppBarDefaults.ButtonSize,
                             modifier = Modifier
-                                .alpha(if (hasModels) 1f else 0.38f)
+                                .alpha(if (modelsLoaded && !hasModels) 0.38f else 1f)
                                 .glassPopupAnchor(
                                     anchor = filterAnchor,
                                     cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
@@ -382,7 +384,9 @@ fun ModelPage(
                     .fillMaxSize()
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
-                if (!hasTabModels) {
+                if (!modelsLoaded) {
+                    Box(modifier = Modifier.fillMaxSize())
+                } else if (!hasTabModels) {
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
