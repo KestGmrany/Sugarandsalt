@@ -138,9 +138,6 @@ object ModelStore {
         return listModels(context).firstOrNull { it.id == id }
     }
 
-    fun findPackage(context: Context, packageId: String): UpscalePackage? =
-        listPackages(context).firstOrNull { it.id == packageId }
-
     fun importModel(context: Context, uri: Uri): ModelImportResult {
         val result = ModelPackage.import(context, uri)
         if (result is ModelImportResult.Success) {

@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,6 +62,8 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
@@ -88,7 +91,6 @@ import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
-import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
@@ -120,6 +122,12 @@ fun ModelPage(
     var showAddSheet by remember { mutableStateOf(false) }
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
+    var engineTab by remember { mutableStateOf(0) }
+
+    val engineTabs = listOf("NCNN", "ONNX")
+    val filteredPackages = packages.filter { modelPackage ->
+        (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
+    }
     var preparing by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf<ModelPrepareResult.Ready?>(null) }
     var prepareError by remember { mutableStateOf<String?>(null) }
@@ -265,7 +273,36 @@ fun ModelPage(
                         ),
                         contentPadding = contentPadding,
                     ) {
-                        packages.forEach { modelPackage ->
+                        item(key = "modelsTabs") {
+                            GlassTabRow(
+                                tabs = engineTabs,
+                                selectedIndex = engineTab,
+                                onSelect = { engineTab = it },
+                                backdrop = backdrop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(top = 12.dp)
+                                    .padding(bottom = 12.dp),
+                            )
+                        }
+                        if (filteredPackages.isEmpty()) {
+                            item(key = "modelsTabEmpty") {
+                                Card(
+                                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.models_tab_empty),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
+                        }
+                        filteredPackages.forEach { modelPackage ->
                             item(key = modelPackage.id) {
                                 Box(modifier = Modifier.animateItem()) {
                                     ModelCard(
@@ -309,24 +346,24 @@ fun ModelPage(
             show = showAddSheet,
             onDismissRequest = dismissAddSheet,
             backdrop = backdrop,
+            insideMargin = DpSize(0.dp, 0.dp),
             title = stringResource(R.string.models_add),
             startAction = {
-                GlassTipIconButton(
+                GlassIconButton(
                     onClick = dismissAddSheet,
-                    tooltip = stringResource(R.string.common_cancel),
+                    modifier = Modifier.padding(start = 12.dp),
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
                         contentDescription = stringResource(R.string.common_cancel),
                         tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
                     )
                 }
             },
             endAction = {
-                GlassTipIconButton(
+                GlassIconButton(
                     onClick = confirmImport,
-                    tooltip = stringResource(R.string.common_confirm),
+                    modifier = Modifier.padding(end = 12.dp),
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
@@ -336,7 +373,6 @@ fun ModelPage(
                         } else {
                             MiuixTheme.colorScheme.disabledOnSecondaryVariant
                         },
-                        modifier = Modifier.size(24.dp),
                     )
                 }
             },
@@ -346,9 +382,9 @@ fun ModelPage(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(sheetPadding)
-                    .navigationBarsPadding()
                     .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
             ) {
                 val ready = prepared
                 val error = prepareError
@@ -363,6 +399,7 @@ fun ModelPage(
             show = showDetailSheet,
             onDismissRequest = { showDetailSheet = false },
             backdrop = backdrop,
+            insideMargin = DpSize(0.dp, 0.dp),
             title = detailPackage?.name.orEmpty(),
         ) { sheetPadding ->
             Column(
@@ -370,9 +407,9 @@ fun ModelPage(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(sheetPadding)
-                    .navigationBarsPadding()
                     .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
             ) {
                 val detail = detailPackage
                 if (detail != null) {
@@ -731,6 +768,9 @@ private fun DetailContent(pkg: UpscalePackage) {
     val uriHandler = LocalUriHandler.current
     val manifest = pkg.manifest
     val isMatting = manifest.task.equals("matting", ignoreCase = true)
+    val repository = manifest.repository
+    val license = manifest.license
+    val authorGithub = manifest.author?.github?.takeIf { it.isNotBlank() }
     val precision = pkg.weightPrecision?.let { value ->
         WeightPrecision.label(value) +
             if (pkg.weightPrecisionDetected) {
@@ -740,6 +780,18 @@ private fun DetailContent(pkg: UpscalePackage) {
             }
     } ?: stringResource(R.string.model_weight_precision_unknown)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        pkg.readme?.let { readme ->
+            Card {
+                Text(
+                    text = readme,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurface,
+                )
+            }
+        }
         Card {
             BasicComponent(
                 title = stringResource(R.string.model_task),
@@ -797,9 +849,24 @@ private fun DetailContent(pkg: UpscalePackage) {
                 }
             }
         }
-        val repository = manifest.repository
-        val license = manifest.license
-        val authorGithub = manifest.author?.github?.takeIf { it.isNotBlank() }
+        Card {
+            pkg.models.forEach { model ->
+                BasicComponent(
+                    title = model.name,
+                    summary = buildString {
+                        if (!isMatting) {
+                            append("x${model.scale}")
+                            append(" · ")
+                        }
+                        append(model.modelFile.name)
+                        model.weightsFile?.let { weights ->
+                            append(" + ")
+                            append(weights.name)
+                        }
+                    },
+                )
+            }
+        }
         if (repository != null || license != null || authorGithub != null) {
             Card {
                 repository?.let { uri ->
@@ -847,38 +914,9 @@ private fun DetailContent(pkg: UpscalePackage) {
                 }
             }
         }
-        Card {
-            pkg.models.forEach { model ->
-                BasicComponent(
-                    title = model.name,
-                    summary = buildString {
-                        if (!isMatting) {
-                            append("x${model.scale}")
-                            append(" · ")
-                        }
-                        append(model.modelFile.name)
-                        model.weightsFile?.let { weights ->
-                            append(" + ")
-                            append(weights.name)
-                        }
-                    },
-                )
-            }
-        }
-        pkg.readme?.let { readme ->
-            Card {
-                Text(
-                    text = readme,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-            }
-        }
     }
 }
+
 
 private fun licenseUrl(license: String): String {
     val trimmed = license.trim()
