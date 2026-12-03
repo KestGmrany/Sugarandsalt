@@ -38,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -63,6 +66,8 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -127,7 +132,8 @@ fun ModelPage(
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var engineTab by remember { mutableStateOf(0) }
-    var showFilterSheet by remember { mutableStateOf(false) }
+    var showFilterMenu by remember { mutableStateOf(false) }
+    var filterAnchor by remember { mutableStateOf(Rect.Zero) }
     var sortMode by remember { mutableStateOf(0) }
     var taskFilter by remember { mutableStateOf(0) }
 
@@ -261,9 +267,12 @@ fun ModelPage(
                     },
                     actions = {
                         AdaptiveIconButton(
-                            onClick = { showFilterSheet = true },
+                            onClick = { showFilterMenu = true },
                             icon = MiuixIcons.Symbol.Filter.toImageVector(),
                             contentDescription = stringResource(R.string.models_filter),
+                            modifier = Modifier.onGloballyPositioned { coordinates ->
+                                filterAnchor = coordinates.boundsInWindow()
+                            },
                         )
                     },
                     bottomContent = {
@@ -397,39 +406,43 @@ fun ModelPage(
                 )
             }
         }
-        GlassBottomSheet(
-            show = showFilterSheet,
-            onDismissRequest = { showFilterSheet = false },
+        GlassPopup(
+            show = showFilterMenu,
+            onDismissRequest = { showFilterMenu = false },
+            anchorBounds = filterAnchor,
             backdrop = backdrop,
-            insideMargin = DpSize(0.dp, 0.dp),
-            title = stringResource(R.string.models_filter),
-        ) { sheetPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(sheetPadding)
-                    .padding(horizontal = 12.dp)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Card {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.models_sort),
-                        items = sortOptions,
-                        selectedIndex = sortMode.coerceIn(0, sortOptions.lastIndex),
-                        onSelectedIndexChange = { sortMode = it },
-                    )
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.model_task),
-                        items = taskFilterOptions,
-                        selectedIndex = taskFilter.coerceIn(0, taskFilterOptions.lastIndex),
-                        onSelectedIndexChange = { taskFilter = it },
-                    )
-                }
+        ) {
+            Text(
+                text = stringResource(R.string.models_sort),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            sortOptions.forEachIndexed { index, label ->
+                GlassPopupItem(
+                    text = label,
+                    selected = sortMode == index,
+                    onClick = {
+                        sortMode = index
+                        showFilterMenu = false
+                    },
+                )
+            }
+            Text(
+                text = stringResource(R.string.model_task),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            taskFilterOptions.forEachIndexed { index, label ->
+                GlassPopupItem(
+                    text = label,
+                    selected = taskFilter == index,
+                    onClick = {
+                        taskFilter = index
+                        showFilterMenu = false
+                    },
+                )
             }
         }
         GlassBottomSheet(
