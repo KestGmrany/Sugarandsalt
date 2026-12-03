@@ -67,6 +67,7 @@ import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
@@ -84,6 +85,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -136,6 +138,7 @@ fun ModelPage(
     var showDetailSheet by remember { mutableStateOf(false) }
     var engineTab by remember { mutableStateOf(0) }
     var showFilterMenu by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
     val filterAnchor = rememberGlassPopupAnchor()
     var sortMode by remember { mutableStateOf(0) }
     var taskFilter by remember { mutableStateOf(0) }
@@ -300,6 +303,18 @@ fun ModelPage(
                         BackNavigationIcon(onClick = { navigator.pop() })
                     },
                     actions = {
+                        GlassTipIconButton(
+                            onClick = { showSearch = true },
+                            tooltip = stringResource(R.string.models_search),
+                            size = GlassTopAppBarDefaults.ButtonSize,
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                                contentDescription = stringResource(R.string.models_search),
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
                         GlassTipIconButton(
                             onClick = { if (hasModels) showFilterMenu = !showFilterMenu },
                             tooltip = stringResource(R.string.models_filter),
@@ -469,6 +484,14 @@ fun ModelPage(
                     collapseOnSelection = false,
                 )
             }
+            GlassSearchOverlay(
+                expanded = showSearch,
+                onDismissRequest = { showSearch = false },
+                label = stringResource(R.string.models_search),
+                blurEnabled = blurActive,
+                searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
+                closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+            )
         }
         GlassBottomSheet(
             show = showAddSheet,

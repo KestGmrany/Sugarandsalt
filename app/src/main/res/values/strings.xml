@@ -352,12 +352,10 @@
     <string name="models_add">Add model</string>
     <string name="models_tab_empty">No models of this type yet</string>
     <string name="models_filter">Filter</string>
-    <string name="models_sort">Sort by</string>
+    <string name="models_search">Search models</string>
     <string name="models_sort_name">Sort by name</string>
     <string name="models_sort_size">Sort by size</string>
     <string name="models_sort_added">Sort by date added</string>
-    <string name="models_sort_size_asc">Size ascending</string>
-    <string name="models_sort_size_desc">Size descending</string>
     <string name="models_task_all">All</string>
     <string name="models_task_upscale">Upscale only</string>
     <string name="models_task_matting">Matting only</string>
