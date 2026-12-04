@@ -279,7 +279,7 @@ fun LayeredCardStack(
                         CardSlot(anchorIndex - 3, 3f - travel, travel),
                         CardSlot(anchorIndex - 2, 2f - travel, 1f),
                         CardSlot(anchorIndex, 0f, 1f),
-                        CardSlot(anchorIndex - 1, travel - 1f, travel),
+                        CardSlot(anchorIndex - 1, travel - 1f, 1f),
                     )
                 } else {
                     listOf(
