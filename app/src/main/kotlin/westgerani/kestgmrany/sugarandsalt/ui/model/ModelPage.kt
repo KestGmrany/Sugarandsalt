@@ -397,7 +397,7 @@ fun ModelPage(
                                 selectedIndex = engineTab,
                                 onSelect = { engineTab = it },
                                 backdrop = backdrop ?: tabFallbackBackdrop,
-                                surfaceAlpha = if (blurActive && contentUnderTopBar) 1f else 0f,
+                                surfaceAlpha = if (contentUnderTopBar) 1f else 0f,
                                 material = GlassSegmentedTabRowDefaults.material(),
                                 shadow = GlassShadows.Float,
                                 trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
@@ -420,7 +420,7 @@ fun ModelPage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                        .layerBackdrop(backdrop ?: tabFallbackBackdrop),
                 ) {
                     if (!modelsLoaded) {
                         Box(modifier = Modifier.fillMaxSize())
