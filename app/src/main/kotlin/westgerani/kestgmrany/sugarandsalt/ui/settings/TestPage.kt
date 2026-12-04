@@ -32,6 +32,7 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -169,6 +171,8 @@ fun LayeredCardStack(
     var settleJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
+    var pressActive by remember { mutableStateOf(false) }
+    var interactionTick by remember { mutableIntStateOf(0) }
     val velocityTracker = remember { VelocityTracker() }
     val layers = layerCount.coerceAtLeast(1)
 
@@ -193,18 +197,23 @@ fun LayeredCardStack(
                             onDragStart = {
                                 dragging = true
                                 settleJob?.cancel()
-                                dragStartPosition = cardPosition
+                                dragStartPosition = cardPosition.roundToInt().toFloat()
                                 velocityTracker.resetTracking()
                             },
                             onDragEnd = {
                                 dragging = false
-                                val velocity = velocityTracker.calculateVelocity().x
+                                interactionTick++
+                                val velocityIndex =
+                                    velocityTracker.calculateVelocity().x / cardWidthPx
                                 val delta = cardPosition - dragStartPosition
+                                val threshold = if (abs(velocityIndex) >= FlingIndexPerSecond) {
+                                    FlingFraction
+                                } else {
+                                    CommitFraction
+                                }
                                 val target = when {
-                                    velocity <= -FlingVelocity -> dragStartPosition - 1f
-                                    velocity >= FlingVelocity -> dragStartPosition + 1f
-                                    delta <= -SnapThreshold -> dragStartPosition - 1f
-                                    delta >= SnapThreshold -> dragStartPosition + 1f
+                                    delta <= -threshold -> dragStartPosition - 1f
+                                    delta >= threshold -> dragStartPosition + 1f
                                     else -> dragStartPosition
                                 }
                                 settleJob = scope.launch {
@@ -220,6 +229,7 @@ fun LayeredCardStack(
                             },
                             onDragCancel = {
                                 dragging = false
+                                interactionTick++
                                 settleJob = scope.launch {
                                     animate(
                                         initialValue = cardPosition,
@@ -252,7 +262,7 @@ fun LayeredCardStack(
                         var pressed by remember { mutableStateOf(false) }
                         val pressScale by animateFloatAsState(
                             targetValue = if (pressed) PressedScale else 1f,
-                            animationSpec = tween(durationMillis = 130),
+                            animationSpec = tween(durationMillis = 200),
                             label = "cardPressScale",
                         )
                         Box(
@@ -263,15 +273,22 @@ fun LayeredCardStack(
                                     scaleX = scale * pressScale
                                     scaleY = scale * pressScale
                                     translationX = translation
-                                    alpha = (depth + 1f).coerceIn(0f, 1f)
+                                    alpha = if (depth > layers - 1) {
+                                        0f
+                                    } else {
+                                        (depth + 1f).coerceIn(0f, 1f)
+                                    }
                                     transformOrigin = TransformOrigin.Center
                                 }
                                 .pointerInput(Unit) {
                                     awaitEachGesture {
                                         awaitFirstDown(requireUnconsumed = false)
                                         pressed = true
+                                        pressActive = true
                                         waitForUpOrCancellation()
                                         pressed = false
+                                        pressActive = false
+                                        interactionTick++
                                     }
                                 },
                         ) {
@@ -284,10 +301,11 @@ fun LayeredCardStack(
     }
 
     if (autoPlay && count > 0) {
-        LaunchedEffect(count, autoPlayIntervalMillis) {
+        LaunchedEffect(count, autoPlayIntervalMillis, interactionTick) {
             while (true) {
                 delay(autoPlayIntervalMillis)
-                if (!dragging) {
+                if (!dragging && !pressActive) {
+                    settleJob?.cancel()
                     val target = cardPosition.roundToInt() - 1f
                     animate(
                         initialValue = cardPosition,
@@ -349,9 +367,10 @@ private val demoCards = listOf(
     ),
 )
 
-private const val SnapThreshold = 0.18f
-private const val FlingVelocity = 700f
-private const val PressedScale = 0.93f
+private const val CommitFraction = 0.34f
+private const val FlingFraction = 0.08f
+private const val FlingIndexPerSecond = 1.6f
+private const val PressedScale = 0.97f
 
 @Composable
 private fun DemoCardContent(card: DemoCard) {
