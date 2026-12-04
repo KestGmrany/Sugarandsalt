@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -73,6 +74,9 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
@@ -99,6 +103,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -147,6 +152,8 @@ fun ModelPage(
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
     val searchListState = rememberLazyListState()
+    val addSheetScrollState = rememberScrollState()
+    val detailSheetScrollState = rememberScrollState()
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
     }
@@ -392,6 +399,8 @@ fun ModelPage(
                                 backdrop = backdrop ?: tabFallbackBackdrop,
                                 surfaceAlpha = if (blurActive) 1f else 0f,
                                 material = GlassSegmentedTabRowDefaults.material(),
+                                shadow = GlassShadows.Float,
+                                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                                 modifier = tabModifier,
                             )
                         },
@@ -523,6 +532,10 @@ fun ModelPage(
                 onDismissRequest = dismissAddSheet,
                 backdrop = backdrop,
                 insideMargin = DpSize(0.dp, 0.dp),
+                progressiveBlur = true,
+                scrollOffset = { addSheetScrollState.value.toFloat() },
+                material = GlassBottomSheetDefaults.material(),
+                stroke = GlassBottomSheetDefaults.stroke(),
                 title = stringResource(R.string.models_add),
                 startAction = {
                     GlassIconButton(
@@ -544,11 +557,7 @@ fun ModelPage(
                         Icon(
                             imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                             contentDescription = stringResource(R.string.common_confirm),
-                            tint = if (prepared != null) {
-                                MiuixTheme.colorScheme.primary
-                            } else {
-                                MiuixTheme.colorScheme.disabledOnSecondaryVariant
-                            },
+                            tint = MiuixTheme.colorScheme.onSurface,
                         )
                     }
                 },
@@ -556,7 +565,7 @@ fun ModelPage(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(addSheetScrollState)
                         .padding(sheetPadding)
                         .padding(horizontal = 12.dp)
                         .navigationBarsPadding()
@@ -565,8 +574,8 @@ fun ModelPage(
                     val ready = prepared
                     val error = prepareError
                     when {
-                        preparing -> SheetNotice(stringResource(R.string.models_prepare_running))
-                        error != null -> SheetNotice(error)
+                        preparing -> SheetNotice(stringResource(R.string.models_prepare_running), backdrop = backdrop)
+                        error != null -> SheetNotice(error, backdrop = backdrop)
                         ready != null -> PackageSummary(ready = ready, backdrop = backdrop)
                     }
                 }
@@ -646,12 +655,16 @@ fun ModelPage(
             onDismissRequest = { showDetailSheet = false },
             backdrop = if (showSearch) searchBackdrop else backdrop,
             insideMargin = DpSize(0.dp, 0.dp),
+            progressiveBlur = true,
+            scrollOffset = { detailSheetScrollState.value.toFloat() },
+            material = GlassBottomSheetDefaults.material(),
+            stroke = GlassBottomSheetDefaults.stroke(),
             title = detailPackage?.name.orEmpty(),
         ) { sheetPadding ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(detailSheetScrollState)
                     .padding(sheetPadding)
                     .padding(horizontal = 12.dp)
                     .navigationBarsPadding()
@@ -659,7 +672,7 @@ fun ModelPage(
             ) {
                 val detail = detailPackage
                 if (detail != null) {
-                    DetailContent(pkg = detail)
+                    DetailContent(pkg = detail, backdrop = if (showSearch) searchBackdrop else backdrop)
                 }
             }
         }
@@ -669,8 +682,24 @@ fun ModelPage(
 private val AddButtonSize = 56.dp
 
 @Composable
-private fun SheetNotice(text: String) {
-    Card {
+private fun SheetCard(
+    backdrop: Backdrop?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = if (backdrop == null) {
+            GlassCardDefaults.colors(color = MiuixTheme.colorScheme.secondaryContainer)
+        } else {
+            GlassCardDefaults.colors()
+        },
+        content = content,
+    )
+}
+
+@Composable
+private fun SheetNotice(text: String, backdrop: Backdrop?) {
+    SheetCard(backdrop = backdrop) {
         Text(
             text = text,
             modifier = Modifier
@@ -683,8 +712,8 @@ private fun SheetNotice(text: String) {
 }
 
 @Composable
-private fun PackagePreview(ready: ModelPrepareResult.Ready) {
-    Card {
+private fun PackagePreview(ready: ModelPrepareResult.Ready, backdrop: Backdrop?) {
+    SheetCard(backdrop = backdrop) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -735,8 +764,8 @@ private fun PackageSummary(
         .sorted()
         .joinToString(" · ") { "${it}×" }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PackagePreview(ready)
-        Card {
+        PackagePreview(ready = ready, backdrop = backdrop)
+        SheetCard(backdrop = backdrop) {
             if (ready.modelNames.isNotEmpty()) {
                 AdaptiveDropdownPreference(
                     backdrop = backdrop,
@@ -754,7 +783,7 @@ private fun PackageSummary(
                 onSelectedIndexChange = { afterImportIndex = it },
             )
         }
-        Card {
+        SheetCard(backdrop = backdrop) {
             BasicComponent(
                 title = stringResource(R.string.model_task),
                 summary = stringResource(
@@ -1010,7 +1039,7 @@ internal fun Long.toReadableSize(): String {
 }
 
 @Composable
-private fun DetailContent(pkg: UpscalePackage) {
+private fun DetailContent(pkg: UpscalePackage, backdrop: Backdrop?) {
     val uriHandler = LocalUriHandler.current
     val manifest = pkg.manifest
     val isMatting = manifest.task.equals("matting", ignoreCase = true)
@@ -1027,9 +1056,9 @@ private fun DetailContent(pkg: UpscalePackage) {
     } ?: stringResource(R.string.model_weight_precision_unknown)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         pkg.readme?.trim()?.takeIf { it.isNotEmpty() }?.let { readme ->
-            Card {
+            SheetCard(backdrop = backdrop) {
                 Text(
-                    text = readme.replace(Regex("\n{3,}"), "\n\n"),
+                    text = readme.replace(Regex("\\n{3,}"), "\\n\\n"),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
@@ -1038,7 +1067,7 @@ private fun DetailContent(pkg: UpscalePackage) {
                 )
             }
         }
-        Card {
+        SheetCard(backdrop = backdrop) {
             BasicComponent(
                 title = stringResource(R.string.model_task),
                 summary = stringResource(
@@ -1095,7 +1124,7 @@ private fun DetailContent(pkg: UpscalePackage) {
                 }
             }
         }
-        Card {
+        SheetCard(backdrop = backdrop) {
             pkg.models.forEach { model ->
                 BasicComponent(
                     title = model.name,
@@ -1114,7 +1143,7 @@ private fun DetailContent(pkg: UpscalePackage) {
             }
         }
         if (repository != null || license != null || authorGithub != null) {
-            Card {
+            SheetCard(backdrop = backdrop) {
                 repository?.let { uri ->
                     ArrowPreference(
                         title = stringResource(R.string.model_repository),
