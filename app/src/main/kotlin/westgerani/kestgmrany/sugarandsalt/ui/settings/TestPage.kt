@@ -265,9 +265,15 @@ fun LayeredCardStack(
                     val index = ((anchorIndex + slot) % count + count) % count
                     val placed = slot + shift
                     val cardAlpha = when {
-                        placed < 0f -> 1f
+                        placed < 0f -> {
+                            if (shift < 0f) (1f + placed).coerceIn(0f, 1f) else 1f
+                        }
+
                         placed >= layers -> 0f
-                        shift < 0f && placed <= 1f -> 1f - placed * -shift
+                        shift < 0f && placed <= 1f -> {
+                            (1f - placed * 0.6f * -shift).coerceIn(0f, 1f)
+                        }
+
                         else -> (layers - placed).coerceIn(0f, 1f)
                     }
                     val scale = (1f - max(placed, 0f) * (1f - minScale) / layers)
