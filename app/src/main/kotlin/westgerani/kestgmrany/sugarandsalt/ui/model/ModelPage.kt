@@ -895,7 +895,6 @@ private fun ModelCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                ModelTag(text = model.format)
                 model.precision?.let { precision ->
                     ModelTag(text = precision)
                 }
