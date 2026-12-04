@@ -157,6 +157,7 @@ import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toNcnnOptions
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
+import westgerani.kestgmrany.sugarandsalt.ui.component.FullScreenImageDialog
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
@@ -615,6 +616,7 @@ fun HomePage(
     val sceneBitmap = imageState.bitmap
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var showFullScreen by remember { mutableStateOf(false) }
     var shownSource by remember { mutableStateOf<String?>(null) }
     val sceneAlpha = remember { Animatable(0f) }
     val sceneRatio = remember { Animatable(1f) }
@@ -876,7 +878,11 @@ fun HomePage(
                         Box(
                             modifier = Modifier
                                 .aspectRatio(sceneRatio.value)
-                                .clip(RoundedCornerShape(CardCornerRadius)),
+                                .clip(RoundedCornerShape(CardCornerRadius))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { showFullScreen = true },
                         ) {
                             Box(
                                 modifier = Modifier
@@ -1335,6 +1341,17 @@ fun HomePage(
             }
         }
         }
+    }
+    LaunchedEffect(shownBitmap) {
+        if (shownBitmap == null) showFullScreen = false
+    }
+    val fullScreenImage = shownBitmap
+    if (showFullScreen && fullScreenImage != null) {
+        FullScreenImageDialog(
+            image = fullScreenImage.asImageBitmap(),
+            aspectRatio = fullScreenImage.width.toFloat() / fullScreenImage.height.toFloat(),
+            onDismiss = { showFullScreen = false },
+        )
     }
 }
 
