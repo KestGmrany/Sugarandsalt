@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -136,6 +137,7 @@ fun ModelPage(
     val searchBackdrop = rememberBlurBackdrop()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val blurActive = backdrop != null
     val searchContentTop = LocalAppPageInsets.current.safeInsets.asPaddingValues().calculateTopPadding() +
         GlassSearchOverlayDefaults.BarHeight + 20.dp
@@ -158,6 +160,7 @@ fun ModelPage(
     var showFilterMenu by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     val searchBarAlpha = rememberGlassSearchBarAlpha(showSearch)
+    var pendingDetail by remember { mutableStateOf<UpscalePackage?>(null) }
     val filterAnchor = rememberGlassPopupAnchor()
     var sortMode by remember { mutableStateOf(0) }
     var taskFilter by remember { mutableStateOf(0) }
@@ -306,6 +309,15 @@ fun ModelPage(
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { ModelStore.cleanStaleImports(context) }
         reload()
+    }
+
+    LaunchedEffect(imeVisible, pendingDetail) {
+        val pending = pendingDetail
+        if (!imeVisible && pending != null) {
+            detailPackage = pending
+            showDetailSheet = true
+            pendingDetail = null
+        }
     }
 
     Scaffold(
@@ -585,7 +597,6 @@ fun ModelPage(
                 }
             },
             blurEnabled = blurActive,
-            shadow = null,
             searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
             closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
         ) { query ->
@@ -630,8 +641,7 @@ fun ModelPage(
                             onDetails = {
                                 keyboardController?.hide()
                                 focusManager.clearFocus()
-                                detailPackage = modelPackage
-                                showDetailSheet = true
+                                pendingDetail = modelPackage
                             },
                             onDelete = { delete(modelPackage) },
                         )
