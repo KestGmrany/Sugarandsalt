@@ -4,6 +4,7 @@ package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,8 +14,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -29,6 +33,12 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.pie.PieChart
+import com.patrykandpatrick.vico.compose.pie.PieChartHost
+import com.patrykandpatrick.vico.compose.pie.data.PieChartModelProducer
+import com.patrykandpatrick.vico.compose.pie.data.pieModel
+import com.patrykandpatrick.vico.compose.pie.rememberPieChart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
@@ -46,8 +56,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.component.chart.PieChart
-import westgerani.kestgmrany.sugarandsalt.ui.component.chart.PieChartItem
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -72,24 +80,36 @@ fun StorageUsagePage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     var sizes by remember { mutableStateOf<Map<StorageBucket, Long>>(emptyMap()) }
+    val modelProducer = remember { PieChartModelProducer() }
 
     LaunchedEffect(Unit) {
         sizes = withContext(Dispatchers.IO) { readStorageSizes(context) }
     }
 
+    LaunchedEffect(sizes) {
+        val ordered = StorageBucket.values().map { bucket -> sizes[bucket] ?: 0L }
+        if (ordered.any { bytes -> bytes > 0L }) {
+            modelProducer.runTransaction {
+                pieModel {
+                    series(ordered)
+                }
+            }
+        }
+    }
+
     val darkSurface = MiuixTheme.colorScheme.surface.luminance() < 0.5f
     val total = sizes.values.sum()
-    val chartItems = StorageBucket.values().map { bucket ->
-        val bytes = sizes[bucket] ?: 0L
-        val share = if (total > 0L) (bytes * 100f / total).toInt() else 0
-        PieChartItem(
-            id = bucket.name,
-            label = stringResource(bucket.labelRes),
-            valueText = "${bytes.toReadableSize()} · $share%",
-            weight = bytes,
-            color = bucketColor(bucket, darkSurface),
+    val sliceProvider = remember(darkSurface) {
+        PieChart.SliceProvider.series(
+            StorageBucket.values().map { bucket ->
+                PieChart.Slice(fill = Fill(bucketColor(bucket, darkSurface)))
+            },
         )
     }
+    val chart = rememberPieChart(
+        sliceProvider = sliceProvider,
+        spacing = SliceSpacing,
+    )
 
     Scaffold(
         topBar = {
@@ -134,20 +154,69 @@ fun StorageUsagePage(
                             .padding(bottom = 12.dp),
                     ) {
                         Column {
-                            if (sizes.isEmpty()) {
+                            if (total > 0L) {
+                                PieChartHost(
+                                    chart = chart,
+                                    modelProducer = modelProducer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(ChartHeight)
+                                        .padding(
+                                            top = 8.dp,
+                                            start = ChartSidePadding,
+                                            end = ChartSidePadding,
+                                        ),
+                                )
+                            } else {
                                 Spacer(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(ChartHeight),
                                 )
-                            } else {
-                                PieChart(
-                                    items = chartItems,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(ChartHeight)
-                                        .padding(horizontal = 8.dp),
-                                )
+                            }
+                            Column(
+                                modifier = Modifier.padding(
+                                    horizontal = 16.dp,
+                                    vertical = 8.dp,
+                                ),
+                            ) {
+                                StorageBucket.values().forEach { bucket ->
+                                    val bytes = sizes[bucket] ?: 0L
+                                    val share = if (total > 0L) {
+                                        (bytes * 100f / total).toInt()
+                                    } else {
+                                        0
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(LegendRowHeight),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(LegendDotSize)
+                                                .background(
+                                                    bucketColor(bucket, darkSurface),
+                                                    CircleShape,
+                                                ),
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = stringResource(bucket.labelRes),
+                                            modifier = Modifier.weight(1f),
+                                            style = MiuixTheme.textStyles.body1,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            maxLines = 1,
+                                        )
+                                        Text(
+                                            text = "${bytes.toReadableSize()} · $share%",
+                                            style = MiuixTheme.textStyles.body1,
+                                            color = MiuixTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
                             Spacer(modifier = Modifier.height(12.dp))
                             HorizontalDivider(
@@ -216,7 +285,11 @@ private fun File.totalBytes(): Long {
 }
 
 private const val ModelsDirName = "models"
-private val ChartHeight = 200.dp
+private val ChartHeight = 180.dp
+private val ChartSidePadding = 12.dp
+private val SliceSpacing = 2.dp
+private val LegendRowHeight = 44.dp
+private val LegendDotSize = 8.dp
 private val ModelsColumnColor = Color(0xFF3193FB)
 private val CacheColumnColor = Color(0xFFFF963A)
 private val OtherColumnColor = Color(0xFF9DA2BC)
