@@ -2,24 +2,61 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -82,12 +119,255 @@ fun TestPage(
                 ),
             ) {
                 item { Spacer(modifier = Modifier.height(12.dp)) }
+                item {
+                    Text(
+                        text = "金米奖 · 卡片堆叠",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 30.dp, vertical = 10.dp),
+                    )
+                }
+                item {
+                    LayeredCardStack(
+                        count = demoCards.size,
+                        autoPlay = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp),
+                    ) { index ->
+                        DemoCardContent(demoCards[index])
+                    }
+                }
+                item { Spacer(modifier = Modifier.height(24.dp)) }
             }
             VerticalScrollBar(
                 adapter = rememberScrollBarAdapter(lazyListState),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
+        }
+    }
+}
+
+@Composable
+fun LayeredCardStack(
+    count: Int,
+    modifier: Modifier = Modifier,
+    layerCount: Int = 3,
+    minScale: Float = 0.625f,
+    peekStep: Dp = 9.dp,
+    cardHorizontalInset: Dp = 44.dp,
+    autoPlay: Boolean = false,
+    autoPlayIntervalMillis: Long = 6000L,
+    autoPlayDurationMillis: Int = 500,
+    snapDurationMillis: Int = 300,
+    content: @Composable (index: Int) -> Unit,
+) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var dragging by remember { mutableStateOf(false) }
+    val velocityTracker = remember { VelocityTracker() }
+    val layers = layerCount.coerceAtLeast(1)
+
+    if (count > 0) {
+        BoxWithConstraints(modifier = modifier) {
+            val density = LocalDensity.current
+            val cardWidth = maxWidth - cardHorizontalInset
+            val cardHeight = cardWidth * 0.7488f
+            val cardWidthPx = with(density) { cardWidth.toPx() }
+            val peekPx = with(density) { peekStep.toPx() }
+            val front = floor(progress.value)
+            val fraction = progress.value - front
+            val base = front.toInt()
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(cardHeight)
+                    .clipToBounds()
+                    .pointerInput(cardWidthPx) {
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                dragging = true
+                                velocityTracker.resetTracking()
+                            },
+                            onDragEnd = {
+                                dragging = false
+                                val velocity = velocityTracker.calculateVelocity().x
+                                val target = when {
+                                    velocity < -FlingVelocity -> floor(progress.value) + 1f
+                                    velocity > FlingVelocity -> ceil(progress.value) - 1f
+                                    else -> progress.value.roundToInt().toFloat()
+                                }
+                                scope.launch {
+                                    progress.animateTo(
+                                        target,
+                                        tween(snapDurationMillis, easing = LinearOutSlowInEasing),
+                                    )
+                                }
+                            },
+                            onDragCancel = {
+                                dragging = false
+                                scope.launch {
+                                    progress.animateTo(
+                                        progress.value.roundToInt().toFloat(),
+                                        tween(snapDurationMillis, easing = LinearOutSlowInEasing),
+                                    )
+                                }
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                scope.launch {
+                                    progress.snapTo(
+                                        progress.value + dragAmount / (cardWidthPx * DragSensitivity)
+                                    )
+                                }
+                            },
+                        )
+                    },
+            ) {
+                for (offset in 0..layers) {
+                    val position = ((base + offset) % count + count) % count
+                    val depth = offset - fraction
+                    val scale = (minScale + (1f - minScale) * (depth + 1f) / layers).coerceAtMost(1f)
+                    val translation = if (depth > layers - 1) {
+                        -cardWidthPx * (depth - (layers - 1))
+                    } else {
+                        (layers - 1 - depth) * peekPx + (1f - scale) * cardWidthPx / 2f
+                    }
+                    key(offset) {
+                        var pressed by remember { mutableStateOf(false) }
+                        val pressScale by animateFloatAsState(
+                            targetValue = if (pressed) PressedScale else 1f,
+                            animationSpec = tween(durationMillis = 130),
+                            label = "cardPressScale",
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .height(cardHeight)
+                                .graphicsLayer {
+                                    scaleX = scale * pressScale
+                                    scaleY = scale * pressScale
+                                    translationX = translation
+                                    alpha = (depth + 1f).coerceIn(0f, 1f)
+                                    transformOrigin = TransformOrigin.Center
+                                }
+                                .pointerInput(Unit) {
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
+                                        pressed = true
+                                        waitForUpOrCancellation()
+                                        pressed = false
+                                    }
+                                },
+                        ) {
+                            content(position)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (autoPlay && count > 0) {
+        LaunchedEffect(count, autoPlayIntervalMillis) {
+            while (true) {
+                delay(autoPlayIntervalMillis)
+                if (!dragging) {
+                    progress.animateTo(
+                        progress.value.roundToInt() - 1f,
+                        tween(autoPlayDurationMillis, easing = LinearOutSlowInEasing),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class DemoCard(
+    val tag: String,
+    val title: String,
+    val subtitle: String,
+    val colors: List<Color>,
+)
+
+private val demoCards = listOf(
+    DemoCard(
+        tag = "金米奖",
+        title = "匠心之作",
+        subtitle = "编辑团队亲手挑选的高质量应用",
+        colors = listOf(Color(0xFFFF9A4D), Color(0xFFE8503A)),
+    ),
+    DemoCard(
+        tag = "今日推荐",
+        title = "效率先锋",
+        subtitle = "把琐碎的事情交给工具处理",
+        colors = listOf(Color(0xFF5D8BFF), Color(0xFF3A54D6)),
+    ),
+    DemoCard(
+        tag = "本周上新",
+        title = "新锐应用",
+        subtitle = "刚刚上架就值得一试的作品",
+        colors = listOf(Color(0xFF39C6A0), Color(0xFF1B9A78)),
+    ),
+    DemoCard(
+        tag = "编辑精选",
+        title = "专注工具",
+        subtitle = "安静地帮你把注意力收回来",
+        colors = listOf(Color(0xFF9B6BFF), Color(0xFF6A43D6)),
+    ),
+    DemoCard(
+        tag = "影像创作",
+        title = "随手大片",
+        subtitle = "从取景到导出都顺手",
+        colors = listOf(Color(0xFFFF6FA5), Color(0xFFD23F76)),
+    ),
+    DemoCard(
+        tag = "独立开发",
+        title = "小众精品",
+        subtitle = "一个人做出来的完整产品",
+        colors = listOf(Color(0xFF4FC3F7), Color(0xFF1C87C6)),
+    ),
+)
+
+private const val DragSensitivity = 0.5f
+private const val FlingVelocity = 900f
+private const val PressedScale = 0.96f
+
+@Composable
+private fun DemoCardContent(card: DemoCard) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(Brush.linearGradient(card.colors)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = card.tag,
+                style = MiuixTheme.textStyles.footnote1,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = card.title,
+                    style = MiuixTheme.textStyles.title4,
+                    color = Color.White,
+                )
+                Text(
+                    text = card.subtitle,
+                    style = MiuixTheme.textStyles.body2,
+                    color = Color.White.copy(alpha = 0.82f),
+                )
+            }
         }
     }
 }
