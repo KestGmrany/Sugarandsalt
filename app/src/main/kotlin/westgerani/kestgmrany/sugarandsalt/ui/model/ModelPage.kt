@@ -397,7 +397,7 @@ fun ModelPage(
                                 selectedIndex = engineTab,
                                 onSelect = { engineTab = it },
                                 backdrop = backdrop ?: tabFallbackBackdrop,
-                                surfaceAlpha = if (blurActive) 1f else 0f,
+                                surfaceAlpha = if (blurActive && contentUnderTopBar) 1f else 0f,
                                 material = GlassSegmentedTabRowDefaults.material(),
                                 shadow = GlassShadows.Float,
                                 trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
