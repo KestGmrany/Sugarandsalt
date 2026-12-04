@@ -77,6 +77,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.BuildConfig
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.blend.ColorBlendToken
@@ -442,7 +443,7 @@ private fun AboutContent(
                             )
                             ArrowPreference(
                                 title = stringResource(R.string.about_third_party),
-                                onClick = {},
+                                onClick = { navigator.push(Route.ThirdPartyLicenses) },
                             )
                         }
                         SmallTitle(

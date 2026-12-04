@@ -157,7 +157,7 @@ fun ModelPage(
     }
     val scope = rememberCoroutineScope()
 
-    var packages by remember { mutableStateOf(fakeModelPackages) }
+    var packages by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
     var modelsLoaded by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
@@ -238,7 +238,7 @@ fun ModelPage(
     var prepareToken by remember { mutableStateOf(0) }
 
     suspend fun reload() {
-        packages = fakeModelPackages
+        packages = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
         modelsLoaded = true
     }
 
@@ -470,8 +470,11 @@ fun ModelPage(
                                     Box(modifier = Modifier.animateItem()) {
                                         ModelCard(
                                             model = modelPackage.toCardData(),
-                                            onDetails = {},
-                                            onDelete = {},
+                                            onDetails = {
+                                                detailPackage = modelPackage
+                                                showDetailSheet = true
+                                            },
+                                            onDelete = { delete(modelPackage) },
                                         )
                                     }
                                 }
@@ -631,8 +634,12 @@ fun ModelPage(
                     item(key = modelPackage.id) {
                         ModelCard(
                             model = modelPackage.toCardData(),
-                            onDetails = {},
-                            onDelete = {},
+                            onDetails = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                                pendingDetail = modelPackage
+                            },
+                            onDelete = { delete(modelPackage) },
                         )
                     }
                 }
