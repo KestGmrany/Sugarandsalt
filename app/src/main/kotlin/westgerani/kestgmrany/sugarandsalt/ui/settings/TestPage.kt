@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -39,9 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -267,10 +264,11 @@ fun LayeredCardStack(
                 for (slot in layers - 1 downTo -1) {
                     val index = ((anchorIndex + slot) % count + count) % count
                     val placed = slot + shift
-                    val cardAlpha = if (placed >= 0f) {
-                        (layers - placed).coerceIn(0f, 1f)
-                    } else {
-                        1f
+                    val cardAlpha = when {
+                        placed < 0f -> 1f
+                        placed >= layers -> 0f
+                        shift < 0f && placed <= 1f -> 1f - placed * -shift
+                        else -> (layers - placed).coerceIn(0f, 1f)
                     }
                     val scale = (1f - max(placed, 0f) * (1f - minScale) / layers)
                         .coerceIn(minScale, 1f)
@@ -361,51 +359,7 @@ fun LayeredCardStack(
     }
 }
 
-private data class DemoCard(
-    val tag: String,
-    val title: String,
-    val subtitle: String,
-    val colors: List<Color>,
-)
-
-private val demoCards = listOf(
-    DemoCard(
-        tag = "金米奖",
-        title = "匠心之作",
-        subtitle = "编辑团队亲手挑选的高质量应用",
-        colors = listOf(Color(0xFFFF9A4D), Color(0xFFE8503A)),
-    ),
-    DemoCard(
-        tag = "今日推荐",
-        title = "效率先锋",
-        subtitle = "把琐碎的事情交给工具处理",
-        colors = listOf(Color(0xFF5D8BFF), Color(0xFF3A54D6)),
-    ),
-    DemoCard(
-        tag = "本周上新",
-        title = "新锐应用",
-        subtitle = "刚刚上架就值得一试的作品",
-        colors = listOf(Color(0xFF39C6A0), Color(0xFF1B9A78)),
-    ),
-    DemoCard(
-        tag = "编辑精选",
-        title = "专注工具",
-        subtitle = "安静地帮你把注意力收回来",
-        colors = listOf(Color(0xFF9B6BFF), Color(0xFF6A43D6)),
-    ),
-    DemoCard(
-        tag = "影像创作",
-        title = "随手大片",
-        subtitle = "从取景到导出都顺手",
-        colors = listOf(Color(0xFFFF6FA5), Color(0xFFD23F76)),
-    ),
-    DemoCard(
-        tag = "独立开发",
-        title = "小众精品",
-        subtitle = "一个人做出来的完整产品",
-        colors = listOf(Color(0xFF4FC3F7), Color(0xFF1C87C6)),
-    ),
-)
+private val demoCards = (10 downTo 1).map { number -> "$number#" }
 
 private const val CommitFraction = 0.34f
 private const val FlingFraction = 0.08f
@@ -414,37 +368,30 @@ private const val PressedScale = 0.97f
 private const val PressRestoreFraction = 0.15f
 
 @Composable
-private fun DemoCardContent(card: DemoCard) {
-    val shape = RoundedCornerShape(14.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(shape)
-            .background(Brush.linearGradient(card.colors)),
-    ) {
+private fun DemoCardContent(number: String) {
+    Card(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(20.dp),
             verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = card.tag,
+                text = "示例示例",
                 style = MiuixTheme.textStyles.footnote1,
-                color = Color.White.copy(alpha = 0.9f),
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = card.title,
-                    style = MiuixTheme.textStyles.title4,
-                    color = Color.White,
-                )
-                Text(
-                    text = card.subtitle,
-                    style = MiuixTheme.textStyles.body2,
-                    color = Color.White.copy(alpha = 0.82f),
-                )
-            }
+            Text(
+                text = number,
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "示例示例",
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
         }
     }
 }
