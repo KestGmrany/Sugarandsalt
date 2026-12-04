@@ -172,6 +172,8 @@ fun LayeredCardStack(
     val scope = rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
     var pressActive by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    var autoPlayJob by remember { mutableStateOf<Job?>(null) }
     var interactionTick by remember { mutableIntStateOf(0) }
     val velocityTracker = remember { VelocityTracker() }
     val layers = layerCount.coerceAtLeast(1)
@@ -196,7 +198,9 @@ fun LayeredCardStack(
                         detectHorizontalDragGestures(
                             onDragStart = {
                                 dragging = true
+                                moving = true
                                 settleJob?.cancel()
+                                autoPlayJob?.cancel()
                                 dragStartPosition = cardPosition.roundToInt().toFloat()
                                 velocityTracker.resetTracking()
                             },
@@ -217,28 +221,36 @@ fun LayeredCardStack(
                                     else -> dragStartPosition
                                 }
                                 settleJob = scope.launch {
-                                    animate(
-                                        initialValue = cardPosition,
-                                        targetValue = target,
-                                        animationSpec = tween(
-                                            snapDurationMillis,
-                                            easing = LinearOutSlowInEasing,
-                                        ),
-                                    ) { value, _ -> cardPosition = value }
+                                    try {
+                                        animate(
+                                            initialValue = cardPosition,
+                                            targetValue = target,
+                                            animationSpec = tween(
+                                                snapDurationMillis,
+                                                easing = LinearOutSlowInEasing,
+                                            ),
+                                        ) { value, _ -> cardPosition = value }
+                                    } finally {
+                                        moving = false
+                                    }
                                 }
                             },
                             onDragCancel = {
                                 dragging = false
                                 interactionTick++
                                 settleJob = scope.launch {
-                                    animate(
-                                        initialValue = cardPosition,
-                                        targetValue = dragStartPosition,
-                                        animationSpec = tween(
-                                            snapDurationMillis,
-                                            easing = LinearOutSlowInEasing,
-                                        ),
-                                    ) { value, _ -> cardPosition = value }
+                                    try {
+                                        animate(
+                                            initialValue = cardPosition,
+                                            targetValue = dragStartPosition,
+                                            animationSpec = tween(
+                                                snapDurationMillis,
+                                                easing = LinearOutSlowInEasing,
+                                            ),
+                                        ) { value, _ -> cardPosition = value }
+                                    } finally {
+                                        moving = false
+                                    }
                                 }
                             },
                             onHorizontalDrag = { change, dragAmount ->
@@ -258,6 +270,7 @@ fun LayeredCardStack(
                     } else {
                         (layers - 1 - depth) * peekPx + (1f - scale) * cardWidthPx / 2f
                     }
+                    val canPress = !moving && fraction == 0f && offset == layers - 1
                     key(offset) {
                         var pressed by remember { mutableStateOf(false) }
                         val pressScale by animateFloatAsState(
@@ -276,15 +289,20 @@ fun LayeredCardStack(
                                     alpha = (depth + 1f).coerceIn(0f, 1f)
                                     transformOrigin = TransformOrigin.Center
                                 }
-                                .pointerInput(Unit) {
-                                    awaitEachGesture {
-                                        awaitFirstDown(requireUnconsumed = false)
-                                        pressed = true
-                                        pressActive = true
-                                        waitForUpOrCancellation()
-                                        pressed = false
-                                        pressActive = false
-                                        interactionTick++
+                                .pointerInput(canPress) {
+                                    if (canPress) {
+                                        awaitEachGesture {
+                                            awaitFirstDown(requireUnconsumed = false)
+                                            pressed = true
+                                            pressActive = true
+                                            try {
+                                                waitForUpOrCancellation()
+                                            } finally {
+                                                pressed = false
+                                                pressActive = false
+                                                interactionTick++
+                                            }
+                                        }
                                     }
                                 },
                         ) {
@@ -302,15 +320,23 @@ fun LayeredCardStack(
                 delay(autoPlayIntervalMillis)
                 if (!dragging && !pressActive) {
                     settleJob?.cancel()
-                    val target = cardPosition.roundToInt() + 1f
-                    animate(
-                        initialValue = cardPosition,
-                        targetValue = target,
-                        animationSpec = tween(
-                            autoPlayDurationMillis,
-                            easing = LinearOutSlowInEasing,
-                        ),
-                    ) { value, _ -> cardPosition = value }
+                    autoPlayJob?.cancel()
+                    autoPlayJob = scope.launch {
+                        moving = true
+                        try {
+                            animate(
+                                initialValue = cardPosition,
+                                targetValue = cardPosition.roundToInt() + 1f,
+                                animationSpec = tween(
+                                    autoPlayDurationMillis,
+                                    easing = LinearOutSlowInEasing,
+                                ),
+                            ) { value, _ -> cardPosition = value }
+                        } finally {
+                            moving = false
+                        }
+                    }
+                    autoPlayJob?.join()
                 }
             }
         }
