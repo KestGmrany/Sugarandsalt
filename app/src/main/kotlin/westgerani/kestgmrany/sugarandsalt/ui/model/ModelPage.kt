@@ -395,6 +395,7 @@ fun ModelPage(
                                 selectedIndex = engineTab,
                                 onSelect = { engineTab = it },
                                 backdrop = backdrop ?: tabFallbackBackdrop,
+                                surfaceAlpha = if (blurActive && contentUnderTopBar) 1f else 0f,
                                 modifier = tabModifier,
                             )
                         },
@@ -414,7 +415,7 @@ fun ModelPage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .layerBackdrop(backdrop ?: tabFallbackBackdrop),
+                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
                 ) {
                     if (!modelsLoaded) {
                         Box(modifier = Modifier.fillMaxSize())
