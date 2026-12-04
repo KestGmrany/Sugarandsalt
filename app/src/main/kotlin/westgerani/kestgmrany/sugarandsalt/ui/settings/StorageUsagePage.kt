@@ -4,7 +4,6 @@ package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,11 +13,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,11 +29,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
@@ -134,13 +130,6 @@ fun StorageUsagePage(
             columnProvider = columnProvider,
             groupSpacing = ColumnGroupSpacing,
         ),
-        startAxis = VerticalAxis.rememberStart(
-            valueFormatter = remember {
-                CartesianValueFormatter { _, value, _ ->
-                    value.toLong().coerceAtLeast(0L).toReadableSize()
-                }
-            },
-        ),
     )
 
     Scaffold(
@@ -186,7 +175,6 @@ fun StorageUsagePage(
                             .padding(bottom = 12.dp),
                     ) {
                         Column {
-                            Spacer(modifier = Modifier.height(ChartSpacing))
                             if (total > 0L) {
                                 CartesianChartHost(
                                     chart = chart,
@@ -194,60 +182,61 @@ fun StorageUsagePage(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(ChartHeight)
-                                        .padding(horizontal = ChartSidePadding),
+                                        .padding(
+                                            top = ChartTopPadding,
+                                            start = ChartSidePadding,
+                                            end = ChartSidePadding,
+                                        ),
                                 )
                             } else {
                                 Spacer(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(ChartHeight),
+                                        .height(ChartHeight + ChartTopPadding),
                                 )
                             }
-                            Spacer(modifier = Modifier.height(ChartSpacing))
-                            Column(
-                                modifier = Modifier.padding(horizontal = ChartSidePadding),
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = ChartSidePadding,
+                                        end = ChartSidePadding,
+                                        bottom = ChartSpacing,
+                                    ),
                             ) {
                                 StorageBucket.values().forEach { bucket ->
                                     val bytes = sizes[bucket] ?: 0L
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(LegendRowHeight),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(LegendDotSize)
-                                                .background(
-                                                    bucketColor(bucket, darkSurface),
-                                                    CircleShape,
-                                                ),
-                                        )
-                                        Spacer(modifier = Modifier.width(LegendDotGap))
                                         Text(
                                             text = stringResource(bucket.labelRes),
-                                            modifier = Modifier.weight(1f),
-                                            style = MiuixTheme.textStyles.body1,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme
+                                                .onSurfaceVariantSummary,
+                                            textAlign = TextAlign.Center,
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             text = bytes.toReadableSize(),
-                                            style = MiuixTheme.textStyles.body1,
+                                            style = MiuixTheme.textStyles.body2,
                                             color = MiuixTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.Center,
                                             maxLines = 1,
                                         )
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(ChartSpacing))
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = ChartSidePadding),
                             )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(56.dp)
+                                    .height(TotalRowHeight)
                                     .padding(horizontal = ChartSidePadding),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -310,15 +299,14 @@ private fun File.totalBytes(): Long {
 }
 
 private const val ModelsDirName = "models"
-private val ChartHeight = 200.dp
+private val ChartHeight = 176.dp
+private val ChartTopPadding = 16.dp
 private val ChartSidePadding = 16.dp
-private val ChartSpacing = 12.dp
-private val ColumnWidth = 24.dp
-private val ColumnCorner = 6.dp
-private val ColumnGroupSpacing = 24.dp
-private val LegendRowHeight = 44.dp
-private val LegendDotSize = 8.dp
-private val LegendDotGap = 8.dp
+private val ChartSpacing = 14.dp
+private val ColumnWidth = 30.dp
+private val ColumnCorner = 8.dp
+private val ColumnGroupSpacing = 36.dp
+private val TotalRowHeight = 56.dp
 private val ModelsColumnColor = Color(0xFF3193FB)
 private val CacheColumnColor = Color(0xFFFF963A)
 private val OtherColumnColor = Color(0xFF9DA2BC)
