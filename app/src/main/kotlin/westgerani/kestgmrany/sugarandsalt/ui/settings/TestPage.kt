@@ -273,11 +273,18 @@ fun LayeredCardStack(
                     val canPress = !moving && fraction == 0f && offset == layers - 1
                     key(offset) {
                         var pressed by remember { mutableStateOf(false) }
-                        val pressScale by animateFloatAsState(
+                        val pressedScale by animateFloatAsState(
                             targetValue = if (pressed) PressedScale else 1f,
                             animationSpec = tween(durationMillis = 200),
                             label = "cardPressScale",
                         )
+                        val dragged = if (dragging) {
+                            (abs(cardPosition - dragStartPosition) / PressRestoreFraction)
+                                .coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        val pressScale = pressedScale + (1f - pressedScale) * dragged
                         Box(
                             modifier = Modifier
                                 .width(cardWidth)
@@ -393,6 +400,7 @@ private const val CommitFraction = 0.34f
 private const val FlingFraction = 0.08f
 private const val FlingIndexPerSecond = 1.6f
 private const val PressedScale = 0.97f
+private const val PressRestoreFraction = 0.15f
 
 @Composable
 private fun DemoCardContent(card: DemoCard) {
