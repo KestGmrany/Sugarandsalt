@@ -244,7 +244,7 @@ fun LayeredCardStack(
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
                                 velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                cardPosition += dragAmount / cardWidthPx
+                                cardPosition -= dragAmount / cardWidthPx
                             },
                         )
                     },
@@ -273,11 +273,7 @@ fun LayeredCardStack(
                                     scaleX = scale * pressScale
                                     scaleY = scale * pressScale
                                     translationX = translation
-                                    alpha = if (depth > layers - 1) {
-                                        0f
-                                    } else {
-                                        (depth + 1f).coerceIn(0f, 1f)
-                                    }
+                                    alpha = (depth + 1f).coerceIn(0f, 1f)
                                     transformOrigin = TransformOrigin.Center
                                 }
                                 .pointerInput(Unit) {
@@ -306,7 +302,7 @@ fun LayeredCardStack(
                 delay(autoPlayIntervalMillis)
                 if (!dragging && !pressActive) {
                     settleJob?.cancel()
-                    val target = cardPosition.roundToInt() - 1f
+                    val target = cardPosition.roundToInt() + 1f
                     animate(
                         initialValue = cardPosition,
                         targetValue = target,
