@@ -102,6 +102,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -396,6 +397,7 @@ fun ModelPage(
                                 onSelect = { engineTab = it },
                                 backdrop = backdrop ?: tabFallbackBackdrop,
                                 surfaceAlpha = if (blurActive && contentUnderTopBar) 1f else 0f,
+                                shadow = GlassShadows.Float,
                                 modifier = tabModifier,
                             )
                         },
