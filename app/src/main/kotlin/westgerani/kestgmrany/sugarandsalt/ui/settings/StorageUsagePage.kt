@@ -154,71 +154,59 @@ fun StorageUsagePage(
                             .padding(bottom = 12.dp),
                     ) {
                         Column {
-                            if (total > 0L) {
-                                PieChartHost(
-                                    chart = chart,
-                                    modelProducer = modelProducer,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(ChartHeight)
-                                        .padding(
-                                            top = 8.dp,
-                                            start = ChartSidePadding,
-                                            end = ChartSidePadding,
-                                        ),
-                                )
-                            } else {
-                                Spacer(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(ChartHeight),
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.padding(
-                                    horizontal = 16.dp,
-                                    vertical = 8.dp,
-                                ),
+                            Spacer(modifier = Modifier.height(ChartSpacing))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = ChartSidePadding),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                StorageBucket.values().forEach { bucket ->
-                                    val bytes = sizes[bucket] ?: 0L
-                                    val share = if (total > 0L) {
-                                        (bytes * 100f / total).toInt()
-                                    } else {
-                                        0
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(LegendRowHeight),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Box(
+                                if (total > 0L) {
+                                    PieChartHost(
+                                        chart = chart,
+                                        modelProducer = modelProducer,
+                                        modifier = Modifier.size(ChartSize),
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.size(ChartSize))
+                                }
+                                Spacer(modifier = Modifier.width(ChartSpacing))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    StorageBucket.values().forEach { bucket ->
+                                        val bytes = sizes[bucket] ?: 0L
+                                        Row(
                                             modifier = Modifier
-                                                .size(LegendDotSize)
-                                                .background(
-                                                    bucketColor(bucket, darkSurface),
-                                                    CircleShape,
-                                                ),
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = stringResource(bucket.labelRes),
-                                            modifier = Modifier.weight(1f),
-                                            style = MiuixTheme.textStyles.body1,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                            maxLines = 1,
-                                        )
-                                        Text(
-                                            text = "${bytes.toReadableSize()} · $share%",
-                                            style = MiuixTheme.textStyles.body1,
-                                            color = MiuixTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                        )
+                                                .fillMaxWidth()
+                                                .height(LegendRowHeight),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(LegendDotSize)
+                                                    .background(
+                                                        bucketColor(bucket, darkSurface),
+                                                        CircleShape,
+                                                    ),
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(bucket.labelRes),
+                                                modifier = Modifier.weight(1f),
+                                                style = MiuixTheme.textStyles.body1,
+                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                maxLines = 1,
+                                            )
+                                            Text(
+                                                text = bytes.toReadableSize(),
+                                                style = MiuixTheme.textStyles.body1,
+                                                color = MiuixTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                            )
+                                        }
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(ChartSpacing))
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                             )
@@ -285,8 +273,9 @@ private fun File.totalBytes(): Long {
 }
 
 private const val ModelsDirName = "models"
-private val ChartHeight = 180.dp
+private val ChartSize = 148.dp
 private val ChartSidePadding = 12.dp
+private val ChartSpacing = 12.dp
 private val SliceSpacing = 2.dp
 private val LegendRowHeight = 44.dp
 private val LegendDotSize = 8.dp
