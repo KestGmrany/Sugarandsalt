@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -208,11 +209,15 @@ private fun StorageRow(
             }
         }
         Spacer(modifier = Modifier.width(BarTextGap))
-        Column(modifier = Modifier.width(TextColumnWidth)) {
+        Column(
+            modifier = Modifier.width(TextColumnWidth),
+            horizontalAlignment = Alignment.End,
+        ) {
             Text(
                 text = stringResource(bucket.labelRes),
                 style = MiuixTheme.textStyles.body1,
                 color = MiuixTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -220,6 +225,7 @@ private fun StorageRow(
                 text = bytes.toReadableSize(),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.End,
                 maxLines = 1,
             )
         }
