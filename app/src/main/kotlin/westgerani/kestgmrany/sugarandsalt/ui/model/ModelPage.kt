@@ -83,7 +83,6 @@ import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
-import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -103,7 +102,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -398,9 +396,6 @@ fun ModelPage(
                                 onSelect = { engineTab = it },
                                 backdrop = backdrop ?: tabFallbackBackdrop,
                                 surfaceAlpha = if (contentUnderTopBar) 1f else 0f,
-                                material = GlassSegmentedTabRowDefaults.material(),
-                                shadow = GlassShadows.Float,
-                                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                                 modifier = tabModifier,
                             )
                         },
