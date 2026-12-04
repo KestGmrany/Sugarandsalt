@@ -52,6 +52,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
@@ -198,8 +200,7 @@ fun LayeredCardStack(
                                 moving = true
                                 settleJob?.cancel()
                                 autoPlayJob?.cancel()
-                                dragStartPosition = cardPosition.roundToInt().toFloat()
-                                anchorIndex = dragStartPosition.roundToInt()
+                                dragStartPosition = cardPosition
                                 velocityTracker.resetTracking()
                             },
                             onDragEnd = {
@@ -214,9 +215,9 @@ fun LayeredCardStack(
                                     CommitFraction
                                 }
                                 val target = when {
-                                    delta <= -threshold -> dragStartPosition - 1f
-                                    delta >= threshold -> dragStartPosition + 1f
-                                    else -> dragStartPosition
+                                    delta <= -threshold -> floor(cardPosition)
+                                    delta >= threshold -> ceil(cardPosition)
+                                    else -> cardPosition.roundToInt().toFloat()
                                 }
                                 settleJob = scope.launch {
                                     try {
@@ -241,7 +242,7 @@ fun LayeredCardStack(
                                     try {
                                         animate(
                                             initialValue = cardPosition,
-                                            targetValue = dragStartPosition,
+                                            targetValue = cardPosition.roundToInt().toFloat(),
                                             animationSpec = tween(
                                                 snapDurationMillis,
                                                 easing = LinearOutSlowInEasing,
