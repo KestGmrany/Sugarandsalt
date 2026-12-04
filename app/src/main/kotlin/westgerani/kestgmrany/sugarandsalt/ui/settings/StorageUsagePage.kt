@@ -46,8 +46,8 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.component.chart.CylinderChart
-import westgerani.kestgmrany.sugarandsalt.ui.component.chart.CylinderChartItem
+import westgerani.kestgmrany.sugarandsalt.ui.component.chart.PieChart
+import westgerani.kestgmrany.sugarandsalt.ui.component.chart.PieChartItem
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -82,7 +82,7 @@ fun StorageUsagePage(
     val chartItems = StorageBucket.values().map { bucket ->
         val bytes = sizes[bucket] ?: 0L
         val share = if (total > 0L) (bytes * 100f / total).toInt() else 0
-        CylinderChartItem(
+        PieChartItem(
             id = bucket.name,
             label = stringResource(bucket.labelRes),
             valueText = "${bytes.toReadableSize()} · $share%",
@@ -141,7 +141,7 @@ fun StorageUsagePage(
                                         .height(ChartHeight),
                                 )
                             } else {
-                                CylinderChart(
+                                PieChart(
                                     items = chartItems,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -216,7 +216,7 @@ private fun File.totalBytes(): Long {
 }
 
 private const val ModelsDirName = "models"
-private val ChartHeight = 320.dp
+private val ChartHeight = 200.dp
 private val ModelsColumnColor = Color(0xFF3193FB)
 private val CacheColumnColor = Color(0xFFFF963A)
 private val OtherColumnColor = Color(0xFF9DA2BC)
