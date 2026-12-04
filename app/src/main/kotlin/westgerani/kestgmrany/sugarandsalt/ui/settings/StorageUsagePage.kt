@@ -31,9 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -81,9 +79,11 @@ fun StorageUsagePage(
         sizes = withContext(Dispatchers.IO) { readStorageSizes(context) }
     }
 
-    val orderedBytes = StorageBucket.values().map { bucket -> sizes[bucket] ?: 0L }
-    val total = orderedBytes.sum()
-    val largest = orderedBytes.maxOrNull() ?: 0L
+    val rows = StorageBucket.values()
+        .map { bucket -> bucket to (sizes[bucket] ?: 0L) }
+        .sortedByDescending { (_, bytes) -> bytes }
+    val total = sizes.values.sum()
+    val largest = rows.maxOfOrNull { (_, bytes) -> bytes } ?: 0L
 
     Scaffold(
         topBar = {
@@ -128,77 +128,27 @@ fun StorageUsagePage(
                             .padding(bottom = 12.dp),
                     ) {
                         Column {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(BarsHeight)
-                                    .padding(
-                                        top = BarTopPadding,
-                                        start = ChartSidePadding,
-                                        end = ChartSidePadding,
-                                    ),
-                                verticalAlignment = Alignment.Bottom,
-                            ) {
-                                StorageBucket.values().forEach { bucket ->
-                                    val bytes = sizes[bucket] ?: 0L
-                                    Box(
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                        contentAlignment = Alignment.BottomCenter,
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(BarWidth)
-                                                .height(barHeight(bytes, largest))
-                                                .clip(RoundedCornerShape(BarCorner))
-                                                .background(bucketColor(bucket)),
-                                        )
-                                    }
-                                }
+                            Spacer(modifier = Modifier.height(CardTopPadding))
+                            rows.forEach { (bucket, bytes) ->
+                                StorageRow(
+                                    bucket = bucket,
+                                    bytes = bytes,
+                                    fraction = if (largest > 0L) {
+                                        bytes.toFloat() / largest.toFloat()
+                                    } else {
+                                        0f
+                                    },
+                                )
                             }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        start = ChartSidePadding,
-                                        end = ChartSidePadding,
-                                        top = LabelsTopPadding,
-                                        bottom = ChartSpacing,
-                                    ),
-                            ) {
-                                StorageBucket.values().forEach { bucket ->
-                                    val bytes = sizes[bucket] ?: 0L
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = stringResource(bucket.labelRes),
-                                            style = MiuixTheme.textStyles.footnote1,
-                                            color = MiuixTheme.colorScheme
-                                                .onSurfaceVariantSummary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = bytes.toReadableSize(),
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurface,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                            }
+                            Spacer(modifier = Modifier.height(CardTopPadding))
                             HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = ChartSidePadding),
+                                modifier = Modifier.padding(horizontal = SidePadding),
                             )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(TotalRowHeight)
-                                    .padding(horizontal = ChartSidePadding),
+                                    .padding(horizontal = SidePadding),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -227,6 +177,55 @@ fun StorageUsagePage(
     }
 }
 
+@Composable
+private fun StorageRow(
+    bucket: StorageBucket,
+    bytes: Long,
+    fraction: Float,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(RowHeight)
+            .padding(horizontal = SidePadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(BarHeight)
+                .clip(RoundedCornerShape(BarCorner))
+                .background(MiuixTheme.colorScheme.secondaryContainer),
+        ) {
+            if (bytes > 0L) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(fraction.coerceIn(MinVisibleFraction, 1f))
+                        .clip(RoundedCornerShape(BarCorner))
+                        .background(bucketColor(bucket)),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(BarTextGap))
+        Column(modifier = Modifier.width(TextColumnWidth)) {
+            Text(
+                text = stringResource(bucket.labelRes),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = bytes.toReadableSize(),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
 private enum class StorageBucket(@StringRes val labelRes: Int) {
     Models(R.string.storage_models),
     Cache(R.string.storage_cache),
@@ -243,13 +242,6 @@ private fun bucketColor(bucket: StorageBucket): Color {
         StorageBucket.Other -> colorScheme.disabledPrimary
         StorageBucket.App -> colorScheme.onSurfaceVariantSummary
     }
-}
-
-private fun barHeight(bytes: Long, largest: Long): Dp {
-    if (bytes <= 0L || largest <= 0L) return 0.dp
-    val available = BarsHeight - BarTopPadding
-    val ratio = (bytes.toFloat() / largest.toFloat()).coerceIn(0f, 1f)
-    return (available * ratio).coerceAtLeast(MinBarHeight)
 }
 
 private fun readStorageSizes(context: Context): Map<StorageBucket, Long> {
@@ -271,12 +263,12 @@ private fun File.totalBytes(): Long {
 }
 
 private const val ModelsDirName = "models"
-private val BarsHeight = 168.dp
-private val BarTopPadding = 16.dp
-private val BarWidth = 34.dp
-private val BarCorner = 10.dp
-private val MinBarHeight = 6.dp
-private val LabelsTopPadding = 10.dp
-private val ChartSidePadding = 16.dp
-private val ChartSpacing = 14.dp
+private const val MinVisibleFraction = 0.02f
+private val CardTopPadding = 8.dp
+private val SidePadding = 16.dp
+private val RowHeight = 52.dp
+private val BarHeight = 12.dp
+private val BarCorner = 6.dp
+private val BarTextGap = 12.dp
+private val TextColumnWidth = 108.dp
 private val TotalRowHeight = 56.dp
