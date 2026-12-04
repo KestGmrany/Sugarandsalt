@@ -13,10 +13,10 @@
 <table>
   <tr>
     <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomePage.png"></td>
-    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomepage.png"></td>
+    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomePage.png"></td>
   </tr>
   <tr>
-    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomepage.png"></td>
+    <td><img alt="homepage" width="220" src="images/screenshot/ApplicationHomePage.png"></td>
     <td><img alt="homepage" width="220" src="images/screenshot/ApplicationAboutPage.png"></td>
   </tr>
 </table>
