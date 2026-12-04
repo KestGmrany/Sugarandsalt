@@ -4,6 +4,7 @@ package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,24 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
-import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
-import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.common.Fill
-import com.patrykandpatrick.vico.compose.common.component.LineComponent
-import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
-import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
@@ -84,53 +76,14 @@ fun StorageUsagePage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     var sizes by remember { mutableStateOf<Map<StorageBucket, Long>>(emptyMap()) }
-    val modelProducer = remember { CartesianChartModelProducer() }
 
     LaunchedEffect(Unit) {
         sizes = withContext(Dispatchers.IO) { readStorageSizes(context) }
     }
 
-    val darkSurface = MiuixTheme.colorScheme.surface.luminance() < 0.5f
     val orderedBytes = StorageBucket.values().map { bucket -> sizes[bucket] ?: 0L }
     val total = orderedBytes.sum()
-
-    LaunchedEffect(orderedBytes) {
-        if (total > 0L) {
-            modelProducer.runTransaction {
-                columnModel {
-                    series(orderedBytes)
-                }
-            }
-        }
-    }
-
-    val columns = StorageBucket.values().map { bucket ->
-        rememberLineComponent(
-            fill = Fill(bucketColor(bucket, darkSurface)),
-            thickness = ColumnWidth,
-            shape = RoundedCornerShape(ColumnCorner),
-        )
-    }
-    val columnProvider = remember(columns) {
-        object : ColumnCartesianLayer.ColumnProvider {
-            override fun getColumn(
-                entry: ColumnCartesianLayerModel.Entry,
-                extraStore: ExtraStore,
-            ): LineComponent = columns[entry.x.toInt().coerceIn(0, columns.lastIndex)]
-
-            override fun getWidestSeriesColumn(
-                seriesKey: Any,
-                seriesIndex: Int,
-                extraStore: ExtraStore,
-            ): LineComponent = columns.first()
-        }
-    }
-    val chart = rememberCartesianChart(
-        rememberColumnCartesianLayer(
-            columnProvider = columnProvider,
-            groupSpacing = ColumnGroupSpacing,
-        ),
-    )
+    val largest = orderedBytes.maxOrNull() ?: 0L
 
     Scaffold(
         topBar = {
@@ -175,25 +128,32 @@ fun StorageUsagePage(
                             .padding(bottom = 12.dp),
                     ) {
                         Column {
-                            if (total > 0L) {
-                                CartesianChartHost(
-                                    chart = chart,
-                                    modelProducer = modelProducer,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(ChartHeight)
-                                        .padding(
-                                            top = ChartTopPadding,
-                                            start = ChartSidePadding,
-                                            end = ChartSidePadding,
-                                        ),
-                                )
-                            } else {
-                                Spacer(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(ChartHeight + ChartTopPadding),
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(BarsHeight)
+                                    .padding(
+                                        top = BarTopPadding,
+                                        start = ChartSidePadding,
+                                        end = ChartSidePadding,
+                                    ),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                StorageBucket.values().forEach { bucket ->
+                                    val bytes = sizes[bucket] ?: 0L
+                                    Box(
+                                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                                        contentAlignment = Alignment.BottomCenter,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(BarWidth)
+                                                .height(barHeight(bytes, largest))
+                                                .clip(RoundedCornerShape(BarCorner))
+                                                .background(bucketColor(bucket)),
+                                        )
+                                    }
+                                }
                             }
                             Row(
                                 modifier = Modifier
@@ -201,6 +161,7 @@ fun StorageUsagePage(
                                     .padding(
                                         start = ChartSidePadding,
                                         end = ChartSidePadding,
+                                        top = LabelsTopPadding,
                                         bottom = ChartSpacing,
                                     ),
                             ) {
@@ -273,11 +234,22 @@ private enum class StorageBucket(@StringRes val labelRes: Int) {
     App(R.string.storage_app),
 }
 
-private fun bucketColor(bucket: StorageBucket, darkSurface: Boolean): Color = when (bucket) {
-    StorageBucket.Models -> ModelsColumnColor
-    StorageBucket.Cache -> CacheColumnColor
-    StorageBucket.Other -> if (darkSurface) OtherColumnColorDark else OtherColumnColor
-    StorageBucket.App -> AppColumnColor
+@Composable
+private fun bucketColor(bucket: StorageBucket): Color {
+    val colorScheme = MiuixTheme.colorScheme
+    return when (bucket) {
+        StorageBucket.Models -> colorScheme.primary
+        StorageBucket.Cache -> colorScheme.primaryContainer
+        StorageBucket.Other -> colorScheme.disabledPrimary
+        StorageBucket.App -> colorScheme.onSurfaceVariantSummary
+    }
+}
+
+private fun barHeight(bytes: Long, largest: Long): Dp {
+    if (bytes <= 0L || largest <= 0L) return 0.dp
+    val available = BarsHeight - BarTopPadding
+    val ratio = (bytes.toFloat() / largest.toFloat()).coerceIn(0f, 1f)
+    return (available * ratio).coerceAtLeast(MinBarHeight)
 }
 
 private fun readStorageSizes(context: Context): Map<StorageBucket, Long> {
@@ -299,16 +271,12 @@ private fun File.totalBytes(): Long {
 }
 
 private const val ModelsDirName = "models"
-private val ChartHeight = 176.dp
-private val ChartTopPadding = 16.dp
+private val BarsHeight = 168.dp
+private val BarTopPadding = 16.dp
+private val BarWidth = 34.dp
+private val BarCorner = 10.dp
+private val MinBarHeight = 6.dp
+private val LabelsTopPadding = 10.dp
 private val ChartSidePadding = 16.dp
 private val ChartSpacing = 14.dp
-private val ColumnWidth = 30.dp
-private val ColumnCorner = 8.dp
-private val ColumnGroupSpacing = 36.dp
 private val TotalRowHeight = 56.dp
-private val ModelsColumnColor = Color(0xFF3193FB)
-private val CacheColumnColor = Color(0xFFFF963A)
-private val OtherColumnColor = Color(0xFF9DA2BC)
-private val OtherColumnColorDark = Color(0xFF666F8E)
-private val AppColumnColor = Color(0xFF38E191)
