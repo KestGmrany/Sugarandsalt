@@ -82,6 +82,7 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -383,6 +384,19 @@ fun ModelPage(
                                         .glassPopupAnchorContent(filterAnchor),
                                 )
                             }
+                        },
+                        bottomContent = {
+                            GlassSegmentedTabRow(
+                                tabs = engineTabs,
+                                selectedIndex = engineTab,
+                                onSelect = { engineTab = it },
+                                backdrop = backdrop ?: tabFallbackBackdrop,
+                                surfaceAlpha = if (contentUnderTopBar) 1f else 0f,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
+                            )
                         },
                     )
                 }
