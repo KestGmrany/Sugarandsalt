@@ -262,21 +262,36 @@ fun LayeredCardStack(
                         )
                     },
             ) {
-                for (slot in layers - 1 downTo -1) {
-                    val index = ((anchorIndex + slot) % count + count) % count
-                    val placed = slot + shift
-                    val cardAlpha = when {
-                        placed < 0f -> {
-                            if (shift < 0f) (1f + placed).coerceIn(0f, 1f) else 1f
-                        }
+                val backward = shift < 0f
+                val travel = abs(shift)
+                val slots = if (backward) {
+                    listOf(
+                        CardSlot(anchorIndex - 3, 3f - travel, travel),
+                        CardSlot(anchorIndex - 2, 2f - travel, 1f),
+                        CardSlot(anchorIndex, 0f, 1f - travel),
+                        CardSlot(anchorIndex - 1, travel - 1f, travel),
+                    )
+                } else {
+                    listOf(
+                        CardSlot(
+                            anchorIndex - 2,
+                            2f + travel,
+                            (layers - (2f + travel)).coerceIn(0f, 1f),
+                        ),
+                        CardSlot(
+                            anchorIndex - 1,
+                            1f + travel,
+                            (layers - (1f + travel)).coerceIn(0f, 1f),
+                        ),
+                        CardSlot(anchorIndex, travel, 1f),
+                        CardSlot(anchorIndex + 1, travel - 1f, 1f),
+                    )
+                }.map { slot -> slot.copy(index = (slot.index % count + count) % count) }
 
-                        placed >= layers -> 0f
-                        shift < 0f && placed <= 1f -> {
-                            (1f - placed * 0.6f * -shift).coerceIn(0f, 1f)
-                        }
-
-                        else -> (layers - placed).coerceIn(0f, 1f)
-                    }
+                slots.forEach { slot ->
+                    val index = slot.index
+                    val placed = slot.placed
+                    val cardAlpha = slot.alpha.coerceIn(0f, 1f)
                     val scale = (1f - max(placed, 0f) * (1f - minScale) / layers)
                         .coerceIn(minScale, 1f)
                     val translation = if (placed < 0f) {
@@ -284,8 +299,8 @@ fun LayeredCardStack(
                     } else {
                         placed * peekPx + (1f - scale) * cardWidthPx / 2f
                     }
-                    val canPress = !moving && shift == 0f && slot == 0
-                    key(slot) {
+                    val canPress = !moving && shift == 0f && index == anchorIndex
+                    key(index) {
                         var pressed by remember { mutableStateOf(false) }
                         val pressedScale by animateFloatAsState(
                             targetValue = if (pressed) PressedScale else 1f,
@@ -365,6 +380,12 @@ fun LayeredCardStack(
         }
     }
 }
+
+private data class CardSlot(
+    val index: Int,
+    val placed: Float,
+    val alpha: Float,
+)
 
 private val demoCards = (10 downTo 1).map { number -> "$number#" }
 
