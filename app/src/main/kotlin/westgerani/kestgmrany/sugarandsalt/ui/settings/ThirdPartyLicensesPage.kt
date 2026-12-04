@@ -2,25 +2,33 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mikepenz.aboutlibraries.Libs
+import com.mikepenz.aboutlibraries.entity.Library
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -40,49 +48,11 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 
-private data class ThirdPartyLibrary(
-    val name: String,
-    val license: String,
-    val url: String,
-)
-
-private val ThirdPartyLibraries = listOf(
-    ThirdPartyLibrary(
-        name = "Miuix",
-        license = "Apache-2.0",
-        url = "https://github.com/compose-miuix-ui/miuix",
-    ),
-    ThirdPartyLibrary(
-        name = "AndroidX & Jetpack Compose",
-        license = "Apache-2.0",
-        url = "https://developer.android.com/jetpack",
-    ),
-    ThirdPartyLibrary(
-        name = "Kotlin & kotlinx",
-        license = "Apache-2.0",
-        url = "https://github.com/JetBrains/kotlin",
-    ),
-    ThirdPartyLibrary(
-        name = "ONNX Runtime",
-        license = "MIT",
-        url = "https://github.com/microsoft/onnxruntime",
-    ),
-    ThirdPartyLibrary(
-        name = "ncnn",
-        license = "BSD-3-Clause",
-        url = "https://github.com/Tencent/ncnn",
-    ),
-    ThirdPartyLibrary(
-        name = "Vico",
-        license = "Apache-2.0",
-        url = "https://github.com/patrykandpatrick/vico",
-    ),
-)
-
 @Composable
 fun ThirdPartyLicensesPage(
     padding: PaddingValues,
 ) {
+    val context = LocalContext.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val uriHandler = LocalUriHandler.current
@@ -93,6 +63,11 @@ fun ThirdPartyLicensesPage(
     val lazyListState = rememberLazyListState()
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
+    }
+    var libraries by remember { mutableStateOf<List<Library>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        libraries = withContext(Dispatchers.IO) { readLibraries(context) }
     }
 
     Scaffold(
@@ -133,22 +108,18 @@ fun ThirdPartyLicensesPage(
                             .padding(top = 12.dp)
                             .padding(bottom = 12.dp),
                     ) {
-                        ThirdPartyLibraries.forEach { library ->
+                        libraries.forEach { library ->
                             ArrowPreference(
                                 title = library.name,
-                                summary = library.license,
-                                onClick = { uriHandler.openUri(library.url) },
+                                summary = librarySummary(library),
+                                onClick = {
+                                    library.website?.let { url -> uriHandler.openUri(url) }
+                                },
                             )
                         }
                     }
                 }
-                item {
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(12.dp),
-                    )
-                }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
             }
             VerticalScrollBar(
                 adapter = rememberScrollBarAdapter(lazyListState),
@@ -158,3 +129,16 @@ fun ThirdPartyLicensesPage(
         }
     }
 }
+
+private fun readLibraries(context: Context): List<Library> = runCatching {
+    val json = context.resources
+        .openRawResource(R.raw.aboutlibraries)
+        .bufferedReader()
+        .use { reader -> reader.readText() }
+    Libs.Builder().withJson(json).build().libraries
+}.getOrDefault(emptyList())
+
+private fun librarySummary(library: Library): String = listOfNotNull(
+    library.artifactVersion,
+    library.licenses.firstOrNull()?.name,
+).joinToString(" · ")

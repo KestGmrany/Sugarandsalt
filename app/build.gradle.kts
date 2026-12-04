@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.aboutLibraries)
 }
 
 android {
@@ -89,6 +90,8 @@ dependencies {
     implementation(libs.onnxruntime.android)
 
     implementation(libs.kotlinx.serialization.json)
+
+    implementation(libs.aboutlibraries.core)
 
     implementation(libs.vico.compose)
 
