@@ -131,12 +131,14 @@ fun ThirdPartyLicensesPage(
 }
 
 private fun readLibraries(context: Context): List<Library> = runCatching {
-    val json = context.resources
-        .openRawResource(R.raw.aboutlibraries)
+    val json = context.assets
+        .open(AboutLibrariesAsset)
         .bufferedReader()
         .use { reader -> reader.readText() }
     Libs.Builder().withJson(json).build().libraries
 }.getOrDefault(emptyList())
+
+private const val AboutLibrariesAsset = "aboutlibraries.json"
 
 private fun librarySummary(library: Library): String = listOfNotNull(
     library.artifactVersion,

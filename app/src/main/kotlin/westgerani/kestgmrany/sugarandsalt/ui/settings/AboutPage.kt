@@ -178,6 +178,7 @@ private fun AboutContent(
     lazyListState: LazyListState,
     scrollProgressProvider: () -> Float,
 ) {
+    val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val uriHandler = LocalUriHandler.current
 

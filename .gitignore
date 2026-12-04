@@ -16,3 +16,4 @@
 local.properties
 .miuix/
 .model/
+/app/src/main/assets/aboutlibraries.json
