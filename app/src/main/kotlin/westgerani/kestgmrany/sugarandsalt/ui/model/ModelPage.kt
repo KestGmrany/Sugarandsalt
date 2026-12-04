@@ -99,7 +99,9 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
@@ -109,7 +111,6 @@ import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
-import westgerani.kestgmrany.sugarandsalt.utils.LocalTopAppBarBackdrop
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -133,8 +134,8 @@ fun ModelPage(
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
-    val backdrop = rememberBlurBackdrop()
-    val tabSceneBackdrop = rememberLayerBackdrop()
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val backdrop = if (LocalAppState.current.blurEnabled && isRuntimeShaderSupported()) pageBackdrop else null
     val searchBackdrop = rememberBlurBackdrop()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -381,7 +382,6 @@ fun ModelPage(
                             }
                         },
                         bottomContent = {
-                            val tabBackdrop = LocalTopAppBarBackdrop.current ?: tabSceneBackdrop
                             val tabModifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp)
@@ -390,7 +390,7 @@ fun ModelPage(
                                 tabs = engineTabs,
                                 selectedIndex = engineTab,
                                 onSelect = { engineTab = it },
-                                backdrop = tabBackdrop,
+                                backdrop = pageBackdrop,
                                 surfaceAlpha = 1f,
                                 trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                                 modifier = tabModifier,
@@ -412,7 +412,7 @@ fun ModelPage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .layerBackdrop(backdrop ?: tabSceneBackdrop),
+                        .layerBackdrop(pageBackdrop),
                 ) {
                     if (!modelsLoaded) {
                         Box(modifier = Modifier.fillMaxSize())
