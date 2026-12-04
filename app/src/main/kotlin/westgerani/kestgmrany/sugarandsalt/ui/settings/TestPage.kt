@@ -57,6 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -267,7 +268,7 @@ fun LayeredCardStack(
                 for (slot in layers - 1 downTo -1) {
                     val index = ((anchorIndex + slot) % count + count) % count
                     val placed = slot + shift
-                    val visible = placed > -1f && placed < layers
+                    val cardAlpha = min(placed + 1f, layers - placed).coerceIn(0f, 1f)
                     val scale = (1f - max(placed, 0f) * (1f - minScale) / layers)
                         .coerceIn(minScale, 1f)
                     val translation = if (placed < 0f) {
@@ -299,7 +300,7 @@ fun LayeredCardStack(
                                     scaleX = scale * pressScale
                                     scaleY = scale * pressScale
                                     translationX = translation
-                                    alpha = if (visible) 1f else 0f
+                                    alpha = cardAlpha
                                     transformOrigin = TransformOrigin.Center
                                 }
                                 .pointerInput(canPress) {
