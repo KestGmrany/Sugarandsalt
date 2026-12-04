@@ -116,7 +116,8 @@ fun CylinderChart(
     val legendGapPx = groupWidthPx * LegendGapShare
     val legendWidthPx = groupWidthPx * LegendWidthShare
     val legendWidth = with(density) { legendWidthPx.toDp() }
-    val groupLeftPx = ((chartSize.width - groupWidthPx) / 2f).coerceAtLeast(0f)
+    val groupLeftPx = ((chartSize.width - groupWidthPx) * ChartGroupLeftRatio)
+        .coerceAtLeast(0f)
     val cylinderBodyHeight = (
         chartSize.height - cylinderWidthPx * EllipseHeightRatio
     ).coerceAtLeast(items.size.toFloat())
@@ -467,7 +468,8 @@ private fun calculateCylinderGeometry(
 private const val EllipseControlPoint = 0.5522848f
 private const val EllipseHeightRatio = 0.19f
 private const val ChartGroupWidthRatio = 0.78f
-private const val ChartGroupHeightRatio = 0.56f
+private const val ChartGroupHeightRatio = 0.8f
+private const val ChartGroupLeftRatio = 0.12f
 private const val CylinderWidthShare = 0.39726028f
 private const val LegendGapShare = 0.12328767f
 private const val LegendWidthShare = 0.47945205f

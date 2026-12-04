@@ -149,6 +149,7 @@ fun StorageUsagePage(
                                         .padding(horizontal = 8.dp),
                                 )
                             }
+                            Spacer(modifier = Modifier.height(12.dp))
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                             )
@@ -215,7 +216,7 @@ private fun File.totalBytes(): Long {
 }
 
 private const val ModelsDirName = "models"
-private val ChartHeight = 420.dp
+private val ChartHeight = 320.dp
 private val ModelsColumnColor = Color(0xFF3193FB)
 private val CacheColumnColor = Color(0xFFFF963A)
 private val OtherColumnColor = Color(0xFF9DA2BC)
