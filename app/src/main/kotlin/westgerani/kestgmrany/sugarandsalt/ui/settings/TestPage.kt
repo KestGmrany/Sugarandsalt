@@ -2,7 +2,7 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,9 +50,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -163,7 +164,9 @@ fun LayeredCardStack(
     snapDurationMillis: Int = 300,
     content: @Composable (index: Int) -> Unit,
 ) {
-    val progress = remember { Animatable(0f) }
+    var cardPosition by remember { mutableFloatStateOf(0f) }
+    var dragStartPosition by remember { mutableFloatStateOf(0f) }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
     val velocityTracker = remember { VelocityTracker() }
@@ -176,8 +179,8 @@ fun LayeredCardStack(
             val cardHeight = cardWidth * 0.7488f
             val cardWidthPx = with(density) { cardWidth.toPx() }
             val peekPx = with(density) { peekStep.toPx() }
-            val front = floor(progress.value)
-            val fraction = progress.value - front
+            val front = floor(cardPosition)
+            val fraction = cardPosition - front
             val base = front.toInt()
 
             Box(
@@ -189,40 +192,49 @@ fun LayeredCardStack(
                         detectHorizontalDragGestures(
                             onDragStart = {
                                 dragging = true
+                                settleJob?.cancel()
+                                dragStartPosition = cardPosition
                                 velocityTracker.resetTracking()
                             },
                             onDragEnd = {
                                 dragging = false
                                 val velocity = velocityTracker.calculateVelocity().x
+                                val delta = cardPosition - dragStartPosition
                                 val target = when {
-                                    velocity < -FlingVelocity -> floor(progress.value) + 1f
-                                    velocity > FlingVelocity -> ceil(progress.value) - 1f
-                                    else -> progress.value.roundToInt().toFloat()
+                                    velocity <= -FlingVelocity -> dragStartPosition - 1f
+                                    velocity >= FlingVelocity -> dragStartPosition + 1f
+                                    delta <= -SnapThreshold -> dragStartPosition - 1f
+                                    delta >= SnapThreshold -> dragStartPosition + 1f
+                                    else -> dragStartPosition
                                 }
-                                scope.launch {
-                                    progress.animateTo(
-                                        target,
-                                        tween(snapDurationMillis, easing = LinearOutSlowInEasing),
-                                    )
+                                settleJob = scope.launch {
+                                    animate(
+                                        initialValue = cardPosition,
+                                        targetValue = target,
+                                        animationSpec = tween(
+                                            snapDurationMillis,
+                                            easing = LinearOutSlowInEasing,
+                                        ),
+                                    ) { value, _ -> cardPosition = value }
                                 }
                             },
                             onDragCancel = {
                                 dragging = false
-                                scope.launch {
-                                    progress.animateTo(
-                                        progress.value.roundToInt().toFloat(),
-                                        tween(snapDurationMillis, easing = LinearOutSlowInEasing),
-                                    )
+                                settleJob = scope.launch {
+                                    animate(
+                                        initialValue = cardPosition,
+                                        targetValue = dragStartPosition,
+                                        animationSpec = tween(
+                                            snapDurationMillis,
+                                            easing = LinearOutSlowInEasing,
+                                        ),
+                                    ) { value, _ -> cardPosition = value }
                                 }
                             },
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
                                 velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                scope.launch {
-                                    progress.snapTo(
-                                        progress.value + dragAmount / (cardWidthPx * DragSensitivity)
-                                    )
-                                }
+                                cardPosition += dragAmount / cardWidthPx
                             },
                         )
                     },
@@ -276,10 +288,15 @@ fun LayeredCardStack(
             while (true) {
                 delay(autoPlayIntervalMillis)
                 if (!dragging) {
-                    progress.animateTo(
-                        progress.value.roundToInt() - 1f,
-                        tween(autoPlayDurationMillis, easing = LinearOutSlowInEasing),
-                    )
+                    val target = cardPosition.roundToInt() - 1f
+                    animate(
+                        initialValue = cardPosition,
+                        targetValue = target,
+                        animationSpec = tween(
+                            autoPlayDurationMillis,
+                            easing = LinearOutSlowInEasing,
+                        ),
+                    ) { value, _ -> cardPosition = value }
                 }
             }
         }
@@ -332,9 +349,9 @@ private val demoCards = listOf(
     ),
 )
 
-private const val DragSensitivity = 0.5f
-private const val FlingVelocity = 900f
-private const val PressedScale = 0.96f
+private const val SnapThreshold = 0.18f
+private const val FlingVelocity = 700f
+private const val PressedScale = 0.93f
 
 @Composable
 private fun DemoCardContent(card: DemoCard) {
