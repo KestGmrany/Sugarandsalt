@@ -99,9 +99,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
@@ -134,8 +132,8 @@ fun ModelPage(
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
-    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
-    val backdrop = if (LocalAppState.current.blurEnabled && isRuntimeShaderSupported()) pageBackdrop else null
+    val backdrop = rememberBlurBackdrop()
+    val tabBackdrop = rememberLayerBackdrop()
     val searchBackdrop = rememberBlurBackdrop()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -390,9 +388,8 @@ fun ModelPage(
                                 tabs = engineTabs,
                                 selectedIndex = engineTab,
                                 onSelect = { engineTab = it },
-                                backdrop = pageBackdrop,
-                                surfaceAlpha = 1f,
-                                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                                backdrop = tabBackdrop,
+                                surfaceAlpha = 0f,
                                 modifier = tabModifier,
                             )
                         },
@@ -412,7 +409,7 @@ fun ModelPage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .layerBackdrop(pageBackdrop),
+                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
                 ) {
                     if (!modelsLoaded) {
                         Box(modifier = Modifier.fillMaxSize())
