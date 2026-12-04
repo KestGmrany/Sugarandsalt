@@ -123,8 +123,16 @@ object ModelPackage {
         } catch (t: Throwable) {
             ModelPrepareResult.Failure(t.message ?: t::class.java.simpleName)
         } finally {
-            runCatching { cacheFile.delete() }
-            if (!keepRoot) runCatching { tempDir.deleteRecursively() }
+            try {
+                cacheFile.delete()
+            } catch (_: Throwable) {
+            }
+            if (!keepRoot) {
+                try {
+                    tempDir.deleteRecursively()
+                } catch (_: Throwable) {
+                }
+            }
         }
     }
 
@@ -135,16 +143,22 @@ object ModelPackage {
             if (target.exists()) target.deleteRecursively()
             val moved = ready.root.renameTo(target) || run {
                 val copied = ready.root.copyRecursively(target, overwrite = true)
-                if (copied) runCatching { ready.root.deleteRecursively() }
+                if (copied) {
+                    try {
+                        ready.root.deleteRecursively()
+                    } catch (_: Throwable) {
+                    }
+                }
                 copied
             }
             if (!moved) return ModelImportResult.Failure(context.getString(R.string.model_err_write))
             val targetInfo = File(target, "info.json")
             if (!targetInfo.isFile) {
-                runCatching {
+                try {
                     targetInfo.writeText(
                         ModelManifestCodec.json.encodeToString(ModelManifest.serializer(), ready.manifest),
                     )
+                } catch (_: Throwable) {
                 }
             }
             ModelImportResult.Success(ready.manifest, target)
@@ -154,7 +168,10 @@ object ModelPackage {
     }
 
     fun discard(ready: ModelPrepareResult.Ready) {
-        runCatching { ready.root.deleteRecursively() }
+        try {
+            ready.root.deleteRecursively()
+        } catch (_: Throwable) {
+        }
     }
 
     fun import(context: Context, uri: Uri): ModelImportResult {
@@ -217,18 +234,25 @@ object ModelPackage {
             }
             val targetInfo = File(target, "info.json")
             if (!targetInfo.isFile) {
-                runCatching {
+                try {
                     targetInfo.writeText(
                         ModelManifestCodec.json.encodeToString(ModelManifest.serializer(), manifest),
                     )
+                } catch (_: Throwable) {
                 }
             }
             ModelImportResult.Success(manifest, target)
         } catch (t: Throwable) {
             ModelImportResult.Failure(t.message ?: t::class.java.simpleName)
         } finally {
-            runCatching { cacheFile.delete() }
-            runCatching { tempDir.deleteRecursively() }
+            try {
+                cacheFile.delete()
+            } catch (_: Throwable) {
+            }
+            try {
+                tempDir.deleteRecursively()
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -274,7 +298,10 @@ object ModelPackage {
             File(target, "info.json").writeText(ModelManifestCodec.encode(manifest))
             ModelImportResult.Success(manifest, target)
         } catch (t: Throwable) {
-            runCatching { target.deleteRecursively() }
+            try {
+                target.deleteRecursively()
+            } catch (_: Throwable) {
+            }
             ModelImportResult.Failure(t.message ?: t::class.java.simpleName)
         }
     }
@@ -396,7 +423,10 @@ object ModelPackage {
         try {
             environment.createSession(modelFile.absolutePath, options).close()
         } finally {
-            runCatching { options.close() }
+            try {
+                options.close()
+            } catch (_: Throwable) {
+            }
         }
         null
     }.getOrElse { it.message ?: it::class.java.simpleName }

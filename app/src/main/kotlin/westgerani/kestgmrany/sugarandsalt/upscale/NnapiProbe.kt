@@ -5,7 +5,10 @@ internal object NnapiProbe {
     private var cachedAccelerators: Int? = null
 
     init {
-        runCatching { System.loadLibrary("sugarandsalt") }
+        try {
+            System.loadLibrary("sugarandsalt")
+        } catch (_: Throwable) {
+        }
     }
 
     external fun acceleratorCount(): Int

@@ -90,8 +90,14 @@ class OnnxUpscaler(
         }
 
     override fun close() {
-        runCatching { session.close() }
-        runCatching { sessionOptions.close() }
+        try {
+            session.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            sessionOptions.close()
+        } catch (_: Throwable) {
+        }
     }
 
     private fun pixelsToFloatBuffer(pixels: IntArray): FloatBuffer {

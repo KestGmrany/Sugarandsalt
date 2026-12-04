@@ -35,12 +35,13 @@ object AppStateStore {
     }
 
     fun save(context: Context, state: AppState) {
-        runCatching {
+        try {
             val text = json.encodeToString(AppState.serializer(), state)
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY_STATE, text)
                 .apply()
+        } catch (_: Throwable) {
         }
     }
 }

@@ -125,8 +125,14 @@ class MattingUpscaler(
         }
 
     override fun close() {
-        runCatching { session.close() }
-        runCatching { sessionOptions.close() }
+        try {
+            session.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            sessionOptions.close()
+        } catch (_: Throwable) {
+        }
     }
 
     private fun triple(values: List<Float>, fallback: Float): FloatArray = FloatArray(3) { index ->
