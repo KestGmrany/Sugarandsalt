@@ -71,6 +71,7 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
@@ -78,7 +79,6 @@ import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
-import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -134,6 +134,7 @@ fun ModelPage(
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
+    val fallbackTabBackdrop = rememberLayerBackdrop()
     val searchBackdrop = rememberBlurBackdrop()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -378,30 +379,20 @@ fun ModelPage(
                             }
                         },
                         bottomContent = {
-                            val tabBackdrop = LocalTopAppBarBackdrop.current
+                            val tabBackdrop = LocalTopAppBarBackdrop.current ?: fallbackTabBackdrop
                             val tabModifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp)
                                 .padding(bottom = 12.dp)
-                            if (tabBackdrop != null) {
-                                GlassSegmentedTabRow(
-                                    tabs = engineTabs,
-                                    selectedIndex = engineTab,
-                                    onSelect = { engineTab = it },
-                                    backdrop = tabBackdrop,
-                                    surfaceAlpha = 1f,
-                                    trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                                    modifier = tabModifier,
-                                )
-                            } else {
-                                GlassTabRow(
-                                    tabs = engineTabs,
-                                    selectedIndex = engineTab,
-                                    onSelect = { engineTab = it },
-                                    backdrop = null,
-                                    modifier = tabModifier,
-                                )
-                            }
+                            GlassSegmentedTabRow(
+                                tabs = engineTabs,
+                                selectedIndex = engineTab,
+                                onSelect = { engineTab = it },
+                                backdrop = tabBackdrop,
+                                surfaceAlpha = 1f,
+                                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                                modifier = tabModifier,
+                            )
                         },
                     )
                 }
