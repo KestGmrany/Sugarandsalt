@@ -34,4 +34,7 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object StorageUsage : Route
+
+    @Serializable
+    data object Test : Route
 }
