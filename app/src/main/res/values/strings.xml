@@ -365,4 +365,9 @@
     <string name="models_sheet_after_select">Select it</string>
     <string name="models_sheet_after_add">Add to the list only</string>
     <string name="models_prepare_running">Parsing the package, this only takes a moment…</string>
+    <string name="storage_breakdown">Storage breakdown</string>
+    <string name="storage_models">Models</string>
+    <string name="storage_cache">Cache</string>
+    <string name="storage_other">Other data</string>
+    <string name="storage_total">Total</string>
 </resources>

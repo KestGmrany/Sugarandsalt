@@ -365,4 +365,9 @@
     <string name="models_sheet_after_select">选中该模型</string>
     <string name="models_sheet_after_add">只加入列表</string>
     <string name="models_prepare_running">正在解析模型包，稍等一下就好…</string>
+    <string name="storage_breakdown">存储构成</string>
+    <string name="storage_models">模型</string>
+    <string name="storage_cache">缓存</string>
+    <string name="storage_other">其他数据</string>
+    <string name="storage_total">合计</string>
 </resources>
