@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +87,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.sin
 
 @Composable
@@ -135,9 +138,13 @@ fun StorageUsagePage(
         sliceProvider = sliceProvider,
         spacing = SliceSpacing,
     )
-    val chartSizePx = with(LocalDensity.current) { ChartSize.toPx() }
-    val chartCenter = Offset(chartSizePx / 2f, chartSizePx / 2f)
-    val chartRadius = chartSizePx / 2f
+    val chartCenter = with(LocalDensity.current) {
+        val sizePx = ChartSize.toPx()
+        Offset(sizePx / 2f, sizePx / 2f)
+    }
+    val chartRadius = with(LocalDensity.current) { ChartSize.toPx() / 2f }
+    var pieCenter by remember { mutableStateOf(Offset.Zero) }
+    var pieRadius by remember { mutableFloatStateOf(0f) }
     var pressedSlice by remember { mutableIntStateOf(-1) }
     var chartOrigin by remember { mutableStateOf(Offset.Zero) }
     val dotCenters = remember { mutableStateMapOf<Int, Offset>() }
@@ -204,7 +211,7 @@ fun StorageUsagePage(
                                     },
                             ) {
                                 Row(
-                                    modifier = Modifier.height(ChartSize),
+                                    modifier = Modifier.heightIn(min = ChartSize),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(
@@ -227,6 +234,19 @@ fun StorageUsagePage(
                                                     waitForUpOrCancellation()
                                                     pressedSlice = -1
                                                 }
+                                            }
+                                            .onGloballyPositioned { coordinates ->
+                                                pieCenter =
+                                                    coordinates.positionInRoot() -
+                                                        chartOrigin +
+                                                        Offset(
+                                                            coordinates.size.width / 2f,
+                                                            coordinates.size.height / 2f,
+                                                        )
+                                                pieRadius = min(
+                                                    coordinates.size.width,
+                                                    coordinates.size.height,
+                                                ) / 2f
                                             },
                                     ) {
                                         if (total > 0L) {
@@ -296,9 +316,10 @@ fun StorageUsagePage(
                                     val angle = SliceStartAngle +
                                         sweeps.take(index).sum() + sweep / 2f
                                     val radians = angle * DegreesPerRadian
+                                    if (pieRadius <= 0f) return@Canvas
                                     val edge = Offset(
-                                        chartCenter.x + cos(radians) * chartRadius,
-                                        chartCenter.y + sin(radians) * chartRadius,
+                                        pieCenter.x + cos(radians) * pieRadius,
+                                        pieCenter.y + sin(radians) * pieRadius,
                                     )
                                     val elbow = Offset(
                                         (dot.x - LegendElbowGap.toPx()).coerceAtLeast(
@@ -372,12 +393,14 @@ private enum class StorageBucket(@StringRes val labelRes: Int) {
     Models(R.string.storage_models),
     Cache(R.string.storage_cache),
     Other(R.string.storage_other),
+    App(R.string.storage_app),
 }
 
 private fun bucketColor(bucket: StorageBucket, darkSurface: Boolean): Color = when (bucket) {
     StorageBucket.Models -> ModelsColumnColor
     StorageBucket.Cache -> CacheColumnColor
     StorageBucket.Other -> if (darkSurface) OtherColumnColorDark else OtherColumnColor
+    StorageBucket.App -> AppColumnColor
 }
 
 private fun sliceSweeps(weights: List<Long>): List<Float> {
@@ -412,6 +435,7 @@ private fun readStorageSizes(context: Context): Map<StorageBucket, Long> {
         StorageBucket.Models to modelsBytes,
         StorageBucket.Cache to context.cacheDir.totalBytes(),
         StorageBucket.Other to otherBytes,
+        StorageBucket.App to File(context.applicationInfo.sourceDir).length(),
     )
 }
 
@@ -438,3 +462,4 @@ private val ModelsColumnColor = Color(0xFF3193FB)
 private val CacheColumnColor = Color(0xFFFF963A)
 private val OtherColumnColor = Color(0xFF9DA2BC)
 private val OtherColumnColorDark = Color(0xFF666F8E)
+private val AppColumnColor = Color(0xFF38E191)

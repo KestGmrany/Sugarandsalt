@@ -369,5 +369,6 @@
     <string name="storage_models">Models</string>
     <string name="storage_cache">Cache</string>
     <string name="storage_other">Other data</string>
+    <string name="storage_app">App size</string>
     <string name="storage_total">Total</string>
 </resources>
