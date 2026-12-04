@@ -10,6 +10,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,14 +43,17 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -86,6 +91,11 @@ fun TestPage(
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val cardImages = remember {
+        List(demoCards.size) {
+            if (Random.nextBoolean()) R.drawable.demo_card_1 else R.drawable.demo_card_2
+        }
+    }
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
     }
@@ -138,7 +148,7 @@ fun TestPage(
                             .fillMaxWidth()
                             .padding(horizontal = 18.dp),
                     ) { index ->
-                        DemoCardContent(demoCards[index])
+                        DemoCardContent(demoCards[index], cardImages[index])
                     }
                 }
                 item { Spacer(modifier = Modifier.height(24.dp)) }
@@ -268,7 +278,7 @@ fun LayeredCardStack(
                     listOf(
                         CardSlot(anchorIndex - 3, 3f - travel, travel),
                         CardSlot(anchorIndex - 2, 2f - travel, 1f),
-                        CardSlot(anchorIndex, 0f, 1f - travel),
+                        CardSlot(anchorIndex, 0f, 1f),
                         CardSlot(anchorIndex - 1, travel - 1f, travel),
                     )
                 } else {
@@ -396,30 +406,43 @@ private const val PressedScale = 0.97f
 private const val PressRestoreFraction = 0.15f
 
 @Composable
-private fun DemoCardContent(number: String) {
+private fun DemoCardContent(number: String, imageRes: Int) {
     Card(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "示例示例",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        Box(modifier = Modifier.fillMaxSize()) {
+            Image(
+                painter = painterResource(imageRes),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
             )
-            Text(
-                text = number,
-                style = MiuixTheme.textStyles.title2,
-                color = MiuixTheme.colorScheme.onSurface,
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.28f)),
             )
-            Text(
-                text = "示例示例",
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "示例示例",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
+                Text(
+                    text = number,
+                    style = MiuixTheme.textStyles.title2,
+                    color = Color.White,
+                )
+                Text(
+                    text = "示例示例",
+                    style = MiuixTheme.textStyles.body2,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
+            }
         }
     }
 }
