@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
@@ -131,6 +133,9 @@ fun ModelPage(
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
+    val searchBackdrop = rememberBlurBackdrop()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val blurActive = backdrop != null
     val searchContentTop = LocalAppPageInsets.current.safeInsets.asPaddingValues().calculateTopPadding() +
         GlassSearchOverlayDefaults.BarHeight + 20.dp
@@ -567,6 +572,7 @@ fun ModelPage(
             expanded = showSearch,
             onDismissRequest = { showSearch = false },
             label = stringResource(R.string.models_search),
+            modifier = if (searchBackdrop != null) Modifier.layerBackdrop(searchBackdrop) else Modifier,
             scrollMaterialThreshold = 0.dp,
             topInsets = pageInsets.safeInsets.only(WindowInsetsSides.Top),
             searchTopPadding = { pageInsets.searchTop() },
@@ -622,6 +628,8 @@ fun ModelPage(
                         ModelCard(
                             model = modelPackage.toCardData(),
                             onDetails = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
                                 detailPackage = modelPackage
                                 showDetailSheet = true
                             },
@@ -634,7 +642,7 @@ fun ModelPage(
         GlassBottomSheet(
             show = showDetailSheet,
             onDismissRequest = { showDetailSheet = false },
-            backdrop = backdrop,
+            backdrop = if (showSearch) searchBackdrop else backdrop,
             insideMargin = DpSize(0.dp, 0.dp),
             title = detailPackage?.name.orEmpty(),
         ) { sheetPadding ->
