@@ -55,7 +55,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -185,9 +185,12 @@ fun LayeredCardStack(
             val cardHeight = cardWidth * 0.7488f
             val cardWidthPx = with(density) { cardWidth.toPx() }
             val peekPx = with(density) { peekStep.toPx() }
-            val front = floor(cardPosition)
-            val fraction = cardPosition - front
-            val base = front.toInt()
+            val anchor = if (dragging) {
+                dragStartPosition.roundToInt()
+            } else {
+                cardPosition.roundToInt()
+            }
+            val shift = (cardPosition - anchor).coerceIn(-1f, 1f)
 
             Box(
                 modifier = Modifier
@@ -261,17 +264,19 @@ fun LayeredCardStack(
                         )
                     },
             ) {
-                for (offset in 0..layers) {
-                    val position = ((base + offset) % count + count) % count
-                    val depth = offset - fraction
-                    val scale = (minScale + (1f - minScale) * (depth + 1f) / layers).coerceAtMost(1f)
-                    val translation = if (depth > layers - 1) {
-                        -cardWidthPx * (depth - (layers - 1))
+                for (slot in layers - 1 downTo -1) {
+                    val index = ((anchor + slot) % count + count) % count
+                    val depth = slot - shift
+                    val visible = depth > -1f && depth < layers
+                    val scale = (1f - max(depth, 0f) * (1f - minScale) / layers)
+                        .coerceIn(minScale, 1f)
+                    val translation = if (depth >= 0f) {
+                        depth * peekPx + (1f - scale) * cardWidthPx / 2f
                     } else {
-                        (layers - 1 - depth) * peekPx + (1f - scale) * cardWidthPx / 2f
+                        depth * cardWidthPx
                     }
-                    val canPress = !moving && fraction == 0f && offset == layers - 1
-                    key(offset) {
+                    val canPress = !moving && shift == 0f && slot == 0
+                    key(slot) {
                         var pressed by remember { mutableStateOf(false) }
                         val pressedScale by animateFloatAsState(
                             targetValue = if (pressed) PressedScale else 1f,
@@ -293,7 +298,7 @@ fun LayeredCardStack(
                                     scaleX = scale * pressScale
                                     scaleY = scale * pressScale
                                     translationX = translation
-                                    alpha = (depth + 1f).coerceIn(0f, 1f)
+                                    alpha = if (visible) 1f else 0f
                                     transformOrigin = TransformOrigin.Center
                                 }
                                 .pointerInput(canPress) {
@@ -313,7 +318,7 @@ fun LayeredCardStack(
                                     }
                                 },
                         ) {
-                            content(position)
+                            content(index)
                         }
                     }
                 }
