@@ -79,6 +79,7 @@ import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -133,7 +134,7 @@ fun ModelPage(
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
-    val tabBackdrop = rememberLayerBackdrop()
+    val tabFallbackBackdrop = rememberLayerBackdrop()
     val searchBackdrop = rememberBlurBackdrop()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -388,8 +389,9 @@ fun ModelPage(
                                 tabs = engineTabs,
                                 selectedIndex = engineTab,
                                 onSelect = { engineTab = it },
-                                backdrop = tabBackdrop,
-                                surfaceAlpha = 0f,
+                                backdrop = backdrop ?: tabFallbackBackdrop,
+                                surfaceAlpha = if (blurActive) 1f else 0f,
+                                material = GlassSegmentedTabRowDefaults.material(),
                                 modifier = tabModifier,
                             )
                         },
