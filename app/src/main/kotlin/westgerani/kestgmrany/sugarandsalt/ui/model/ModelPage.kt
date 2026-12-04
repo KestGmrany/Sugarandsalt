@@ -396,6 +396,7 @@ fun ModelPage(
                                 onSelect = { engineTab = it },
                                 backdrop = backdrop ?: tabFallbackBackdrop,
                                 surfaceAlpha = if (contentUnderTopBar) 1f else 0f,
+                                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                                 modifier = tabModifier,
                             )
                         },
