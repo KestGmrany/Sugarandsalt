@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -151,7 +152,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
-import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
@@ -611,7 +611,6 @@ fun HomePage(
         ).show()
     }
 
-    val isInDark = isInDarkTheme()
     val blurEnabled = appState.blurEnabled
     val sceneBitmap = imageState.bitmap
     val sceneSource = imageState.decodedUri?.toString()
@@ -863,7 +862,7 @@ fun HomePage(
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
                                 contentDescription = null,
-                                tint = if (isInDark) Color(0xFF333333) else Color(0xFFC6C6C6),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.size(96.dp),
                             )
                             Text(
@@ -876,8 +875,8 @@ fun HomePage(
                     shownBitmap?.let { bitmap ->
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(sceneRatio.value),
+                                .aspectRatio(sceneRatio.value)
+                                .clip(RoundedCornerShape(CardCornerRadius)),
                         ) {
                             Box(
                                 modifier = Modifier
