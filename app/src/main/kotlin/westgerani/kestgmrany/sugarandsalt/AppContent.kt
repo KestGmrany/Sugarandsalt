@@ -23,7 +23,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxModelSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.ProcessingSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.StorageUsagePage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.TestPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.SettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.ThemeSettingsPage
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
@@ -177,9 +176,6 @@ private fun AppNavHost(
         }
         entry<Route.StorageUsage>(swipeDismiss = swipeBackDirection) {
             StorageUsagePage(padding = padding)
-        }
-        entry<Route.Test>(swipeDismiss = swipeBackDirection) {
-            TestPage(padding = padding)
         }
     }
 }
