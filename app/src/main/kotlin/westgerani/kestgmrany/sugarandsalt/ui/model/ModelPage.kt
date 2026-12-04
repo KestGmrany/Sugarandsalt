@@ -172,6 +172,7 @@ fun ModelPage(
     var taskFilter by remember { mutableStateOf(0) }
 
     val hasModels = packages.isNotEmpty()
+    val canSearch = packages.size >= MinModelsForSearch
     val hasTabModels = packages.any { modelPackage ->
         (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
     }
@@ -351,11 +352,11 @@ fun ModelPage(
                         },
                         actions = {
                             GlassTipIconButton(
-                                onClick = { if (hasModels) showSearch = true },
+                                onClick = { if (canSearch) showSearch = true },
                                 tooltip = stringResource(R.string.models_search),
                                 size = GlassTopAppBarDefaults.ButtonSize,
                                 modifier = Modifier
-                                    .alpha(if (modelsLoaded && !hasModels) 0.38f else 1f),
+                                    .alpha(if (modelsLoaded && !canSearch) 0.38f else 1f),
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.Search.toImageVector(),
@@ -840,6 +841,8 @@ private fun PackageSummary(
         }
     }
 }
+
+private const val MinModelsForSearch = 5
 
 private data class ModelCardData(
     val name: String,

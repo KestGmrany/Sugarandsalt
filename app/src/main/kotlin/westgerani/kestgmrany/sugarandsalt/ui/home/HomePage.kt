@@ -846,7 +846,8 @@ fun HomePage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(contentPadding),
+                        .padding(contentPadding)
+                        .clipToBounds(),
                     contentAlignment = Alignment.Center,
                 ) {
                     AnimatedVisibility(
@@ -874,6 +875,7 @@ fun HomePage(
                     shownBitmap?.let { bitmap ->
                         Box(
                             modifier = Modifier
+                                .fillMaxWidth()
                                 .aspectRatio(sceneRatio.value),
                         ) {
                             Box(
