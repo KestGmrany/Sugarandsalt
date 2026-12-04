@@ -82,7 +82,6 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
-import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -102,7 +101,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -385,21 +383,6 @@ fun ModelPage(
                                         .glassPopupAnchorContent(filterAnchor),
                                 )
                             }
-                        },
-                        bottomContent = {
-                            val tabModifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp)
-                            GlassSegmentedTabRow(
-                                tabs = engineTabs,
-                                selectedIndex = engineTab,
-                                onSelect = { engineTab = it },
-                                backdrop = backdrop ?: tabFallbackBackdrop,
-                                surfaceAlpha = if (blurActive && contentUnderTopBar) 1f else 0f,
-                                shadow = GlassShadows.Float,
-                                modifier = tabModifier,
-                            )
                         },
                     )
                 }
