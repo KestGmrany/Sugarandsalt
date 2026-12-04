@@ -134,7 +134,7 @@ fun ModelPage(
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
-    val fallbackTabBackdrop = rememberLayerBackdrop()
+    val tabSceneBackdrop = rememberLayerBackdrop()
     val searchBackdrop = rememberBlurBackdrop()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -346,9 +346,11 @@ fun ModelPage(
                         },
                         actions = {
                             GlassTipIconButton(
-                                onClick = { showSearch = true },
+                                onClick = { if (hasModels) showSearch = true },
                                 tooltip = stringResource(R.string.models_search),
                                 size = GlassTopAppBarDefaults.ButtonSize,
+                                modifier = Modifier
+                                    .alpha(if (modelsLoaded && !hasModels) 0.38f else 1f),
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.Search.toImageVector(),
@@ -379,7 +381,7 @@ fun ModelPage(
                             }
                         },
                         bottomContent = {
-                            val tabBackdrop = LocalTopAppBarBackdrop.current ?: fallbackTabBackdrop
+                            val tabBackdrop = LocalTopAppBarBackdrop.current ?: tabSceneBackdrop
                             val tabModifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp)
@@ -410,7 +412,7 @@ fun ModelPage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                        .layerBackdrop(backdrop ?: tabSceneBackdrop),
                 ) {
                     if (!modelsLoaded) {
                         Box(modifier = Modifier.fillMaxSize())
