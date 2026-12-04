@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -167,6 +168,7 @@ fun LayeredCardStack(
     content: @Composable (index: Int) -> Unit,
 ) {
     var cardPosition by remember { mutableFloatStateOf(0f) }
+    var anchorIndex by remember { mutableIntStateOf(0) }
     var dragStartPosition by remember { mutableFloatStateOf(0f) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -185,12 +187,7 @@ fun LayeredCardStack(
             val cardHeight = cardWidth * 0.7488f
             val cardWidthPx = with(density) { cardWidth.toPx() }
             val peekPx = with(density) { peekStep.toPx() }
-            val anchor = if (dragging) {
-                dragStartPosition.roundToInt()
-            } else {
-                cardPosition.roundToInt()
-            }
-            val shift = (cardPosition - anchor).coerceIn(-1f, 1f)
+            val shift = (cardPosition - anchorIndex).coerceIn(-1f, 1f)
 
             Box(
                 modifier = Modifier
@@ -205,6 +202,7 @@ fun LayeredCardStack(
                                 settleJob?.cancel()
                                 autoPlayJob?.cancel()
                                 dragStartPosition = cardPosition.roundToInt().toFloat()
+                                anchorIndex = dragStartPosition.roundToInt()
                                 velocityTracker.resetTracking()
                             },
                             onDragEnd = {
@@ -234,6 +232,7 @@ fun LayeredCardStack(
                                             ),
                                         ) { value, _ -> cardPosition = value }
                                     } finally {
+                                        anchorIndex = cardPosition.roundToInt()
                                         moving = false
                                     }
                                 }
@@ -252,6 +251,7 @@ fun LayeredCardStack(
                                             ),
                                         ) { value, _ -> cardPosition = value }
                                     } finally {
+                                        anchorIndex = cardPosition.roundToInt()
                                         moving = false
                                     }
                                 }
@@ -265,15 +265,15 @@ fun LayeredCardStack(
                     },
             ) {
                 for (slot in layers - 1 downTo -1) {
-                    val index = ((anchor + slot) % count + count) % count
-                    val depth = slot - shift
-                    val visible = depth > -1f && depth < layers
-                    val scale = (1f - max(depth, 0f) * (1f - minScale) / layers)
+                    val index = ((anchorIndex + slot) % count + count) % count
+                    val placed = slot + shift
+                    val visible = placed > -1f && placed < layers
+                    val scale = (1f - max(placed, 0f) * (1f - minScale) / layers)
                         .coerceIn(minScale, 1f)
-                    val translation = if (depth >= 0f) {
-                        depth * peekPx + (1f - scale) * cardWidthPx / 2f
+                    val translation = if (placed < 0f) {
+                        placed * cardWidthPx
                     } else {
-                        depth * cardWidthPx
+                        placed * peekPx + (1f - scale) * cardWidthPx / 2f
                     }
                     val canPress = !moving && shift == 0f && slot == 0
                     key(slot) {
@@ -294,6 +294,7 @@ fun LayeredCardStack(
                             modifier = Modifier
                                 .width(cardWidth)
                                 .height(cardHeight)
+                                .zIndex(-placed)
                                 .graphicsLayer {
                                     scaleX = scale * pressScale
                                     scaleY = scale * pressScale
@@ -345,6 +346,7 @@ fun LayeredCardStack(
                                 ),
                             ) { value, _ -> cardPosition = value }
                         } finally {
+                            anchorIndex = cardPosition.roundToInt()
                             moving = false
                         }
                     }
