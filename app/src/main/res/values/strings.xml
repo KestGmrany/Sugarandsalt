@@ -324,6 +324,7 @@
     <string name="onnx_group_optimized">Optimized model</string>
     <string name="onnx_model_bytes_info">.ort models only: the switches apply to sessions built from ORT format bytes, .onnx is always copied</string>
     <string name="common_confirm">OK</string>
+    <string name="common_got_it">Got it</string>
     <string name="risk_vulkan_off_title">Turn off Vulkan?</string>
     <string name="risk_vulkan_off_desc">Every GPU option stops applying: device selection, shader local memory, cooperative matrix, subgroup ops and FP16 packing all become inactive, inference falls back to the CPU and typically loses a large factor of speed.</string>
     <string name="risk_int8_inference_title">Enable INT8 inference?</string>

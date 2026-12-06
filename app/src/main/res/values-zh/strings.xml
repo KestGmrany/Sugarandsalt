@@ -324,6 +324,7 @@
     <string name="onnx_group_optimized">优化模型</string>
     <string name="onnx_model_bytes_info">仅限 .ort 模型：开关只对从 ORT 格式字节创建的会话生效，.onnx 始终整份拷贝</string>
     <string name="common_confirm">确定</string>
+    <string name="common_got_it">我已知晓</string>
     <string name="risk_vulkan_off_title">关闭 Vulkan？</string>
     <string name="risk_vulkan_off_desc">关闭后 GPU 相关选项（设备选择、Shader 本地内存、协同矩阵、Subgroup、FP16 打包等）全部失效，推理退回纯 CPU，速度通常相差数倍。</string>
     <string name="risk_int8_inference_title">开启 INT8 推理？</string>
