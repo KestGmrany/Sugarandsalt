@@ -207,9 +207,9 @@ fun DiagnosticsLogPage(
                                             },
                                             colors = ButtonDefaults.textButtonColors(
                                                 color = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                contentColor = MiuixTheme.colorScheme.primary,
+                                                textColor = MiuixTheme.colorScheme.primary,
                                                 disabledColor = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                disabledContentColor = MiuixTheme.colorScheme.primary,
+                                                disabledTextColor = MiuixTheme.colorScheme.primary,
                                             ),
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
@@ -275,9 +275,9 @@ fun DiagnosticsLogPage(
                                             },
                                             colors = ButtonDefaults.textButtonColors(
                                                 color = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                contentColor = MiuixTheme.colorScheme.primary,
+                                                textColor = MiuixTheme.colorScheme.primary,
                                                 disabledColor = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                disabledContentColor = MiuixTheme.colorScheme.primary,
+                                                disabledTextColor = MiuixTheme.colorScheme.primary,
                                             ),
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
