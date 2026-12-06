@@ -16,7 +16,7 @@
 
 @file:OptIn(ExperimentalScrollBarApi::class)
 
-package westgerani.kestgmrany.sugarandsalt.ui.pages.settings
+package westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ncnn
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,6 +65,12 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleOpenmpOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleThreadValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileOverlapOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileOverlapValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileSizeOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileValues
 
 @Composable
 fun NcnnSettingsPage(

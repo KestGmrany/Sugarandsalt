@@ -16,7 +16,7 @@
 
 @file:OptIn(ExperimentalScrollBarApi::class)
 
-package westgerani.kestgmrany.sugarandsalt.ui.pages.settings
+package westgerani.kestgmrany.sugarandsalt.ui.pages.about
 
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable

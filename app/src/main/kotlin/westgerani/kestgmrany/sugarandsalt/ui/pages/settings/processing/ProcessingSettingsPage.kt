@@ -16,7 +16,7 @@
 
 @file:OptIn(ExperimentalScrollBarApi::class)
 
-package westgerani.kestgmrany.sugarandsalt.ui.pages.settings
+package westgerani.kestgmrany.sugarandsalt.ui.pages.settings.processing
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,7 +52,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
@@ -61,11 +60,8 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 
-private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)
-private val NavTransitionStyleOptions = listOf("Miuix", "AOSP")
-
 @Composable
-fun ThemeSettingsPage(
+fun ProcessingSettingsPage(
     padding: PaddingValues,
 ) {
     val isWideScreen = LocalIsWideScreen.current
@@ -83,7 +79,7 @@ fun ThemeSettingsPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = stringResource(R.string.settings_theme),
+                    title = stringResource(R.string.settings_processing),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
@@ -98,7 +94,7 @@ fun ThemeSettingsPage(
             }
         },
     ) { innerPadding ->
-        ThemeSettingsContent(
+        ProcessingSettingsContent(
             padding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding(),
@@ -111,14 +107,13 @@ fun ThemeSettingsPage(
 }
 
 @Composable
-private fun ThemeSettingsContent(
+private fun ProcessingSettingsContent(
     padding: PaddingValues,
     topAppBarScrollBehavior: ScrollBehavior,
     lazyListState: LazyListState,
     backdrop: LayerBackdrop?,
 ) {
     val appState = LocalState.current
-    val isWideScreen = LocalIsWideScreen.current
     val updateAppState = LocalUpdateState.current
 
     val contentPadding = pageContentPadding(padding, padding)
@@ -133,36 +128,18 @@ private fun ThemeSettingsContent(
             ),
             contentPadding = contentPadding,
         ) {
-            item(key = "themeAppearance") {
-                SmallTitle(stringResource(R.string.theme_appearance))
+            item(key = "processingMatting") {
+                SmallTitle(stringResource(R.string.processing_matting))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.theme_mode),
-                        items = ThemeModeRes.map { stringResource(it) },
-                        selectedIndex = appState.colorMode.coerceIn(0, 2),
-                        onSelectedIndexChange = { updateAppState { state -> state.copy(colorMode = it) } },
-                    )
                     SwitchPreference(
-                        title = stringResource(R.string.theme_blur),
-                        checked = appState.blurEnabled,
-                        onCheckedChange = { updateAppState { state -> state.copy(blurEnabled = it) } },
-                    )
-                }
-            }
-            item(key = "themeNavigation") {
-                SmallTitle(stringResource(R.string.theme_navigation))
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                ) {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.theme_nav_style),
-                        items = NavTransitionStyleOptions,
-                        selectedIndex = appState.navTransitionStyle,
-                        onSelectedIndexChange = { updateAppState { state -> state.copy(navTransitionStyle = it) } },
+                        title = stringResource(R.string.processing_auto_crop),
+                        summary = stringResource(R.string.processing_auto_crop_desc),
+                        checked = appState.mattingAutoCrop,
+                        onCheckedChange = { value ->
+                            updateAppState { state -> state.copy(mattingAutoCrop = value) }
+                        },
                     )
                 }
             }
@@ -175,3 +152,4 @@ private fun ThemeSettingsContent(
         )
     }
 }
+

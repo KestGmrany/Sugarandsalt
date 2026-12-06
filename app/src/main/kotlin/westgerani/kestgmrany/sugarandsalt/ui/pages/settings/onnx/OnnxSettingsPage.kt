@@ -16,7 +16,7 @@
 
 @file:OptIn(ExperimentalScrollBarApi::class)
 
-package westgerani.kestgmrany.sugarandsalt.ui.pages.settings
+package westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
@@ -65,6 +65,18 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleBackendOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleDynamicBlockValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleExecutionModeOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleGraphOptOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleInterOpValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleSpinBackoffValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleSpinDurationValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleThreadValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileOverlapOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileOverlapValues
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileSizeOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleTileValues
 
 @Composable
 fun OnnxSettingsPage(

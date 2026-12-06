@@ -25,19 +25,19 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics.DiagnosticsLogPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics.LogViewPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.DiagnosticsLogPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.LogViewPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.models.ModelPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.AboutPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.NcnnSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.OnnxModelSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.OnnxSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ProcessingSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.about.AboutPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ncnn.NcnnSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxModelSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.processing.ProcessingSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.SettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.StorageUsagePage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ThemeSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ThirdPartyLicensesPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.storage.StorageUsagePage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.theme.ThemeSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.about.ThirdPartyLicensesPage
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
 

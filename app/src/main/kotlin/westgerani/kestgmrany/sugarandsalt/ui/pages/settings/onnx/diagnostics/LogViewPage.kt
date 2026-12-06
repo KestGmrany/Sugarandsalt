@@ -16,7 +16,7 @@
 
 @file:OptIn(ExperimentalScrollBarApi::class)
 
-package westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics
+package westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues

@@ -16,8 +16,9 @@
 
 @file:OptIn(ExperimentalScrollBarApi::class)
 
-package westgerani.kestgmrany.sugarandsalt.ui.pages.settings
+package westgerani.kestgmrany.sugarandsalt.ui.pages.about
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -25,64 +26,74 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mikepenz.aboutlibraries.Libs
+import com.mikepenz.aboutlibraries.entity.Library
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
+import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
-import androidx.compose.ui.res.stringResource
-import westgerani.kestgmrany.sugarandsalt.R
 
 @Composable
-fun ProcessingSettingsPage(
+fun ThirdPartyLicensesPage(
     padding: PaddingValues,
 ) {
-    val isWideScreen = LocalIsWideScreen.current
+    val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val isWideScreen = LocalIsWideScreen.current
+    val uriHandler = LocalUriHandler.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
+    }
+    var libraries by remember { mutableStateOf<List<Library>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        libraries = withContext(Dispatchers.IO) { readLibraries(context) }
     }
 
     Scaffold(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = stringResource(R.string.settings_processing),
+                    title = stringResource(R.string.about_third_party),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
-                    scrollBehavior = topAppBarScrollBehavior,
+                    scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
@@ -94,62 +105,58 @@ fun ProcessingSettingsPage(
             }
         },
     ) { innerPadding ->
-        ProcessingSettingsContent(
-            padding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding(),
-            ),
-            topAppBarScrollBehavior = topAppBarScrollBehavior,
-            lazyListState = lazyListState,
-            backdrop = backdrop,
-        )
-    }
-}
-
-@Composable
-private fun ProcessingSettingsContent(
-    padding: PaddingValues,
-    topAppBarScrollBehavior: ScrollBehavior,
-    lazyListState: LazyListState,
-    backdrop: LayerBackdrop?,
-) {
-    val appState = LocalState.current
-    val updateAppState = LocalUpdateState.current
-
-    val contentPadding = pageContentPadding(padding, padding)
-    Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-        LazyColumn(
-            state = lazyListState,
-            overscrollEffect = null,
-            modifier = Modifier.pageScrollModifiers(
-                true,
-                true,
-                topAppBarScrollBehavior,
-            ),
-            contentPadding = contentPadding,
-        ) {
-            item(key = "processingMatting") {
-                SmallTitle(stringResource(R.string.processing_matting))
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                ) {
-                    SwitchPreference(
-                        title = stringResource(R.string.processing_auto_crop),
-                        summary = stringResource(R.string.processing_auto_crop_desc),
-                        checked = appState.mattingAutoCrop,
-                        onCheckedChange = { value ->
-                            updateAppState { state -> state.copy(mattingAutoCrop = value) }
-                        },
-                    )
+        val contentPadding = pageContentPadding(innerPadding, padding)
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                state = lazyListState,
+                overscrollEffect = null,
+                contentPadding = contentPadding,
+                modifier = Modifier.pageScrollModifiers(
+                    true,
+                    true,
+                    scrollBehavior,
+                ),
+            ) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .padding(top = 12.dp)
+                            .padding(bottom = 12.dp),
+                    ) {
+                        libraries.forEach { library ->
+                            ArrowPreference(
+                                title = library.name,
+                                summary = librarySummary(library),
+                                onClick = {
+                                    library.website?.let { url -> uriHandler.openUri(url) }
+                                },
+                            )
+                        }
+                    }
                 }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
             }
-            item { Spacer(modifier = Modifier.height(12.dp)) }
+            VerticalScrollBar(
+                adapter = rememberScrollBarAdapter(lazyListState),
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                trackPadding = contentPadding,
+            )
         }
-        VerticalScrollBar(
-            adapter = rememberScrollBarAdapter(lazyListState),
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-            trackPadding = contentPadding,
-        )
     }
 }
 
+private fun readLibraries(context: Context): List<Library> = runCatching {
+    val json = context.assets
+        .open(AboutLibrariesAsset)
+        .bufferedReader()
+        .use { reader -> reader.readText() }
+    Libs.Builder().withJson(json).build().libraries
+}.getOrDefault(emptyList())
+
+private const val AboutLibrariesAsset = "aboutlibraries.json"
+
+private fun librarySummary(library: Library): String = listOfNotNull(
+    library.artifactVersion,
+    library.licenses.firstOrNull()?.name,
+).joinToString(" · ")
