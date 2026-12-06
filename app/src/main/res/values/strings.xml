@@ -376,4 +376,6 @@
     <string name="storage_wipe_desc">Every imported model and all app files are removed and every setting is reset, the app returns to its initial state.</string>
     <string name="diag_log_files_empty">No log file yet</string>
     <string name="diag_save_notice">Saved logs and profiling files are written to the Download folder.</string>
+    <string name="diag_file_view">View</string>
+    <string name="diag_file_send">Send</string>
 </resources>

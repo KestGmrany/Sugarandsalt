@@ -50,7 +50,10 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import android.content.Intent
+import androidx.core.content.FileProvider
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
+import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
@@ -192,19 +195,8 @@ fun DiagnosticsLogPage(
                                     },
                                     endActions = {
                                         TextButton(
-                                            text = stringResource(
-                                                if (file.name in saved) {
-                                                    R.string.diag_file_saved
-                                                } else {
-                                                    R.string.diag_file_save
-                                                },
-                                            ),
-                                            enabled = file.name !in saved,
-                                            onClick = {
-                                                if (saveFile(context, file, LogMime)) {
-                                                    saved = saved + file.name
-                                                }
-                                            },
+                                            text = stringResource(R.string.diag_file_view),
+                                            onClick = { navigator.push(Route.LogView(file.name)) },
                                             colors = ButtonDefaults.textButtonColors(
                                                 color = MiuixTheme.colorScheme.tertiaryContainer,
                                                 textColor = MiuixTheme.colorScheme.onTertiaryContainer,
@@ -314,6 +306,20 @@ fun DiagnosticsLogPage(
                 trackPadding = contentPadding,
             )
         }
+    }
+}
+
+internal fun shareFile(context: Context, file: File, mimeType: String) {
+    if (!file.exists()) return
+    try {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, null))
+    } catch (_: Throwable) {
     }
 }
 

@@ -19,6 +19,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.home.HomePage
 import westgerani.kestgmrany.sugarandsalt.ui.model.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.AboutPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.DiagnosticsLogPage
+import westgerani.kestgmrany.sugarandsalt.ui.settings.LogViewPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.NcnnSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxModelSettingsPage
@@ -182,6 +183,9 @@ private fun AppNavHost(
         }
         entry<Route.DiagnosticsLog>(swipeDismiss = swipeBackDirection) {
             DiagnosticsLogPage(padding = padding)
+        }
+        entry<Route.LogView>(swipeDismiss = swipeBackDirection) { route ->
+            LogViewPage(name = route.name, padding = padding)
         }
     }
 }
