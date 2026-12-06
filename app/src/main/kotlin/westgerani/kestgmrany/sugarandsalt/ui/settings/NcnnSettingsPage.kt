@@ -144,16 +144,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_vulkan_desc),
                             checked = appState.upscaleVulkan,
                             onCheckedChange = { on ->
-                                if (on) {
-                                    updateAppState { state -> state.copy(upscaleVulkan = true) }
-                                } else {
-                                    risk.request(
-                                        R.string.risk_vulkan_off_title,
-                                        R.string.risk_vulkan_off_desc,
-                                    ) {
-                                        updateAppState { state -> state.copy(upscaleVulkan = false) }
-                                    }
-                                }
+                                updateAppState { state -> state.copy(upscaleVulkan = on) }
                             },
                         )
                         AdaptiveDropdownPreference(
