@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
-import westgerani.kestgmrany.sugarandsalt.utils.shouldShowSplitPane
+import westgerani.kestgmrany.sugarandsalt.ui.theme.isInDarkTheme
+import westgerani.kestgmrany.sugarandsalt.ui.utils.shouldShowSplitPane
 import kotlin.math.floor
 
 @Composable

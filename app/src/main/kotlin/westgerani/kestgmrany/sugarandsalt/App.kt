@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
-import westgerani.kestgmrany.sugarandsalt.ui.AppTheme
+import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
 
 @Composable
 fun App(

@@ -15,19 +15,19 @@ import androidx.compose.ui.unit.dp
 import westgerani.kestgmrany.sugarandsalt.navigation.CrossActivityTransition
 import westgerani.kestgmrany.sugarandsalt.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
-import westgerani.kestgmrany.sugarandsalt.ui.home.HomePage
-import westgerani.kestgmrany.sugarandsalt.ui.model.ModelPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.AboutPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.DiagnosticsLogPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.LogViewPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.NcnnSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxModelSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.ProcessingSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.StorageUsagePage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.ThirdPartyLicensesPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.SettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.ThemeSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.models.ModelPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.AboutPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics.DiagnosticsLogPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics.LogViewPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.NcnnSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.OnnxSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.OnnxModelSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ProcessingSettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.StorageUsagePage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ThirdPartyLicensesPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.SettingsPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ThemeSettingsPage
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
@@ -38,15 +38,15 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.ui.home.HomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.home.LocalHomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.isInDarkTheme
-import westgerani.kestgmrany.sugarandsalt.utils.LocalAppPageInsets
-import westgerani.kestgmrany.sugarandsalt.utils.LocalTopLayer
-import westgerani.kestgmrany.sugarandsalt.utils.TopLayerHost
-import westgerani.kestgmrany.sugarandsalt.utils.TopLayerState
-import westgerani.kestgmrany.sugarandsalt.utils.rememberAppPageInsets
-import westgerani.kestgmrany.sugarandsalt.utils.shouldShowSplitPane
+import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.theme.isInDarkTheme
+import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
+import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalTopLayer
+import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayerHost
+import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayerState
+import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberAppPageInsets
+import westgerani.kestgmrany.sugarandsalt.ui.utils.shouldShowSplitPane
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
 val LocalIsWideScreen = staticCompositionLocalOf { false }

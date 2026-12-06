@@ -12,7 +12,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
+import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 
