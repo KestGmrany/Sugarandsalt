@@ -1,10 +1,15 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.upscale.onnx
 
 import ai.onnxruntime.OrtLoggingLevel
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.providers.NNAPIFlags
 import java.io.File
 import java.util.EnumSet
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleExecutionMode
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleGraphOptLevel
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleLogLevel
 
 internal fun buildOnnxSessionOptions(
     config: UpscaleConfig,

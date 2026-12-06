@@ -3,6 +3,10 @@ package westgerani.kestgmrany.sugarandsalt.upscale
 import java.io.File
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
 import westgerani.kestgmrany.sugarandsalt.data.UpscaleModel
+import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnOptions
+import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnUpscaler
+import westgerani.kestgmrany.sugarandsalt.upscale.onnx.MattingUpscaler
+import westgerani.kestgmrany.sugarandsalt.upscale.onnx.OnnxUpscaler
 
 object UpscalerFactory {
 

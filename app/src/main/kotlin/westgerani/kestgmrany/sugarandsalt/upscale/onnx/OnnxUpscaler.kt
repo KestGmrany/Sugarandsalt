@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.upscale.onnx
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
@@ -11,6 +11,8 @@ import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import java.io.File
 import java.nio.FloatBuffer
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
+import westgerani.kestgmrany.sugarandsalt.upscale.Upscaler
 
 class OnnxUpscaler(
     private val modelPath: String,

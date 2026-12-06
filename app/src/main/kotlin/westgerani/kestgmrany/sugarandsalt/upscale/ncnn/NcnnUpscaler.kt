@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.upscale.ncnn
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import westgerani.kestgmrany.sugarandsalt.upscale.Upscaler
 
 class NcnnUpscaler(
     paramFile: File,

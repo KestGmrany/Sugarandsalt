@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.upscale.ncnn
 
 internal object NcnnBridge {
 

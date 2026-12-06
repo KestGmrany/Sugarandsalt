@@ -1,6 +1,7 @@
 package westgerani.kestgmrany.sugarandsalt.upscale
 
 import westgerani.kestgmrany.sugarandsalt.data.State
+import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnOptions
 
 fun State.toUpscaleConfig(): UpscaleConfig = UpscaleConfig(
     backend = UpscaleBackend.entries.getOrElse(upscaleBackend) { UpscaleBackend.Xnnpack },

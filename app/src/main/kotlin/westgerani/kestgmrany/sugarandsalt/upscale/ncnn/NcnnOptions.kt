@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.upscale.ncnn
 
 data class NcnnOptions(
     val threads: Int = 2,

@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.upscale.onnx
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
@@ -13,6 +13,9 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
+import westgerani.kestgmrany.sugarandsalt.upscale.Upscaler
 
 class MattingUpscaler(
     modelPath: String,

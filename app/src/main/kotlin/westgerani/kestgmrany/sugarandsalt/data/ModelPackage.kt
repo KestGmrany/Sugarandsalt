@@ -8,7 +8,7 @@ import android.provider.OpenableColumns
 import westgerani.kestgmrany.sugarandsalt.R
 import java.io.File
 import java.util.zip.ZipFile
-import westgerani.kestgmrany.sugarandsalt.upscale.NcnnUpscaler
+import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnUpscaler
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 
 sealed interface ModelImportResult {

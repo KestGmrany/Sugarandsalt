@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
-import westgerani.kestgmrany.sugarandsalt.upscale.buildOnnxSessionOptions
+import westgerani.kestgmrany.sugarandsalt.upscale.onnx.buildOnnxSessionOptions
 import java.io.File
 import java.nio.FloatBuffer
 import kotlin.math.max
