@@ -36,7 +36,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding

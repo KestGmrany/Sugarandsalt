@@ -195,8 +195,6 @@ private fun escapeCsv(value: String): String {
 }
 
 
-.toLongOrNull() ?: 0L
-
 private fun subRuns(args: JSONObject?): Int {
     val threads = args?.optJSONObject("thread_scheduling_stats")
         ?.optJSONObject("sub_threads") ?: return 0
