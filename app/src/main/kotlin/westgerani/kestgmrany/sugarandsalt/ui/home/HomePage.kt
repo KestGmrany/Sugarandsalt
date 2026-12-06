@@ -88,6 +88,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -1353,39 +1354,59 @@ fun HomePage(
             show = showDeleteDialog,
             onDismissRequest = { showDeleteDialog = false },
             backdrop = backdrop,
-            title = stringResource(R.string.home_delete_image_title),
-            summary = stringResource(R.string.home_delete_desc),
             maxWidth = 340.dp,
             onDismissFinished = { toolbarVisible = true },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassDialogButton(
-                    onClick = { showDeleteDialog = false },
-                    modifier = Modifier.weight(1f),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    modifier = Modifier.size(40.dp),
+                    imageVector = MiuixIcons.Symbol.DeletedApps.toImageVector(),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.error,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.home_delete_image_title),
+                    style = MiuixTheme.textStyles.title4,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.home_delete_desc),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
-                }
-                GlassDialogButton(
-                    onClick = {
-                        showDeleteDialog = false
-                        imageState.uri = null
-                        imageState.bitmap = null
-                        imageState.revealed = false
-                        imageState.processed = false
-                        running = false
-                        runToken = 0
-                        Toast.makeText(context, context.getString(R.string.home_deleted), Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.weight(1f),
-                    role = GlassDialogButtonRole.Destructive,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            modifier = Modifier.size(24.dp),
-                            imageVector = MiuixIcons.Symbol.DeletedApps.toImageVector(),
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.error,
-                        )
+                    GlassDialogButton(
+                        onClick = { showDeleteDialog = false },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
+                        onClick = {
+                            showDeleteDialog = false
+                            imageState.uri = null
+                            imageState.bitmap = null
+                            imageState.revealed = false
+                            imageState.processed = false
+                            running = false
+                            runToken = 0
+                            Toast.makeText(context, context.getString(R.string.home_deleted), Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.weight(1f),
+                        role = GlassDialogButtonRole.Destructive,
+                    ) {
                         Text(stringResource(R.string.common_delete), style = MiuixTheme.textStyles.button)
                     }
                 }
@@ -1395,32 +1416,53 @@ fun HomePage(
             show = showSaveDialog,
             onDismissRequest = { showSaveDialog = false },
             backdrop = backdrop,
-            title = stringResource(R.string.home_save_image_title),
-            summary = stringResource(R.string.home_save_desc),
             maxWidth = 340.dp,
             onDismissFinished = { toolbarVisible = true },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassDialogButton(
-                    onClick = { showSaveDialog = false },
-                    modifier = Modifier.weight(1f),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    modifier = Modifier.size(40.dp),
+                    imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.home_save_image_title),
+                    style = MiuixTheme.textStyles.title4,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.home_save_desc),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
-                }
-                GlassDialogButton(
-                    onClick = {
-                        showSaveDialog = false
-                        saveToken += 1
-                    },
-                    modifier = Modifier.weight(1f),
-                    role = GlassDialogButtonRole.Primary,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            modifier = Modifier.size(24.dp),
-                            imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
-                            contentDescription = null,
-                        )
+                    GlassDialogButton(
+                        onClick = { showSaveDialog = false },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
+                        onClick = {
+                            showSaveDialog = false
+                            saveToken += 1
+                        },
+                        modifier = Modifier.weight(1f),
+                        role = GlassDialogButtonRole.Primary,
+                    ) {
                         Text(stringResource(R.string.common_save), style = MiuixTheme.textStyles.button)
                     }
                 }
