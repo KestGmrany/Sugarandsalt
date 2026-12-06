@@ -280,10 +280,12 @@
     <string name="diag_profile_group_ops">Operator timings</string>
     <string name="diag_profile_empty">No operator timing recorded</string>
     <string name="diag_profile_share">Share profiling file</string>
+    <string name="diag_profile_group_session">Session</string>
+    <string name="diag_profile_col_node">Node</string>
     <string name="diag_profile_col_operator">Operator</string>
-    <string name="diag_profile_col_count">Runs</string>
-    <string name="diag_profile_col_total">Total</string>
-    <string name="diag_profile_col_average">Avg</string>
+    <string name="diag_profile_col_event">Event</string>
+    <string name="diag_profile_col_category">Category</string>
+    <string name="diag_profile_col_time">Time</string>
     <string name="diag_profile_col_share">Share</string>
     <string name="common_unset">Not set</string>
     <string name="common_off">Off</string>

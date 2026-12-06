@@ -51,8 +51,8 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
-import westgerani.kestgmrany.sugarandsalt.diagnostics.ProfileOperator
-import westgerani.kestgmrany.sugarandsalt.diagnostics.readProfileOperators
+import westgerani.kestgmrany.sugarandsalt.diagnostics.ProfileEntry
+import westgerani.kestgmrany.sugarandsalt.diagnostics.readProfileEntries
 import westgerani.kestgmrany.sugarandsalt.diagnostics.writeProfileCsv
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -82,17 +82,19 @@ fun ProfileDetailPage(
     }
     val file = remember(name) { DiagLog.profileFile(context, name) }
     val csvFile = remember(name) { DiagLog.profileCsvFile(context, name) }
-    var operators by remember(name) { mutableStateOf<List<ProfileOperator>>(emptyList()) }
+    var entries by remember(name) { mutableStateOf<List<ProfileEntry>>(emptyList()) }
 
     LaunchedEffect(name) {
-        operators = withContext(Dispatchers.IO) {
-            val parsed = readProfileOperators(file)
+        entries = withContext(Dispatchers.IO) {
+            val parsed = readProfileEntries(file)
             writeProfileCsv(csvFile, parsed)
             parsed
         }
     }
 
-    val totalMicros = operators.sumOf { it.totalMicros }
+    val totalMicros = entries.sumOf { it.durationMicros }
+    val nodeEntries = entries.filter { it.category == "Node" }
+    val sessionEntries = entries.filter { it.category != "Node" }
 
     Scaffold(
         topBar = {
@@ -138,31 +140,53 @@ fun ProfileDetailPage(
                     scrollBehavior,
                 ),
             ) {
-                item(key = "profileOperators") {
+                item(key = "profileNodes") {
                     SmallTitle(stringResource(R.string.diag_profile_group_ops))
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
-                        if (operators.isEmpty()) {
+                        if (nodeEntries.isEmpty()) {
                             BasicComponent(
                                 title = stringResource(R.string.diag_profile_empty),
                             )
                         } else {
-                            TableRow(
-                                operatorName = stringResource(R.string.diag_profile_col_operator),
-                                count = stringResource(R.string.diag_profile_col_count),
-                                total = stringResource(R.string.diag_profile_col_total),
-                                average = stringResource(R.string.diag_profile_col_average),
+                            EntryRow(
+                                event = stringResource(R.string.diag_profile_col_node),
+                                operator = stringResource(R.string.diag_profile_col_operator),
+                                time = stringResource(R.string.diag_profile_col_time),
                                 share = stringResource(R.string.diag_profile_col_share),
                                 header = true,
                             )
-                            operators.forEach { op ->
-                                TableRow(
-                                    operatorName = op.name,
-                                    count = op.count.toString(),
-                                    total = op.totalMicros.toReadableMicros(),
-                                    average = op.averageMicros.toReadableMicros(),
-                                    share = op.share(totalMicros),
+                            nodeEntries.forEach { entry ->
+                                EntryRow(
+                                    event = entry.event,
+                                    operator = entry.operator,
+                                    time = entry.durationMicros.toReadableMicros(),
+                                    share = entry.share(totalMicros),
+                                )
+                            }
+                        }
+                    }
+                }
+                if (sessionEntries.isNotEmpty()) {
+                    item(key = "profileSession") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_session))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            EntryRow(
+                                event = stringResource(R.string.diag_profile_col_event),
+                                operator = stringResource(R.string.diag_profile_col_category),
+                                time = stringResource(R.string.diag_profile_col_time),
+                                share = stringResource(R.string.diag_profile_col_share),
+                                header = true,
+                            )
+                            sessionEntries.forEach { entry ->
+                                EntryRow(
+                                    event = entry.event,
+                                    operator = entry.category,
+                                    time = entry.durationMicros.toReadableMicros(),
+                                    share = entry.share(totalMicros),
                                 )
                             }
                         }
@@ -180,20 +204,14 @@ fun ProfileDetailPage(
 }
 
 @Composable
-private fun TableRow(
-    operatorName: String,
-    count: String,
-    total: String,
-    average: String,
+private fun EntryRow(
+    event: String,
+    operator: String,
+    time: String,
     share: String,
     header: Boolean = false,
 ) {
-    val nameColor = if (header) {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
-    } else {
-        MiuixTheme.colorScheme.onSurface
-    }
-    val valueColor = if (header) {
+    val textColor = if (header) {
         MiuixTheme.colorScheme.onSurfaceVariantSummary
     } else {
         MiuixTheme.colorScheme.onSurface
@@ -205,34 +223,27 @@ private fun TableRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = operatorName,
+            text = event,
             modifier = Modifier.weight(1f),
             style = MiuixTheme.textStyles.footnote1,
-            color = nameColor,
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = count,
-            modifier = Modifier.width(CountWidth),
+            text = operator,
+            modifier = Modifier.width(OperatorWidth),
             style = MiuixTheme.textStyles.footnote1,
-            color = valueColor,
+            color = textColor,
             textAlign = TextAlign.End,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = total,
+            text = time,
             modifier = Modifier.width(DurationWidth),
             style = MiuixTheme.textStyles.footnote1,
-            color = valueColor,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
-        Text(
-            text = average,
-            modifier = Modifier.width(DurationWidth),
-            style = MiuixTheme.textStyles.footnote1,
-            color = valueColor,
+            color = textColor,
             textAlign = TextAlign.End,
             maxLines = 1,
         )
@@ -240,16 +251,16 @@ private fun TableRow(
             text = share,
             modifier = Modifier.width(ShareWidth),
             style = MiuixTheme.textStyles.footnote1,
-            color = valueColor,
+            color = textColor,
             textAlign = TextAlign.End,
             maxLines = 1,
         )
     }
 }
 
-private fun ProfileOperator.share(totalMicros: Long): String {
+private fun ProfileEntry.share(totalMicros: Long): String {
     val percent = if (totalMicros > 0L) {
-        this.totalMicros.toDouble() / totalMicros.toDouble() * 100.0
+        durationMicros.toDouble() / totalMicros.toDouble() * 100.0
     } else {
         0.0
     }
@@ -262,7 +273,7 @@ private fun Long.toReadableMicros(): String = when {
     else -> String.format(Locale.US, "%d µs", this)
 }
 
-private val CountWidth = 40.dp
-private val DurationWidth = 62.dp
+private val OperatorWidth = 62.dp
+private val DurationWidth = 66.dp
 private val ShareWidth = 46.dp
 private const val ShareCsvMime = "text/csv"
