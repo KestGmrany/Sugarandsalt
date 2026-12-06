@@ -206,10 +206,10 @@ fun DiagnosticsLogPage(
                                                 }
                                             },
                                             colors = ButtonDefaults.textButtonColors(
-                                                color = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                textColor = MiuixTheme.colorScheme.primary,
-                                                disabledColor = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                disabledTextColor = MiuixTheme.colorScheme.primary,
+                                                color = MiuixTheme.colorScheme.tertiaryContainer,
+                                                textColor = MiuixTheme.colorScheme.onTertiaryContainer,
+                                                disabledColor = MiuixTheme.colorScheme.tertiaryContainer,
+                                                disabledTextColor = MiuixTheme.colorScheme.onTertiaryContainer,
                                             ),
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
@@ -274,10 +274,10 @@ fun DiagnosticsLogPage(
                                                 }
                                             },
                                             colors = ButtonDefaults.textButtonColors(
-                                                color = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                textColor = MiuixTheme.colorScheme.primary,
-                                                disabledColor = MiuixTheme.colorScheme.onPrimaryVariant,
-                                                disabledTextColor = MiuixTheme.colorScheme.primary,
+                                                color = MiuixTheme.colorScheme.tertiaryContainer,
+                                                textColor = MiuixTheme.colorScheme.onTertiaryContainer,
+                                                disabledColor = MiuixTheme.colorScheme.tertiaryContainer,
+                                                disabledTextColor = MiuixTheme.colorScheme.onTertiaryContainer,
                                             ),
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
