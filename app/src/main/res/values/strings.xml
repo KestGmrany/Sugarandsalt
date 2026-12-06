@@ -296,6 +296,14 @@
     <string name="diag_profile_group_nodes">Nodes</string>
     <string name="diag_profile_group_shapes">Tensor shapes</string>
     <string name="diag_profile_group_device">Device</string>
+    <string name="diag_chart_pie">Operator share</string>
+    <string name="diag_chart_top">Top nodes by time</string>
+    <string name="diag_chart_memory">Output bytes by node</string>
+    <string name="diag_chart_scatter">Time vs output bytes</string>
+    <string name="diag_chart_expand">Show chart</string>
+    <string name="diag_chart_other">Other</string>
+    <string name="diag_chart_empty">Not enough data</string>
+    <string name="diag_chart_scatter_axis">x: output bytes (log) · y: duration (log)</string>
     <string name="diag_profile_fallback_warn">%1$d of %2$d nodes are not on %3$s</string>
     <string name="diag_profile_fallback_ok">All %1$d nodes are on %2$s</string>
     <string name="diag_profile_expand_nodes">Show all nodes</string>

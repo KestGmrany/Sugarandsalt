@@ -296,6 +296,14 @@
     <string name="diag_profile_group_nodes">节点明细</string>
     <string name="diag_profile_group_shapes">张量形状</string>
     <string name="diag_profile_group_device">设备信息</string>
+    <string name="diag_chart_pie">算子耗时占比</string>
+    <string name="diag_chart_top">耗时 Top 20</string>
+    <string name="diag_chart_memory">输出数据量分布</string>
+    <string name="diag_chart_scatter">耗时 vs 输出量</string>
+    <string name="diag_chart_expand">展开图表</string>
+    <string name="diag_chart_other">其他</string>
+    <string name="diag_chart_empty">数据不足</string>
+    <string name="diag_chart_scatter_axis">x：输出字节（对数）· y：耗时（对数）</string>
     <string name="diag_profile_fallback_warn">%2$d 个算子中有 %1$d 个未跑在 %3$s 上</string>
     <string name="diag_profile_fallback_ok">全部 %1$d 个算子都在 %2$s 上</string>
     <string name="diag_profile_expand_nodes">展开节点明细</string>

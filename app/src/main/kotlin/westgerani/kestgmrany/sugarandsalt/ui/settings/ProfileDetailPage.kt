@@ -4,12 +4,15 @@ package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,10 +39,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -70,6 +82,7 @@ import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeByOperator
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeByProvider
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeMemory
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeRuns
+import westgerani.kestgmrany.sugarandsalt.diagnostics.OperatorTotal
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeSession
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
@@ -82,6 +95,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 import java.io.File
 import java.util.Locale
+import kotlin.math.ln
 
 @Composable
 fun ProfileDetailPage(
@@ -208,6 +222,47 @@ fun ProfileDetailPage(
                                         MiuixTheme.colorScheme.primary
                                     },
                                 ),
+                            )
+                        }
+                    }
+                    item(key = "chartPie") {
+                        SmallTitle(stringResource(R.string.diag_chart_pie))
+                        CollapsibleCard(title = stringResource(R.string.diag_chart_expand)) {
+                            OperatorPieChart(operators = operators, otherLabel = stringResource(R.string.diag_chart_other))
+                        }
+                    }
+                    item(key = "chartTop") {
+                        SmallTitle(stringResource(R.string.diag_chart_top))
+                        CollapsibleCard(title = stringResource(R.string.diag_chart_expand)) {
+                            val top = remember(nodeEntries) {
+                                nodeEntries.sortedByDescending { it.durationMicros }.take(TopNodeLimit)
+                            }
+                            VicoColumnChart(
+                                labels = top.map { it.event.take(LabelLength) },
+                                values = top.map { it.durationMicros / 1000.0 },
+                                valueFormatter = { value -> String.format(Locale.US, "%.1f", value) },
+                            )
+                        }
+                    }
+                    item(key = "chartMemory") {
+                        SmallTitle(stringResource(R.string.diag_chart_memory))
+                        CollapsibleCard(title = stringResource(R.string.diag_chart_expand)) {
+                            val top = remember(nodeEntries) {
+                                nodeEntries.sortedByDescending { it.outputBytes }.take(TopNodeLimit)
+                            }
+                            VicoColumnChart(
+                                labels = top.map { it.event.take(LabelLength) },
+                                values = top.map { it.outputBytes / 1024.0 },
+                                valueFormatter = { value -> String.format(Locale.US, "%.0f", value) },
+                            )
+                        }
+                    }
+                    item(key = "chartScatter") {
+                        SmallTitle(stringResource(R.string.diag_chart_scatter))
+                        CollapsibleCard(title = stringResource(R.string.diag_chart_expand)) {
+                            TimeVsBytesScatter(
+                                entries = nodeEntries,
+                                emptyLabel = stringResource(R.string.diag_chart_empty),
                             )
                         }
                     }
@@ -714,3 +769,175 @@ private val NodeWidths = listOf(null, 30.dp, 48.dp, 58.dp, 40.dp)
 private val DialogMaxHeight = 380.dp
 private const val MemoryLimit = 20
 private const val ShareCsvMime = "text/csv"
+
+@Composable
+private fun VicoColumnChart(
+    labels: List<String>,
+    values: List<Double>,
+    valueFormatter: (Double) -> String,
+) {
+    if (labels.isEmpty() || values.isEmpty()) return
+    val modelProducer = remember { CartesianChartModelProducer() }
+    LaunchedEffect(labels, values) {
+        modelProducer.runTransaction {
+            columnModel {
+                series(x = values.indices.toList(), y = values)
+            }
+        }
+    }
+    val bottomFormatter = remember(labels) {
+        CartesianValueFormatter { _, value, _ -> labels.getOrElse(value.toInt()) { "" } }
+    }
+    val startFormatter = remember(valueFormatter) {
+        CartesianValueFormatter { _, value, _ -> valueFormatter(value) }
+    }
+    CartesianChartHost(
+        chart = rememberCartesianChart(
+            rememberColumnCartesianLayer(),
+            startAxis = VerticalAxis.rememberStart(valueFormatter = startFormatter),
+            bottomAxis = HorizontalAxis.rememberBottom(
+                valueFormatter = bottomFormatter,
+                labelRotationDegrees = 90f,
+            ),
+        ),
+        modelProducer = modelProducer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(ChartHeight),
+    )
+}
+
+@Composable
+private fun OperatorPieChart(operators: List<OperatorTotal>, otherLabel: String) {
+    val total = operators.sumOf { it.totalMicros }
+    if (total <= 0L) return
+    val slices = ArrayList<Pair<String, Float>>()
+    operators.take(PieSlices).forEach { item ->
+        slices.add((item.operator.ifEmpty { "-" }) to item.totalMicros.toFloat() / total.toFloat())
+    }
+    val rest = operators.drop(PieSlices).sumOf { it.totalMicros }
+    if (rest > 0L) {
+        slices.add(otherLabel to rest.toFloat() / total.toFloat())
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(modifier = Modifier.size(PieSize)) {
+            var startAngle = -90f
+            slices.forEachIndexed { index, slice ->
+                val sweep = slice.second * 360f
+                drawArc(
+                    color = ChartPalette[index % ChartPalette.size],
+                    startAngle = startAngle,
+                    sweepAngle = sweep,
+                    useCenter = true,
+                )
+                startAngle += sweep
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            slices.forEachIndexed { index, slice ->
+                Row(
+                    modifier = Modifier.padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(
+                                color = ChartPalette[index % ChartPalette.size],
+                                shape = RoundedCornerShape(4.dp),
+                            ),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = slice.first,
+                        modifier = Modifier.weight(1f),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = String.format(Locale.US, "%.1f%%", slice.second * 100f),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeVsBytesScatter(entries: List<ProfileEntry>, emptyLabel: String) {
+    val points = remember(entries) {
+        entries.filter { it.category == "Node" && it.outputBytes > 0L && it.durationMicros > 0L }
+    }
+    if (points.size < 2) {
+        Text(
+            text = emptyLabel,
+            modifier = Modifier.padding(16.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        return
+    }
+    val minX = ln(points.minOf { it.outputBytes }.toDouble().coerceAtLeast(1.0))
+    val maxX = ln(points.maxOf { it.outputBytes }.toDouble().coerceAtLeast(1.0))
+    val minY = ln(points.minOf { it.durationMicros }.toDouble().coerceAtLeast(1.0))
+    val maxY = ln(points.maxOf { it.durationMicros }.toDouble().coerceAtLeast(1.0))
+    val spanX = (maxX - minX).takeIf { it > 0.0 }
+    val spanY = (maxY - minY).takeIf { it > 0.0 }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ScatterHeight),
+        ) {
+            val axisColor = Color(0x33000000)
+            drawLine(axisColor, Offset(0f, size.height), Offset(size.width, size.height), 1f)
+            drawLine(axisColor, Offset(0f, 0f), Offset(0f, size.height), 1f)
+            points.forEach { entry ->
+                val rawX = ln(entry.outputBytes.toDouble().coerceAtLeast(1.0))
+                val rawY = ln(entry.durationMicros.toDouble().coerceAtLeast(1.0))
+                val fractionX = if (spanX == null) 0.5f else ((rawX - minX) / spanX).toFloat()
+                val fractionY = if (spanY == null) 0.5f else ((rawY - minY) / spanY).toFloat()
+                val x = fractionX.coerceIn(0f, 1f) * (size.width - 4f) + 2f
+                val y = size.height - (fractionY.coerceIn(0f, 1f) * (size.height - 4f) + 2f)
+                drawCircle(
+                    color = ChartPalette[(entry.operator.hashCode() and 0x7FFFFFFF) % ChartPalette.size],
+                    radius = 3.dp.toPx(),
+                    center = Offset(x, y),
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.diag_chart_scatter_axis),
+            modifier = Modifier.padding(top = 6.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+private val ChartPalette = listOf(
+    Color(0xFF338FE4),
+    Color(0xFF4CAF50),
+    Color(0xFFFF9800),
+    Color(0xFFE91E63),
+    Color(0xFF9C27B0),
+    Color(0xFF00BCD4),
+    Color(0xFF795548),
+)
+private val PieSize = 120.dp
+private val ChartHeight = 220.dp
+private val ScatterHeight = 200.dp
+private const val PieSlices = 6
+private const val TopNodeLimit = 20
+private const val LabelLength = 12
