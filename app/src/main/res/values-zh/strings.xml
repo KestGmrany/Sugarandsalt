@@ -289,8 +289,7 @@
     <string name="diag_profile_col_provider">提供者</string>
     <string name="diag_profile_col_activation">激活</string>
     <string name="diag_profile_col_peak">峰值</string>
-    <string name="diag_profile_col_input">输入</string>
-    <string name="diag_profile_col_output">输出</string>
+    <string name="diag_profile_shape_line">输入 %1$s → 输出 %2$s</string>
     <string name="diag_profile_group_operators">算子汇总</string>
     <string name="diag_profile_group_provider">执行提供者</string>
     <string name="diag_profile_group_memory">内存排行</string>

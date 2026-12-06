@@ -3,6 +3,7 @@
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -301,23 +302,11 @@ fun ProfileDetailPage(
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
-                            TableRow(
-                                cells = listOf(
-                                    stringResource(R.string.diag_profile_col_node),
-                                    stringResource(R.string.diag_profile_col_input),
-                                    stringResource(R.string.diag_profile_col_output),
-                                ),
-                                widths = ShapeWidths,
-                                header = true,
-                            )
                             nodeEntries.forEach { entry ->
-                                TableRow(
-                                    cells = listOf(
-                                        entry.event,
-                                        entry.inputShape,
-                                        entry.outputShape,
-                                    ),
-                                    widths = ShapeWidths,
+                                ShapeRow(
+                                    name = entry.event,
+                                    input = entry.inputShape,
+                                    output = entry.outputShape,
                                 )
                             }
                         }
@@ -332,6 +321,51 @@ fun ProfileDetailPage(
             )
         }
     }
+}
+
+@Composable
+private fun ShapeRow(name: String, input: String, output: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = name,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = stringResource(
+                R.string.diag_profile_shape_line,
+                input.compactShape(),
+                output.compactShape(),
+            ),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+private fun String.compactShape(): String {
+    if (isEmpty()) return "-"
+    val parts = split(' ', limit = 2)
+    val type = parts.firstOrNull().orEmpty()
+    val dims = parts.getOrNull(1)?.replace('x', '×').orEmpty()
+    val shortType = when (type) {
+        "float" -> "f32"
+        "float16" -> "f16"
+        "double" -> "f64"
+        "int64" -> "i64"
+        "int32" -> "i32"
+        "int8" -> "i8"
+        "uint8" -> "u8"
+        "bfloat16" -> "bf16"
+        else -> type
+    }
+    return if (dims.isEmpty()) shortType else "$shortType $dims"
 }
 
 @Composable
@@ -405,6 +439,5 @@ private fun Long.toReadableMicros(): String = when {
 private val OperatorWidths = listOf(null, 44.dp, 66.dp, 46.dp)
 private val MemoryWidths = listOf(null, 76.dp, 76.dp)
 private val NodeWidths = listOf(null, 54.dp, 54.dp, 62.dp, 42.dp)
-private val ShapeWidths = listOf(null, 84.dp, 84.dp)
 private const val MemoryLimit = 20
 private const val ShareCsvMime = "text/csv"

@@ -289,8 +289,7 @@
     <string name="diag_profile_col_provider">Provider</string>
     <string name="diag_profile_col_activation">Activation</string>
     <string name="diag_profile_col_peak">Peak</string>
-    <string name="diag_profile_col_input">Input</string>
-    <string name="diag_profile_col_output">Output</string>
+    <string name="diag_profile_shape_line">In %1$s → Out %2$s</string>
     <string name="diag_profile_group_operators">By operator</string>
     <string name="diag_profile_group_provider">Execution providers</string>
     <string name="diag_profile_group_memory">Memory</string>
