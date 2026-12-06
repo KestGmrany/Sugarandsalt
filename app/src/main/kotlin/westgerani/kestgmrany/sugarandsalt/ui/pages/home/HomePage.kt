@@ -56,7 +56,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -107,9 +106,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurBlendMode
-import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -147,10 +143,10 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.ui.LocalState
+import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateState
+import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
@@ -169,9 +165,7 @@ import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
 
-private val CardCollapsedHeight = 400.dp
 private val ToolbarBottomInset = 56.dp
-private val CardCornerRadius = 20.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
@@ -192,7 +186,6 @@ private const val MattingBrightDownMillis = 320
 private const val MattingBrightGain = 0.15f
 private const val MattingCropAlphaThreshold = 8
 private const val ProcessingParticleDefault = 36
-private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
 private enum class PendingDialog { Delete, Save }
@@ -214,14 +207,6 @@ private val OutputFormats = listOf(
     OutputFormat("WebP", "image/webp", "webp", Bitmap.CompressFormat.WEBP_LOSSY),
 )
 
-private val BadgeBlurColors = BlurColors(
-    blendColors = listOf(
-        BlendColorEntry(Color.Gray.copy(alpha = 0.5f), BlurBlendMode.SrcOver),
-    ),
-    saturation = 0f,
-)
-
-private val BadgeShape = RoundedCornerShape(50)
 
 @Composable
 fun HomePage(

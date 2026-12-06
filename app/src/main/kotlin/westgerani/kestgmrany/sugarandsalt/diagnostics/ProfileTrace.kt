@@ -47,55 +47,6 @@ internal fun convertProfileJson(source: File, target: File): Boolean {
     return true
 }
 
-internal fun readProfileCsv(file: File): List<ProfileEntry> {
-    if (!file.exists()) return emptyList()
-    val lines = try {
-        file.readLines()
-    } catch (_: Throwable) {
-        return emptyList()
-    }
-    val entries = ArrayList<ProfileEntry>(lines.size)
-    lines.drop(1).forEach { line ->
-        if (line.isBlank()) return@forEach
-        val fields = splitCsvLine(line)
-        if (fields.size < MinCsvColumns) return@forEach
-        entries.add(
-            ProfileEntry(
-                category = fields[0],
-                event = fields[1],
-                operator = fields[2],
-                tid = fields[3].toIntOrNull() ?: 0,
-                startMicros = fields[4].toLongOrNull() ?: 0L,
-                durationMicros = fields[5].toLongOrNull() ?: 0L,
-                depth = fields[6].toIntOrNull() ?: 0,
-                parentIndex = fields[7].toIntOrNull() ?: -1,
-                provider = fields.getOrElse(8) { "" },
-                nodeIndex = fields.getOrElse(9) { "-1" }.toIntOrNull() ?: -1,
-                activationBytes = fields.getOrElse(10) { "0" }.toLongOrNull() ?: 0L,
-                peakBytes = fields.getOrElse(11) { "0" }.toLongOrNull() ?: 0L,
-                requestedBytes = fields.getOrElse(12) { "0" }.toLongOrNull() ?: 0L,
-                inputShape = fields.getOrElse(13) { "" },
-                outputShape = fields.getOrElse(14) { "" },
-                core = fields.getOrElse(15) { "-1" }.toIntOrNull() ?: -1,
-                arenaHeldBytes = fields.longAt(16),
-                arenaHeldDeltaBytes = fields.longAt(17),
-                inUseBytes = fields.longAt(18),
-                inUseDeltaBytes = fields.longAt(19),
-                requestedDeltaBytes = fields.longAt(20),
-                outputBytes = fields.longAt(21),
-                parameterBytes = fields.longAt(22),
-                pool = fields.getOrElse(23) { "" },
-                subThreads = fields.getOrElse(24) { "0" }.toIntOrNull() ?: 0,
-                subRuns = fields.getOrElse(25) { "0" }.toIntOrNull() ?: 0,
-                wait = fields.getOrElse(26) { "0" }.toIntOrNull() ?: 0,
-                waitRevoke = fields.getOrElse(27) { "0" }.toIntOrNull() ?: 0,
-                blockSize = fields.getOrElse(28) { "0" }.toIntOrNull() ?: 0,
-            ),
-        )
-    }
-    return entries
-}
-
 internal fun writeProfileCsv(target: File, entries: List<ProfileEntry>): File {
     val builder = StringBuilder()
     builder.append(
@@ -234,39 +185,6 @@ private fun readShape(args: JSONObject?, key: String): String {
     return type + " " + values.joinToString("x")
 }
 
-private fun splitCsvLine(line: String): List<String> {
-    val fields = ArrayList<String>()
-    val current = StringBuilder()
-    var quoted = false
-    var index = 0
-    while (index < line.length) {
-        val char = line[index]
-        when {
-            quoted -> {
-                if (char == '"') {
-                    if (index + 1 < line.length && line[index + 1] == '"') {
-                        current.append('"')
-                        index++
-                    } else {
-                        quoted = false
-                    }
-                } else {
-                    current.append(char)
-                }
-            }
-            char == '"' -> quoted = true
-            char == ',' -> {
-                fields.add(current.toString())
-                current.setLength(0)
-            }
-            else -> current.append(char)
-        }
-        index++
-    }
-    fields.add(current.toString())
-    return fields
-}
-
 private fun escapeCsv(value: String): String {
     val flat = value.replace('\n', ' ').replace('\r', ' ')
     return if (flat.contains(',') || flat.contains('"')) {
@@ -276,10 +194,8 @@ private fun escapeCsv(value: String): String {
     }
 }
 
-private const val MinCsvColumns = 8
 
-private fun List<String>.longAt(index: Int): Long =
-    getOrElse(index) { "0" }.toLongOrNull() ?: 0L
+.toLongOrNull() ?: 0L
 
 private fun subRuns(args: JSONObject?): Int {
     val threads = args?.optJSONObject("thread_scheduling_stats")

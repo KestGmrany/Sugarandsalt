@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -36,8 +37,6 @@ import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.data.State
 import westgerani.kestgmrany.sugarandsalt.data.StateStore
-import westgerani.kestgmrany.sugarandsalt.ui.LocalState
-import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.AppNavHost
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.CrossActivityTransition
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
@@ -55,6 +54,14 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.shouldShowSplitPane
 
 val LocalIsWideScreen = staticCompositionLocalOf { false }
+
+val LocalState = compositionLocalOf<State> {
+    error("No State provided!")
+}
+
+val LocalUpdateState = staticCompositionLocalOf<((State) -> State) -> Unit> {
+    error("No State updater provided!")
+}
 
 @Composable
 fun App(

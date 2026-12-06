@@ -1,6 +1,6 @@
 package westgerani.kestgmrany.sugarandsalt.ui.utils
 
-import westgerani.kestgmrany.sugarandsalt.ui.LocalState
+import westgerani.kestgmrany.sugarandsalt.LocalState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -24,12 +24,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -129,38 +127,7 @@ fun Modifier.appPageTopBarInsets(): Modifier = appPageHorizontalInsets().windowI
 )
 
 @Composable
-fun Modifier.appPageSearchInsets(): Modifier {
-    val searchTop = LocalAppPageInsets.current.searchTop
-    return appPageHorizontalInsets().layout { measurable, constraints ->
-        val top = searchTop().roundToPx().coerceIn(0, constraints.maxHeight)
-        val placeable = measurable.measure(constraints.offset(vertical = -top))
-        layout(placeable.width, placeable.height + top) {
-            placeable.placeRelative(0, top)
-        }
-    }
-}
-
-@Composable
 fun rememberAppSafePadding(): PaddingValues = LocalAppPageInsets.current.safeInsets.asPaddingValues()
-
-@Composable
-fun pageBottomPadding(
-    outerPadding: PaddingValues = PaddingValues(0.dp),
-    extraBottom: Dp = 0.dp,
-): PaddingValues {
-    val safePadding = rememberAppSafePadding()
-    return remember(outerPadding, safePadding, extraBottom) {
-        object : PaddingValues {
-            override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
-
-            override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
-
-            override fun calculateTopPadding(): Dp = 0.dp
-
-            override fun calculateBottomPadding(): Dp = maxOf(outerPadding.calculateBottomPadding(), safePadding.calculateBottomPadding()) + extraBottom
-        }
-    }
-}
 
 @Composable
 fun Modifier.pageScrollModifiers(
