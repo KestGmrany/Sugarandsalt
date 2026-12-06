@@ -32,12 +32,17 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -231,8 +236,15 @@ private fun Waterfall(entries: List<ProfileEntry>) {
     var zoom by remember { mutableStateOf(1) }
     val scrollState = rememberScrollState()
     val trackWidth = TrackWidth * zoom
-    val nodeColor = MiuixTheme.colorScheme.primary
-    val sessionColor = MiuixTheme.colorScheme.disabledPrimary
+    val chartHeight = rows.fold(AxisHeight) { total, row -> total + LaneHeight * row.lanes + RowGap }
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = remember { TextStyle(fontSize = 9.sp) }
+    val axisColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val gridColor = MiuixTheme.colorScheme.outline
+    val leafFill = MiuixTheme.colorScheme.primary
+    val leafText = MiuixTheme.colorScheme.onPrimary
+    val containerStroke = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val containerText = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(
@@ -274,61 +286,89 @@ private fun Waterfall(entries: List<ProfileEntry>) {
                 .fillMaxWidth()
                 .horizontalScroll(scrollState),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-                AxisLabels(span = span, width = trackWidth)
-                rows.forEach { row ->
-                    Text(
-                        text = row.entry.event,
-                        modifier = Modifier
-                            .width(trackWidth)
-                            .padding(top = 6.dp),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            Canvas(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .width(trackWidth)
+                    .height(chartHeight),
+            ) {
+                val axisPx = AxisHeight.toPx()
+                val lanePx = LaneHeight.toPx()
+                val rowGapPx = RowGap.toPx()
+                val barGapPx = BarGap.toPx()
+                val cornerPx = BarCorner.toPx()
+                val strokePx = StrokeWidth.toPx()
+
+                for (index in 0 until AxisSteps) {
+                    val fraction = index.toFloat() / (AxisSteps - 1)
+                    val x = size.width * fraction
+                    drawLine(
+                        color = gridColor.copy(alpha = GridAlpha),
+                        start = Offset(x, axisPx),
+                        end = Offset(x, size.height),
+                        strokeWidth = 1f,
                     )
-                    Canvas(
-                        modifier = Modifier
-                            .width(trackWidth)
-                            .height(LaneHeight * row.lanes),
-                    ) {
-                        val lanePx = LaneHeight.toPx()
-                        row.items.forEach { item ->
-                            val left = (item.startMicros - minStart).toFloat() / span.toFloat() * size.width
-                            val available = (size.width - left).coerceAtLeast(0f)
-                            val barWidth = (item.durationMicros.toFloat() / span.toFloat() * size.width)
-                                .coerceAtLeast(MinBarWidth.toPx())
-                                .coerceAtMost(available)
+                    val layout = textMeasurer.measure(
+                        text = AnnotatedString((span * index / (AxisSteps - 1)).toReadableMicros()),
+                        style = labelStyle,
+                        maxLines = 1,
+                    )
+                    val labelWidth = layout.size.width.toFloat()
+                    val labelLeft = (x - labelWidth / 2f)
+                        .coerceIn(0f, (size.width - labelWidth).coerceAtLeast(0f))
+                    drawText(
+                        textLayoutResult = layout,
+                        topLeft = Offset(labelLeft, 0f),
+                        color = axisColor,
+                    )
+                }
+
+                var rowTop = axisPx
+                rows.forEach { row ->
+                    row.items.forEach { item ->
+                        val entry = item.entry
+                        val left = (entry.startMicros - minStart).toFloat() / span.toFloat() * size.width
+                        val available = (size.width - left).coerceAtLeast(0f)
+                        val barWidth = (entry.durationMicros.toFloat() / span.toFloat() * size.width)
+                            .coerceAtLeast(MinBarWidth.toPx())
+                            .coerceAtMost(available)
+                        val top = rowTop + entry.depth * lanePx
+                        val barHeight = (lanePx - barGapPx).coerceAtLeast(1f)
+                        if (item.hasChildren) {
                             drawRoundRect(
-                                color = if (item.category == "Node") nodeColor else sessionColor,
-                                topLeft = Offset(left, item.depth * lanePx),
-                                size = Size(barWidth, (lanePx - LaneGap.toPx()).coerceAtLeast(1f)),
-                                cornerRadius = CornerRadius(BarCorner.toPx(), BarCorner.toPx()),
+                                color = containerStroke,
+                                topLeft = Offset(left, top),
+                                size = Size(barWidth, barHeight),
+                                cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                style = Stroke(width = strokePx),
+                            )
+                        } else {
+                            drawRoundRect(
+                                color = leafFill,
+                                topLeft = Offset(left, top),
+                                size = Size(barWidth, barHeight),
+                                cornerRadius = CornerRadius(cornerPx, cornerPx),
+                            )
+                        }
+                        val textWidth = barWidth - LabelInset * 2
+                        if (textWidth > MinLabelWidth) {
+                            val layout = textMeasurer.measure(
+                                text = AnnotatedString(entry.event),
+                                style = labelStyle,
+                                overflow = TextOverflow.Ellipsis,
+                                maxLines = 1,
+                                constraints = Constraints(maxWidth = textWidth.toInt().coerceAtLeast(1)),
+                            )
+                            drawText(
+                                textLayoutResult = layout,
+                                topLeft = Offset(left + LabelInset, top + (barHeight - layout.size.height) / 2f),
+                                color = if (item.hasChildren) containerText else leafText,
                             )
                         }
                     }
+                    rowTop += row.lanes * lanePx + rowGapPx
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun AxisLabels(span: Long, width: Dp) {
-    Row(modifier = Modifier.width(width)) {
-        repeat(AxisSteps) { index ->
-            Text(
-                text = (span * index / (AxisSteps - 1)).toReadableMicros(),
-                modifier = Modifier.weight(1f),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                textAlign = when (index) {
-                    0 -> TextAlign.Start
-                    AxisSteps - 1 -> TextAlign.End
-                    else -> TextAlign.Center
-                },
-                maxLines = 1,
-            )
         }
     }
 }
@@ -388,9 +428,13 @@ private fun EntryRow(
     }
 }
 
-private data class TimelineRow(
+private data class TimelineItem(
     val entry: ProfileEntry,
-    val items: List<ProfileEntry>,
+    val hasChildren: Boolean,
+)
+
+private data class TimelineRow(
+    val items: List<TimelineItem>,
     val lanes: Int,
 )
 
@@ -405,16 +449,20 @@ private fun buildTimelineRows(entries: List<ProfileEntry>): List<TimelineRow> {
     val rows = ArrayList<TimelineRow>()
     entries.forEachIndexed { index, entry ->
         if (entry.parentIndex in entries.indices) return@forEachIndexed
-        val items = ArrayList<ProfileEntry>()
+        val items = ArrayList<TimelineItem>()
         val pending = ArrayDeque<Int>()
         pending.add(index)
         while (pending.isNotEmpty()) {
             val current = pending.removeFirst()
-            items.add(entries[current])
+            items.add(
+                TimelineItem(
+                    entry = entries[current],
+                    hasChildren = children[current]?.isNotEmpty() == true,
+                ),
+            )
             children[current]?.forEach { pending.add(it) }
         }
-        val lanes = items.maxOf { it.depth } + 1
-        rows.add(TimelineRow(entry = entry, items = items, lanes = lanes))
+        rows.add(TimelineRow(items = items, lanes = items.maxOf { it.entry.depth } + 1))
     }
     return rows
 }
@@ -435,13 +483,19 @@ private fun Long.toReadableMicros(): String = when {
 }
 
 private val TrackWidth = 640.dp
+private val AxisHeight = 16.dp
 private val LaneHeight = 16.dp
-private val LaneGap = 3.dp
+private val RowGap = 8.dp
+private val BarGap = 3.dp
 private val MinBarWidth = 2.dp
-private val BarCorner = 3.dp
+private val MinLabelWidth = 28f
+private val LabelInset = 4f
+private val BarCorner = 2.dp
+private val StrokeWidth = 1.dp
 private val OperatorWidth = 62.dp
 private val DurationWidth = 66.dp
 private val ShareWidth = 46.dp
+private const val GridAlpha = 0.5f
 private const val MaxZoom = 8
 private const val AxisSteps = 5
 private const val ShareCsvMime = "text/csv"
