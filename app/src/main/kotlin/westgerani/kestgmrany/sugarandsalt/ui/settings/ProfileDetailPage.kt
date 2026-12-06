@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,7 +54,12 @@ import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.diagnostics.ProfileEntry
 import westgerani.kestgmrany.sugarandsalt.diagnostics.readProfileCsv
+import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeByOperator
+import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeByProvider
+import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeMemory
+import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeSession
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
@@ -88,7 +94,12 @@ fun ProfileDetailPage(
 
     val totalMicros = entries.sumOf { it.durationMicros }
     val nodeEntries = entries.filter { it.category == "Node" }
-    val sessionEntries = entries.filter { it.category != "Node" }
+    val session = remember(entries) { summarizeSession(entries) }
+    val operators = remember(entries) { summarizeByOperator(entries) }
+    val providers = remember(entries) { summarizeByProvider(entries) }
+    val memory = remember(entries) { summarizeMemory(entries, MemoryLimit) }
+    val operatorTotalMicros = operators.sumOf { it.totalMicros }
+    val providerTotalMicros = providers.sumOf { it.totalMicros }
 
     Scaffold(
         topBar = {
@@ -146,49 +157,168 @@ fun ProfileDetailPage(
                         }
                     }
                 } else {
-                    item(key = "profileNodes") {
-                        SmallTitle(stringResource(R.string.diag_profile_group_ops))
+                    item(key = "profileSessionSummary") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_session))
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
-                            EntryRow(
-                                event = stringResource(R.string.diag_profile_col_node),
-                                operator = stringResource(R.string.diag_profile_col_operator),
-                                time = stringResource(R.string.diag_profile_col_time),
-                                share = stringResource(R.string.diag_profile_col_share),
+                            SummaryRow(
+                                label = stringResource(R.string.diag_profile_session_load),
+                                value = session.loadMicros.toReadableMicros(),
+                            )
+                            SummaryRow(
+                                label = stringResource(R.string.diag_profile_session_init),
+                                value = session.initMicros.toReadableMicros(),
+                            )
+                            SummaryRow(
+                                label = stringResource(R.string.diag_profile_session_runs),
+                                value = session.runCount.toString(),
+                            )
+                            SummaryRow(
+                                label = stringResource(R.string.diag_profile_session_average),
+                                value = session.runAverageMicros.toReadableMicros(),
+                            )
+                            SummaryRow(
+                                label = stringResource(R.string.diag_profile_session_total),
+                                value = session.runTotalMicros.toReadableMicros(),
+                            )
+                        }
+                    }
+                    item(key = "profileOperators") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_operators))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            TableRow(
+                                cells = listOf(
+                                    stringResource(R.string.diag_profile_col_operator),
+                                    stringResource(R.string.diag_profile_col_count),
+                                    stringResource(R.string.diag_profile_col_time),
+                                    stringResource(R.string.diag_profile_col_share),
+                                ),
+                                widths = OperatorWidths,
                                 header = true,
                             )
-                            nodeEntries.forEach { entry ->
-                                EntryRow(
-                                    event = entry.event,
-                                    operator = entry.operator,
-                                    time = entry.durationMicros.toReadableMicros(),
-                                    share = entry.share(totalMicros),
+                            operators.forEach { item ->
+                                TableRow(
+                                    cells = listOf(
+                                        item.operator,
+                                        item.count.toString(),
+                                        item.totalMicros.toReadableMicros(),
+                                        item.totalMicros.shareOf(operatorTotalMicros),
+                                    ),
+                                    widths = OperatorWidths,
                                 )
                             }
                         }
                     }
-                    if (sessionEntries.isNotEmpty()) {
-                        item(key = "profileSession") {
-                            SmallTitle(stringResource(R.string.diag_profile_group_session))
-                            Card(
-                                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                            ) {
-                                EntryRow(
-                                    event = stringResource(R.string.diag_profile_col_event),
-                                    operator = stringResource(R.string.diag_profile_col_category),
-                                    time = stringResource(R.string.diag_profile_col_time),
-                                    share = stringResource(R.string.diag_profile_col_share),
-                                    header = true,
+                    item(key = "profileProviders") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_provider))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            TableRow(
+                                cells = listOf(
+                                    stringResource(R.string.diag_profile_col_provider),
+                                    stringResource(R.string.diag_profile_col_count),
+                                    stringResource(R.string.diag_profile_col_time),
+                                    stringResource(R.string.diag_profile_col_share),
+                                ),
+                                widths = OperatorWidths,
+                                header = true,
+                            )
+                            providers.forEach { item ->
+                                TableRow(
+                                    cells = listOf(
+                                        item.provider,
+                                        item.count.toString(),
+                                        item.totalMicros.toReadableMicros(),
+                                        item.totalMicros.shareOf(providerTotalMicros),
+                                    ),
+                                    widths = OperatorWidths,
                                 )
-                                sessionEntries.forEach { entry ->
-                                    EntryRow(
-                                        event = entry.event,
-                                        operator = entry.category,
-                                        time = entry.durationMicros.toReadableMicros(),
-                                        share = entry.share(totalMicros),
-                                    )
-                                }
+                            }
+                        }
+                    }
+                    item(key = "profileMemory") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_memory))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            TableRow(
+                                cells = listOf(
+                                    stringResource(R.string.diag_profile_col_operator),
+                                    stringResource(R.string.diag_profile_col_activation),
+                                    stringResource(R.string.diag_profile_col_peak),
+                                ),
+                                widths = MemoryWidths,
+                                header = true,
+                            )
+                            memory.forEach { item ->
+                                TableRow(
+                                    cells = listOf(
+                                        item.operator,
+                                        item.activationBytes.toReadableSize(),
+                                        item.peakBytes.toReadableSize(),
+                                    ),
+                                    widths = MemoryWidths,
+                                )
+                            }
+                        }
+                    }
+                    item(key = "profileNodes") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_nodes))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            TableRow(
+                                cells = listOf(
+                                    stringResource(R.string.diag_profile_col_node),
+                                    stringResource(R.string.diag_profile_col_operator),
+                                    stringResource(R.string.diag_profile_col_provider),
+                                    stringResource(R.string.diag_profile_col_time),
+                                    stringResource(R.string.diag_profile_col_share),
+                                ),
+                                widths = NodeWidths,
+                                header = true,
+                            )
+                            nodeEntries.forEach { entry ->
+                                TableRow(
+                                    cells = listOf(
+                                        entry.event,
+                                        entry.operator,
+                                        entry.provider,
+                                        entry.durationMicros.toReadableMicros(),
+                                        entry.durationMicros.shareOf(totalMicros),
+                                    ),
+                                    widths = NodeWidths,
+                                )
+                            }
+                        }
+                    }
+                    item(key = "profileShapes") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_shapes))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            TableRow(
+                                cells = listOf(
+                                    stringResource(R.string.diag_profile_col_node),
+                                    stringResource(R.string.diag_profile_col_input),
+                                    stringResource(R.string.diag_profile_col_output),
+                                ),
+                                widths = ShapeWidths,
+                                header = true,
+                            )
+                            nodeEntries.forEach { entry ->
+                                TableRow(
+                                    cells = listOf(
+                                        entry.event,
+                                        entry.inputShape,
+                                        entry.outputShape,
+                                    ),
+                                    widths = ShapeWidths,
+                                )
                             }
                         }
                     }
@@ -205,11 +335,34 @@ fun ProfileDetailPage(
 }
 
 @Composable
-private fun EntryRow(
-    event: String,
-    operator: String,
-    time: String,
-    share: String,
+private fun SummaryRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun TableRow(
+    cells: List<String>,
+    widths: List<Dp?>,
     header: Boolean = false,
 ) {
     val textColor = if (header) {
@@ -223,48 +376,23 @@ private fun EntryRow(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = event,
-            modifier = Modifier.weight(1f),
-            style = MiuixTheme.textStyles.footnote1,
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = operator,
-            modifier = Modifier.width(OperatorWidth),
-            style = MiuixTheme.textStyles.footnote1,
-            color = textColor,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = time,
-            modifier = Modifier.width(DurationWidth),
-            style = MiuixTheme.textStyles.footnote1,
-            color = textColor,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
-        Text(
-            text = share,
-            modifier = Modifier.width(ShareWidth),
-            style = MiuixTheme.textStyles.footnote1,
-            color = textColor,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
+        cells.forEachIndexed { index, cell ->
+            val width = widths.getOrNull(index)
+            Text(
+                text = cell,
+                modifier = if (width == null) Modifier.weight(1f) else Modifier.width(width),
+                style = MiuixTheme.textStyles.footnote1,
+                color = textColor,
+                textAlign = if (index == 0) TextAlign.Start else TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
-private fun ProfileEntry.share(totalMicros: Long): String {
-    val percent = if (totalMicros > 0L) {
-        durationMicros.toDouble() / totalMicros.toDouble() * 100.0
-    } else {
-        0.0
-    }
+private fun Long.shareOf(total: Long): String {
+    val percent = if (total > 0L) toDouble() / total.toDouble() * 100.0 else 0.0
     return String.format(Locale.US, "%.1f%%", percent)
 }
 
@@ -274,7 +402,9 @@ private fun Long.toReadableMicros(): String = when {
     else -> String.format(Locale.US, "%d µs", this)
 }
 
-private val OperatorWidth = 62.dp
-private val DurationWidth = 66.dp
-private val ShareWidth = 46.dp
+private val OperatorWidths = listOf(null, 44.dp, 66.dp, 46.dp)
+private val MemoryWidths = listOf(null, 76.dp, 76.dp)
+private val NodeWidths = listOf(null, 54.dp, 54.dp, 62.dp, 42.dp)
+private val ShapeWidths = listOf(null, 84.dp, 84.dp)
+private const val MemoryLimit = 20
 private const val ShareCsvMime = "text/csv"
