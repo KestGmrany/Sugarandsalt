@@ -12,6 +12,7 @@ object DiagLog {
     private const val DirName = "logs"
     private const val FileName = "diag.log"
     private const val ProfileDirName = "profiles"
+    private const val CsvDirName = "profile_csv"
     private const val MaxBytes = 4L * 1024L * 1024L
     private const val TailLines = 500
 
@@ -41,10 +42,16 @@ object DiagLog {
         File(context.cacheDir, ProfileDirName)
 
     fun profileFiles(context: Context): List<File> =
-        profileDir(context).listFiles()?.sortedByDescending { it.lastModified() } ?: emptyList()
+        profileDir(context).listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".json") }
+            ?.sortedByDescending { it.lastModified() }
+            ?: emptyList()
 
     fun profileFile(context: Context, name: String): File =
         File(profileDir(context), name)
+
+    fun profileCsvFile(context: Context, name: String): File =
+        File(File(context.cacheDir, CsvDirName).apply { mkdirs() }, name.substringBeforeLast('.') + ".csv")
 
     @Synchronized
     fun event(scope: String, message: String) {

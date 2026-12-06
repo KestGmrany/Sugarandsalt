@@ -81,7 +81,7 @@ fun ProfileDetailPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     val file = remember(name) { DiagLog.profileFile(context, name) }
-    val csvFile = remember(name) { File(DiagLog.profileDir(context), "$name.csv") }
+    val csvFile = remember(name) { DiagLog.profileCsvFile(context, name) }
     var operators by remember(name) { mutableStateOf<List<ProfileOperator>>(emptyList()) }
 
     LaunchedEffect(name) {
