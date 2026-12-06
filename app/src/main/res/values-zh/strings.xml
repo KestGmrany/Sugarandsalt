@@ -375,4 +375,5 @@
     <string name="storage_wipe_title">删除所有数据？</string>
     <string name="storage_wipe_desc">已导入的模型与所有应用文件都会被删除，设置项也会恢复默认，应用回到初始状态。</string>
     <string name="diag_log_files_empty">暂无日志文件</string>
+    <string name="diag_save_notice">保存的日志与性能剖析文件都会写入 Download 目录。</string>
 </resources>

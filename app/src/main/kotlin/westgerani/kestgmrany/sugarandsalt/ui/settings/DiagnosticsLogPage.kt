@@ -56,6 +56,7 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -84,6 +85,7 @@ fun DiagnosticsLogPage(
     var logs by remember { mutableStateOf<List<File>>(emptyList()) }
     var profiles by remember { mutableStateOf<List<File>>(emptyList()) }
     var refreshKey by remember { mutableStateOf(0) }
+    var saved by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     LaunchedEffect(refreshKey) {
         while (true) {
@@ -127,6 +129,9 @@ fun DiagnosticsLogPage(
                     scrollBehavior,
                 ),
             ) {
+                item(key = "diagNotice") {
+                    NoticeTipCard(stringResource(R.string.diag_save_notice))
+                }
                 item(key = "diagSettings") {
                     SmallTitle(stringResource(R.string.onnx_group_diagnostics))
                     Card(
@@ -180,14 +185,25 @@ fun DiagnosticsLogPage(
                                     },
                                     endActions = {
                                         TextButton(
-                                            text = stringResource(R.string.diag_file_save),
-                                            onClick = { saveFile(context, file, LogMime) },
+                                            text = stringResource(
+                                                if (file.name in saved) {
+                                                    R.string.diag_file_saved
+                                                } else {
+                                                    R.string.diag_file_save
+                                                },
+                                            ),
+                                            onClick = {
+                                                if (saveFile(context, file, LogMime)) {
+                                                    saved = saved + file.name
+                                                }
+                                            },
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
                                             minHeight = ViewButtonMinHeight,
                                             insideMargin = ViewButtonMargin,
                                         )
                                     },
+                                    holdDownState = true,
                                 ) {
                                     Text(
                                         text = file.nameWithoutExtension.removePrefix("log_"),
@@ -230,14 +246,25 @@ fun DiagnosticsLogPage(
                                     },
                                     endActions = {
                                         TextButton(
-                                            text = stringResource(R.string.diag_file_save),
-                                            onClick = { saveFile(context, file, CsvMime) },
+                                            text = stringResource(
+                                                if (file.name in saved) {
+                                                    R.string.diag_file_saved
+                                                } else {
+                                                    R.string.diag_file_save
+                                                },
+                                            ),
+                                            onClick = {
+                                                if (saveFile(context, file, CsvMime)) {
+                                                    saved = saved + file.name
+                                                }
+                                            },
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
                                             minHeight = ViewButtonMinHeight,
                                             insideMargin = ViewButtonMargin,
                                         )
                                     },
+                                    holdDownState = true,
                                 ) {
                                     Text(
                                         text = file.nameWithoutExtension.removePrefix("profile_"),
@@ -269,8 +296,8 @@ fun DiagnosticsLogPage(
     }
 }
 
-internal fun saveFile(context: Context, file: File, mimeType: String) {
-    if (!file.exists()) return
+internal fun saveFile(context: Context, file: File, mimeType: String): Boolean {
+    if (!file.exists()) return false
     try {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
@@ -278,12 +305,14 @@ internal fun saveFile(context: Context, file: File, mimeType: String) {
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
         resolver.openOutputStream(uri)?.use { output ->
             file.inputStream().use { input -> input.copyTo(output) }
         }
         Toast.makeText(context, context.getString(R.string.diag_file_saved), Toast.LENGTH_SHORT).show()
+        true
     } catch (_: Throwable) {
+        false
     }
 }
 
