@@ -9,13 +9,17 @@ internal data class ProfileEntry(
     val category: String,
     val event: String,
     val operator: String,
+    val tid: Int,
+    val startMicros: Long,
     val durationMicros: Long,
+    val depth: Int,
+    val parentIndex: Int,
 )
 
 internal fun convertProfileJson(source: File, target: File): Boolean {
     if (!source.exists()) return false
     val events = readEvents(source) ?: return false
-    writeProfileCsv(target, entriesOf(events))
+    writeProfileCsv(target, buildEntries(events))
     try {
         source.delete()
     } catch (_: Throwable) {
@@ -34,14 +38,17 @@ internal fun readProfileCsv(file: File): List<ProfileEntry> {
     lines.drop(1).forEach { line ->
         if (line.isBlank()) return@forEach
         val fields = splitCsvLine(line)
-        if (fields.size < 4) return@forEach
-        val durationMicros = (fields[3].toDoubleOrNull() ?: 0.0).times(1000.0).toLong()
+        if (fields.size < CsvColumnCount) return@forEach
         entries.add(
             ProfileEntry(
                 category = fields[0],
                 event = fields[1],
                 operator = fields[2],
-                durationMicros = durationMicros,
+                tid = fields[3].toIntOrNull() ?: 0,
+                startMicros = fields[4].toLongOrNull() ?: 0L,
+                durationMicros = fields[5].toLongOrNull() ?: 0L,
+                depth = fields[6].toIntOrNull() ?: 0,
+                parentIndex = fields[7].toIntOrNull() ?: -1,
             ),
         )
     }
@@ -49,20 +56,17 @@ internal fun readProfileCsv(file: File): List<ProfileEntry> {
 }
 
 internal fun writeProfileCsv(target: File, entries: List<ProfileEntry>): File {
-    val totalMicros = entries.sumOf { it.durationMicros }
     val builder = StringBuilder()
-    builder.append("category,event,operator,duration_ms,share_percent\n")
+    builder.append("category,event,operator,tid,ts_us,dur_us,depth,parent\n")
     entries.forEach { entry ->
-        val share = if (totalMicros > 0L) {
-            entry.durationMicros.toDouble() * 100.0 / totalMicros.toDouble()
-        } else {
-            0.0
-        }
         builder.append(escapeCsv(entry.category)).append(',')
             .append(escapeCsv(entry.event)).append(',')
             .append(escapeCsv(entry.operator)).append(',')
-            .append(String.format(Locale.US, "%.3f", entry.durationMicros / 1000.0)).append(',')
-            .append(String.format(Locale.US, "%.2f", share)).append('\n')
+            .append(entry.tid).append(',')
+            .append(entry.startMicros).append(',')
+            .append(entry.durationMicros).append(',')
+            .append(entry.depth).append(',')
+            .append(entry.parentIndex).append('\n')
     }
     target.parentFile?.mkdirs()
     target.writeText(builder.toString())
@@ -86,21 +90,47 @@ private fun readEvents(file: File): JSONArray? {
     return null
 }
 
-private fun entriesOf(events: JSONArray): List<ProfileEntry> {
-    val entries = ArrayList<ProfileEntry>(events.length())
+private fun buildEntries(events: JSONArray): List<ProfileEntry> {
+    val raw = ArrayList<ProfileEntry>(events.length())
     for (index in 0 until events.length()) {
         val event = events.optJSONObject(index) ?: continue
         if (event.optString("ph") != "X") continue
-        entries.add(
+        raw.add(
             ProfileEntry(
                 category = event.optString("cat"),
                 event = event.optString("name"),
                 operator = event.optJSONObject("args")?.optString("op_name").orEmpty(),
+                tid = event.optInt("tid"),
+                startMicros = event.optLong("ts"),
                 durationMicros = event.optLong("dur"),
+                depth = 0,
+                parentIndex = -1,
             ),
         )
     }
-    return entries
+    val ordered = raw.sortedWith(compareBy({ it.tid }, { it.startMicros }))
+    val stacks = HashMap<Int, MutableList<Int>>()
+    val nested = ArrayList<ProfileEntry>(ordered.size)
+    ordered.forEach { entry ->
+        val stack = stacks.getOrPut(entry.tid) { mutableListOf() }
+        while (stack.isNotEmpty()) {
+            val candidate = nested[stack.last()]
+            if (candidate.startMicros + candidate.durationMicros <= entry.startMicros) {
+                stack.removeAt(stack.size - 1)
+            } else {
+                break
+            }
+        }
+        val parentIndex = stack.lastOrNull() ?: -1
+        nested.add(
+            entry.copy(
+                depth = stack.size,
+                parentIndex = parentIndex,
+            ),
+        )
+        stack.add(nested.size - 1)
+    }
+    return nested
 }
 
 private fun splitCsvLine(line: String): List<String> {
@@ -144,3 +174,5 @@ private fun escapeCsv(value: String): String {
         flat
     }
 }
+
+private const val CsvColumnCount = 8

@@ -277,6 +277,7 @@
     <string name="diag_log_group_profiles">性能剖析文件</string>
     <string name="diag_log_profiles_empty">暂无剖析文件</string>
     <string name="diag_profile_view">查看</string>
+    <string name="diag_profile_group_timeline">时间线</string>
     <string name="diag_profile_group_ops">算子耗时</string>
     <string name="diag_profile_empty">没有记录到算子耗时</string>
     <string name="diag_profile_share">分享剖析文件</string>

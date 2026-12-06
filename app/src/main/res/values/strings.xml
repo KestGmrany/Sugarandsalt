@@ -277,6 +277,7 @@
     <string name="diag_log_group_profiles">Profiling output</string>
     <string name="diag_log_profiles_empty">No profiling file yet</string>
     <string name="diag_profile_view">View</string>
+    <string name="diag_profile_group_timeline">Timeline</string>
     <string name="diag_profile_group_ops">Operator timings</string>
     <string name="diag_profile_empty">No operator timing recorded</string>
     <string name="diag_profile_share">Share profiling file</string>

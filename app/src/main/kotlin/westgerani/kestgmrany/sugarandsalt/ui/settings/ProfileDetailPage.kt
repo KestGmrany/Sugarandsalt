@@ -2,7 +2,10 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -23,6 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -134,16 +141,31 @@ fun ProfileDetailPage(
                     scrollBehavior,
                 ),
             ) {
-                item(key = "profileNodes") {
-                    SmallTitle(stringResource(R.string.diag_profile_group_ops))
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                    ) {
-                        if (nodeEntries.isEmpty()) {
+                if (entries.isEmpty()) {
+                    item(key = "profileEmpty") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_ops))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
                             BasicComponent(
                                 title = stringResource(R.string.diag_profile_empty),
                             )
-                        } else {
+                        }
+                    }
+                } else {
+                    item(key = "profileTimeline") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_timeline))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            Timeline(entries = entries)
+                        }
+                    }
+                    item(key = "profileNodes") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_ops))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
                             EntryRow(
                                 event = stringResource(R.string.diag_profile_col_node),
                                 operator = stringResource(R.string.diag_profile_col_operator),
@@ -161,27 +183,27 @@ fun ProfileDetailPage(
                             }
                         }
                     }
-                }
-                if (sessionEntries.isNotEmpty()) {
-                    item(key = "profileSession") {
-                        SmallTitle(stringResource(R.string.diag_profile_group_session))
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        ) {
-                            EntryRow(
-                                event = stringResource(R.string.diag_profile_col_event),
-                                operator = stringResource(R.string.diag_profile_col_category),
-                                time = stringResource(R.string.diag_profile_col_time),
-                                share = stringResource(R.string.diag_profile_col_share),
-                                header = true,
-                            )
-                            sessionEntries.forEach { entry ->
+                    if (sessionEntries.isNotEmpty()) {
+                        item(key = "profileSession") {
+                            SmallTitle(stringResource(R.string.diag_profile_group_session))
+                            Card(
+                                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                            ) {
                                 EntryRow(
-                                    event = entry.event,
-                                    operator = entry.category,
-                                    time = entry.durationMicros.toReadableMicros(),
-                                    share = entry.share(totalMicros),
+                                    event = stringResource(R.string.diag_profile_col_event),
+                                    operator = stringResource(R.string.diag_profile_col_category),
+                                    time = stringResource(R.string.diag_profile_col_time),
+                                    share = stringResource(R.string.diag_profile_col_share),
+                                    header = true,
                                 )
+                                sessionEntries.forEach { entry ->
+                                    EntryRow(
+                                        event = entry.event,
+                                        operator = entry.category,
+                                        time = entry.durationMicros.toReadableMicros(),
+                                        share = entry.share(totalMicros),
+                                    )
+                                }
                             }
                         }
                     }
@@ -193,6 +215,66 @@ fun ProfileDetailPage(
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
+        }
+    }
+}
+
+@Composable
+private fun Timeline(entries: List<ProfileEntry>) {
+    val minStart = entries.minOf { it.startMicros }
+    val maxEnd = entries.maxOf { it.startMicros + it.durationMicros }
+    val span = (maxEnd - minStart).coerceAtLeast(1L)
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scrollState)
+            .padding(vertical = 8.dp),
+    ) {
+        Column(modifier = Modifier.width(TimelineWidth)) {
+            entries.forEach { entry ->
+                val entryColor = if (entry.category == "Node") {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.disabledPrimary
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(TimelineRowHeight)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = entry.event,
+                        modifier = Modifier
+                            .width(LabelWidth)
+                            .padding(start = (entry.depth * DepthIndent).dp),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Canvas(
+                        modifier = Modifier
+                            .width(TrackWidth)
+                            .height(BarHeight),
+                    ) {
+                        val left = (entry.startMicros - minStart).toFloat() / span.toFloat() * size.width
+                        val available = (size.width - left).coerceAtLeast(0f)
+                        val barWidth = (entry.durationMicros.toFloat() / span.toFloat() * size.width)
+                            .coerceAtLeast(MinBarWidth.toPx())
+                            .coerceAtMost(available)
+                        drawRoundRect(
+                            color = entryColor,
+                            topLeft = Offset(left, 0f),
+                            size = Size(barWidth, size.height),
+                            cornerRadius = CornerRadius(BarCorner.toPx(), BarCorner.toPx()),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -267,7 +349,15 @@ private fun Long.toReadableMicros(): String = when {
     else -> String.format(Locale.US, "%d µs", this)
 }
 
+private val LabelWidth = 132.dp
+private val TrackWidth = 640.dp
+private val TimelineWidth = 784.dp
+private val TimelineRowHeight = 20.dp
+private val BarHeight = 10.dp
+private val MinBarWidth = 2.dp
+private val BarCorner = 3.dp
 private val OperatorWidth = 62.dp
 private val DurationWidth = 66.dp
 private val ShareWidth = 46.dp
+private const val DepthIndent = 8
 private const val ShareCsvMime = "text/csv"
