@@ -52,8 +52,7 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.diagnostics.ProfileEntry
-import westgerani.kestgmrany.sugarandsalt.diagnostics.readProfileEntries
-import westgerani.kestgmrany.sugarandsalt.diagnostics.writeProfileCsv
+import westgerani.kestgmrany.sugarandsalt.diagnostics.readProfileCsv
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -81,15 +80,10 @@ fun ProfileDetailPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     val file = remember(name) { DiagLog.profileFile(context, name) }
-    val csvFile = remember(name) { DiagLog.profileCsvFile(context, name) }
     var entries by remember(name) { mutableStateOf<List<ProfileEntry>>(emptyList()) }
 
     LaunchedEffect(name) {
-        entries = withContext(Dispatchers.IO) {
-            val parsed = readProfileEntries(file)
-            writeProfileCsv(csvFile, parsed)
-            parsed
-        }
+        entries = withContext(Dispatchers.IO) { readProfileCsv(file) }
     }
 
     val totalMicros = entries.sumOf { it.durationMicros }
@@ -113,7 +107,7 @@ fun ProfileDetailPage(
                     },
                     actions = {
                         GlassTipIconButton(
-                            onClick = { shareFile(context, csvFile, ShareCsvMime) },
+                            onClick = { shareFile(context, file, ShareCsvMime) },
                             tooltip = stringResource(R.string.diag_profile_share),
                             size = GlassTopAppBarDefaults.ButtonSize,
                         ) {

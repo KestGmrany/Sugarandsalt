@@ -6,7 +6,4 @@
     <cache-path
         name="profiles"
         path="profiles/" />
-    <cache-path
-        name="profile_csv"
-        path="profile_csv/" />
 </paths>

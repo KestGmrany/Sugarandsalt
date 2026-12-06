@@ -12,24 +12,36 @@ internal data class ProfileEntry(
     val durationMicros: Long,
 )
 
-internal fun readProfileEntries(file: File): List<ProfileEntry> {
+internal fun convertProfileJson(source: File, target: File): Boolean {
+    if (!source.exists()) return false
+    val events = readEvents(source) ?: return false
+    writeProfileCsv(target, entriesOf(events))
+    try {
+        source.delete()
+    } catch (_: Throwable) {
+    }
+    return true
+}
+
+internal fun readProfileCsv(file: File): List<ProfileEntry> {
     if (!file.exists()) return emptyList()
-    val content = try {
-        file.readText()
+    val lines = try {
+        file.readLines()
     } catch (_: Throwable) {
         return emptyList()
     }
-    val events = parseEvents(content) ?: return emptyList()
-    val entries = ArrayList<ProfileEntry>(events.length())
-    for (index in 0 until events.length()) {
-        val event = events.optJSONObject(index) ?: continue
-        if (event.optString("ph") != "X") continue
+    val entries = ArrayList<ProfileEntry>(lines.size)
+    lines.drop(1).forEach { line ->
+        if (line.isBlank()) return@forEach
+        val fields = splitCsvLine(line)
+        if (fields.size < 4) return@forEach
+        val durationMicros = (fields[3].toDoubleOrNull() ?: 0.0).times(1000.0).toLong()
         entries.add(
             ProfileEntry(
-                category = event.optString("cat"),
-                event = event.optString("name"),
-                operator = event.optJSONObject("args")?.optString("op_name").orEmpty(),
-                durationMicros = event.optLong("dur"),
+                category = fields[0],
+                event = fields[1],
+                operator = fields[2],
+                durationMicros = durationMicros,
             ),
         )
     }
@@ -57,7 +69,12 @@ internal fun writeProfileCsv(target: File, entries: List<ProfileEntry>): File {
     return target
 }
 
-private fun parseEvents(content: String): JSONArray? {
+private fun readEvents(file: File): JSONArray? {
+    val content = try {
+        file.readText()
+    } catch (_: Throwable) {
+        return null
+    }
     try {
         return JSONArray(content)
     } catch (_: Throwable) {
@@ -69,9 +86,61 @@ private fun parseEvents(content: String): JSONArray? {
     return null
 }
 
-private fun escapeCsv(value: String): String =
-    if (value.contains(',') || value.contains('"') || value.contains('\n')) {
-        "\"" + value.replace("\"", "\"\"") + "\""
-    } else {
-        value
+private fun entriesOf(events: JSONArray): List<ProfileEntry> {
+    val entries = ArrayList<ProfileEntry>(events.length())
+    for (index in 0 until events.length()) {
+        val event = events.optJSONObject(index) ?: continue
+        if (event.optString("ph") != "X") continue
+        entries.add(
+            ProfileEntry(
+                category = event.optString("cat"),
+                event = event.optString("name"),
+                operator = event.optJSONObject("args")?.optString("op_name").orEmpty(),
+                durationMicros = event.optLong("dur"),
+            ),
+        )
     }
+    return entries
+}
+
+private fun splitCsvLine(line: String): List<String> {
+    val fields = ArrayList<String>()
+    val current = StringBuilder()
+    var quoted = false
+    var index = 0
+    while (index < line.length) {
+        val char = line[index]
+        when {
+            quoted -> {
+                if (char == '"') {
+                    if (index + 1 < line.length && line[index + 1] == '"') {
+                        current.append('"')
+                        index++
+                    } else {
+                        quoted = false
+                    }
+                } else {
+                    current.append(char)
+                }
+            }
+            char == '"' -> quoted = true
+            char == ',' -> {
+                fields.add(current.toString())
+                current.setLength(0)
+            }
+            else -> current.append(char)
+        }
+        index++
+    }
+    fields.add(current.toString())
+    return fields
+}
+
+private fun escapeCsv(value: String): String {
+    val flat = value.replace('\n', ' ').replace('\r', ' ')
+    return if (flat.contains(',') || flat.contains('"')) {
+        "\"" + flat.replace("\"", "\"\"") + "\""
+    } else {
+        flat
+    }
+}
