@@ -3,6 +3,7 @@
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -158,7 +160,7 @@ fun ProfileDetailPage(
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
-                            Timeline(entries = entries)
+                            Waterfall(entries = entries)
                         }
                     }
                     item(key = "profileNodes") {
@@ -220,37 +222,66 @@ fun ProfileDetailPage(
 }
 
 @Composable
-private fun Timeline(entries: List<ProfileEntry>) {
+private fun Waterfall(entries: List<ProfileEntry>) {
+    val rows = remember(entries) { buildTimelineRows(entries) }
+    if (rows.isEmpty()) return
     val minStart = entries.minOf { it.startMicros }
     val maxEnd = entries.maxOf { it.startMicros + it.durationMicros }
     val span = (maxEnd - minStart).coerceAtLeast(1L)
+    var zoom by remember { mutableStateOf(1) }
     val scrollState = rememberScrollState()
+    val trackWidth = TrackWidth * zoom
+    val nodeColor = MiuixTheme.colorScheme.primary
+    val sessionColor = MiuixTheme.colorScheme.disabledPrimary
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(scrollState)
-            .padding(vertical = 8.dp),
-    ) {
-        Column(modifier = Modifier.width(TimelineWidth)) {
-            entries.forEach { entry ->
-                val entryColor = if (entry.category == "Node") {
-                    MiuixTheme.colorScheme.primary
-                } else {
-                    MiuixTheme.colorScheme.disabledPrimary
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(TimelineRowHeight)
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "−",
+                modifier = Modifier
+                    .clickable { if (zoom > 1) zoom -= 1 }
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MiuixTheme.textStyles.button,
+                color = MiuixTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "${zoom}x",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+            )
+            Text(
+                text = "+",
+                modifier = Modifier
+                    .clickable { if (zoom < MaxZoom) zoom += 1 }
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MiuixTheme.textStyles.button,
+                color = MiuixTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = span.toReadableMicros(),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scrollState),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                AxisLabels(span = span, width = trackWidth)
+                rows.forEach { row ->
                     Text(
-                        text = entry.event,
+                        text = row.entry.event,
                         modifier = Modifier
-                            .width(LabelWidth)
-                            .padding(start = (entry.depth * DepthIndent).dp),
+                            .width(trackWidth)
+                            .padding(top = 6.dp),
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
@@ -258,23 +289,46 @@ private fun Timeline(entries: List<ProfileEntry>) {
                     )
                     Canvas(
                         modifier = Modifier
-                            .width(TrackWidth)
-                            .height(BarHeight),
+                            .width(trackWidth)
+                            .height(LaneHeight * row.lanes),
                     ) {
-                        val left = (entry.startMicros - minStart).toFloat() / span.toFloat() * size.width
-                        val available = (size.width - left).coerceAtLeast(0f)
-                        val barWidth = (entry.durationMicros.toFloat() / span.toFloat() * size.width)
-                            .coerceAtLeast(MinBarWidth.toPx())
-                            .coerceAtMost(available)
-                        drawRoundRect(
-                            color = entryColor,
-                            topLeft = Offset(left, 0f),
-                            size = Size(barWidth, size.height),
-                            cornerRadius = CornerRadius(BarCorner.toPx(), BarCorner.toPx()),
-                        )
+                        val lanePx = LaneHeight.toPx()
+                        row.items.forEach { item ->
+                            val left = (item.startMicros - minStart).toFloat() / span.toFloat() * size.width
+                            val available = (size.width - left).coerceAtLeast(0f)
+                            val barWidth = (item.durationMicros.toFloat() / span.toFloat() * size.width)
+                                .coerceAtLeast(MinBarWidth.toPx())
+                                .coerceAtMost(available)
+                            drawRoundRect(
+                                color = if (item.category == "Node") nodeColor else sessionColor,
+                                topLeft = Offset(left, item.depth * lanePx),
+                                size = Size(barWidth, (lanePx - LaneGap.toPx()).coerceAtLeast(1f)),
+                                cornerRadius = CornerRadius(BarCorner.toPx(), BarCorner.toPx()),
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AxisLabels(span: Long, width: Dp) {
+    Row(modifier = Modifier.width(width)) {
+        repeat(AxisSteps) { index ->
+            Text(
+                text = (span * index / (AxisSteps - 1)).toReadableMicros(),
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = when (index) {
+                    0 -> TextAlign.Start
+                    AxisSteps - 1 -> TextAlign.End
+                    else -> TextAlign.Center
+                },
+                maxLines = 1,
+            )
         }
     }
 }
@@ -334,6 +388,37 @@ private fun EntryRow(
     }
 }
 
+private data class TimelineRow(
+    val entry: ProfileEntry,
+    val items: List<ProfileEntry>,
+    val lanes: Int,
+)
+
+private fun buildTimelineRows(entries: List<ProfileEntry>): List<TimelineRow> {
+    val children = HashMap<Int, MutableList<Int>>()
+    entries.forEachIndexed { index, entry ->
+        val parent = entry.parentIndex
+        if (parent in entries.indices) {
+            children.getOrPut(parent) { mutableListOf() }.add(index)
+        }
+    }
+    val rows = ArrayList<TimelineRow>()
+    entries.forEachIndexed { index, entry ->
+        if (entry.parentIndex in entries.indices) return@forEachIndexed
+        val items = ArrayList<ProfileEntry>()
+        val pending = ArrayDeque<Int>()
+        pending.add(index)
+        while (pending.isNotEmpty()) {
+            val current = pending.removeFirst()
+            items.add(entries[current])
+            children[current]?.forEach { pending.add(it) }
+        }
+        val lanes = items.maxOf { it.depth } + 1
+        rows.add(TimelineRow(entry = entry, items = items, lanes = lanes))
+    }
+    return rows
+}
+
 private fun ProfileEntry.share(totalMicros: Long): String {
     val percent = if (totalMicros > 0L) {
         durationMicros.toDouble() / totalMicros.toDouble() * 100.0
@@ -349,15 +434,14 @@ private fun Long.toReadableMicros(): String = when {
     else -> String.format(Locale.US, "%d µs", this)
 }
 
-private val LabelWidth = 132.dp
 private val TrackWidth = 640.dp
-private val TimelineWidth = 784.dp
-private val TimelineRowHeight = 20.dp
-private val BarHeight = 10.dp
+private val LaneHeight = 16.dp
+private val LaneGap = 3.dp
 private val MinBarWidth = 2.dp
 private val BarCorner = 3.dp
 private val OperatorWidth = 62.dp
 private val DurationWidth = 66.dp
 private val ShareWidth = 46.dp
-private const val DepthIndent = 8
+private const val MaxZoom = 8
+private const val AxisSteps = 5
 private const val ShareCsvMime = "text/csv"
