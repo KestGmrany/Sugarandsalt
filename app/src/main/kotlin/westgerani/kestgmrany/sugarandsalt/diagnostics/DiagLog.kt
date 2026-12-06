@@ -12,6 +12,7 @@ object DiagLog {
     private const val DirName = "logs"
     private const val FileName = "diag.log"
     private const val ProfileDirName = "profiles"
+    private const val ConfigFileName = "session_config.txt"
     private const val MaxBytes = 4L * 1024L * 1024L
     private const val TailLines = 500
 
@@ -55,6 +56,18 @@ object DiagLog {
 
     fun profileFile(context: Context, name: String): File =
         File(profileDir(context), name)
+
+    fun sessionConfigFile(context: Context): File =
+        File(profileDir(context), ConfigFileName)
+
+    fun writeSessionConfig(workDir: File?, lines: List<String>) {
+        if (workDir == null) return
+        try {
+            val dir = File(workDir, ProfileDirName).apply { mkdirs() }
+            File(dir, ConfigFileName).writeText(lines.joinToString("\n"))
+        } catch (_: Throwable) {
+        }
+    }
 
     @Synchronized
     fun event(scope: String, message: String) {

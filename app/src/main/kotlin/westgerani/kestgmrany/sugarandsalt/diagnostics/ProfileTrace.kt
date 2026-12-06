@@ -21,6 +21,19 @@ internal data class ProfileEntry(
     val inputShape: String,
     val outputShape: String,
     val core: Int,
+    val arenaHeldBytes: Long,
+    val arenaHeldDeltaBytes: Long,
+    val inUseBytes: Long,
+    val inUseDeltaBytes: Long,
+    val requestedDeltaBytes: Long,
+    val outputBytes: Long,
+    val parameterBytes: Long,
+    val pool: String,
+    val subThreads: Int,
+    val subRuns: Int,
+    val wait: Int,
+    val waitRevoke: Int,
+    val blockSize: Int,
 )
 
 internal data class OperatorTotal(
@@ -46,6 +59,8 @@ internal data class SessionTotals(
     val initMicros: Long,
     val runCount: Int,
     val runTotalMicros: Long,
+    val runMinMicros: Long,
+    val runMaxMicros: Long,
 ) {
     val runAverageMicros: Long
         get() = if (runCount > 0) runTotalMicros / runCount else 0L
@@ -92,6 +107,19 @@ internal fun readProfileCsv(file: File): List<ProfileEntry> {
                 inputShape = fields.getOrElse(13) { "" },
                 outputShape = fields.getOrElse(14) { "" },
                 core = fields.getOrElse(15) { "-1" }.toIntOrNull() ?: -1,
+                arenaHeldBytes = fields.longAt(16),
+                arenaHeldDeltaBytes = fields.longAt(17),
+                inUseBytes = fields.longAt(18),
+                inUseDeltaBytes = fields.longAt(19),
+                requestedDeltaBytes = fields.longAt(20),
+                outputBytes = fields.longAt(21),
+                parameterBytes = fields.longAt(22),
+                pool = fields.getOrElse(23) { "" },
+                subThreads = fields.getOrElse(24) { "0" }.toIntOrNull() ?: 0,
+                subRuns = fields.getOrElse(25) { "0" }.toIntOrNull() ?: 0,
+                wait = fields.getOrElse(26) { "0" }.toIntOrNull() ?: 0,
+                waitRevoke = fields.getOrElse(27) { "0" }.toIntOrNull() ?: 0,
+                blockSize = fields.getOrElse(28) { "0" }.toIntOrNull() ?: 0,
             ),
         )
     }
@@ -102,7 +130,9 @@ internal fun writeProfileCsv(target: File, entries: List<ProfileEntry>): File {
     val builder = StringBuilder()
     builder.append(
         "category,event,operator,tid,ts_us,dur_us,depth,parent," +
-            "provider,node_index,activation_bytes,peak_bytes,requested_bytes,input_shape,output_shape,core\n",
+            "provider,node_index,activation_bytes,peak_bytes,requested_bytes,input_shape,output_shape,core," +
+            "arena_held,arena_held_delta,in_use_bytes,in_use_delta,requested_delta,output_bytes,parameter_bytes," +
+            "pool,sub_threads,sub_runs,wait,wait_revoke,block_size\n",
     )
     entries.forEach { entry ->
         builder.append(escapeCsv(entry.category)).append(',')
@@ -120,7 +150,20 @@ internal fun writeProfileCsv(target: File, entries: List<ProfileEntry>): File {
             .append(entry.requestedBytes).append(',')
             .append(escapeCsv(entry.inputShape)).append(',')
             .append(escapeCsv(entry.outputShape)).append(',')
-            .append(entry.core).append('\n')
+            .append(entry.core).append(',')
+            .append(entry.arenaHeldBytes).append(',')
+            .append(entry.arenaHeldDeltaBytes).append(',')
+            .append(entry.inUseBytes).append(',')
+            .append(entry.inUseDeltaBytes).append(',')
+            .append(entry.requestedDeltaBytes).append(',')
+            .append(entry.outputBytes).append(',')
+            .append(entry.parameterBytes).append(',')
+            .append(escapeCsv(entry.pool)).append(',')
+            .append(entry.subThreads).append(',')
+            .append(entry.subRuns).append(',')
+            .append(entry.wait).append(',')
+            .append(entry.waitRevoke).append(',')
+            .append(entry.blockSize).append('\n')
     }
     target.parentFile?.mkdirs()
     target.writeText(builder.toString())
@@ -171,11 +214,14 @@ internal fun summarizeSession(entries: List<ProfileEntry>): SessionTotals {
     val load = entries.filter { it.category != "Node" && it.event.startsWith("model_loading") }
     val init = entries.filter { it.category != "Node" && it.event == "session_initialization" }
     val runs = entries.filter { it.category != "Node" && it.event == "model_run" }
+    val durations = runs.map { it.durationMicros }
     return SessionTotals(
         loadMicros = load.sumOf { it.durationMicros },
         initMicros = init.sumOf { it.durationMicros },
         runCount = runs.size,
-        runTotalMicros = runs.sumOf { it.durationMicros },
+        runTotalMicros = durations.sum(),
+        runMinMicros = durations.minOrNull() ?: 0L,
+        runMaxMicros = durations.maxOrNull() ?: 0L,
     )
 }
 
@@ -221,6 +267,20 @@ private fun buildEntries(events: JSONArray): List<ProfileEntry> {
                 inputShape = readShape(args, "input_type_shape"),
                 outputShape = readShape(args, "output_type_shape"),
                 core = scheduling?.optInt("core", -1) ?: -1,
+                arenaHeldBytes = args?.optString("mem_arena_held")?.toLongOrNull() ?: 0L,
+                arenaHeldDeltaBytes = args?.optString("mem_arena_held_delta")?.toLongOrNull() ?: 0L,
+                inUseBytes = args?.optString("mem_bytes_in_use")?.toLongOrNull() ?: 0L,
+                inUseDeltaBytes = args?.optString("mem_in_use_delta")?.toLongOrNull() ?: 0L,
+                requestedDeltaBytes = args?.optString("mem_requested_in_use_delta")?.toLongOrNull() ?: 0L,
+                outputBytes = args?.optString("output_size")?.toLongOrNull() ?: 0L,
+                parameterBytes = args?.optString("parameter_size")?.toLongOrNull() ?: 0L,
+                pool = scheduling?.optString("thread_pool_name").orEmpty(),
+                subThreads = args?.optJSONObject("thread_scheduling_stats")
+                    ?.optJSONObject("sub_threads")?.length() ?: 0,
+                subRuns = subRuns(args),
+                wait = scheduling?.optInt("Wait", 0) ?: 0,
+                waitRevoke = scheduling?.optInt("WaitRevoke", 0) ?: 0,
+                blockSize = blockSize(scheduling),
             ),
         )
     }
@@ -302,3 +362,45 @@ private fun escapeCsv(value: String): String {
 }
 
 private const val MinCsvColumns = 8
+
+private fun List<String>.longAt(index: Int): Long =
+    getOrElse(index) { "0" }.toLongOrNull() ?: 0L
+
+internal fun summarizeRuns(entries: List<ProfileEntry>): List<Long> =
+    entries.filter { it.category != "Node" && it.event == "model_run" }.map { it.durationMicros }
+
+internal fun readSessionConfig(file: File): List<Pair<String, String>> {
+    if (!file.exists()) return emptyList()
+    val lines = try {
+        file.readLines()
+    } catch (_: Throwable) {
+        return emptyList()
+    }
+    return lines.mapNotNull { line ->
+        val index = line.indexOf('=')
+        if (index <= 0) return@mapNotNull null
+        line.substring(0, index) to line.substring(index + 1)
+    }
+}
+
+private fun subRuns(args: JSONObject?): Int {
+    val threads = args?.optJSONObject("thread_scheduling_stats")
+        ?.optJSONObject("sub_threads") ?: return 0
+    var total = 0
+    val keys = threads.keys()
+    while (keys.hasNext()) {
+        val item = threads.optJSONObject(keys.next()) ?: continue
+        total += item.optInt("num_run", 0)
+    }
+    return total
+}
+
+private fun blockSize(scheduling: JSONObject?): Int {
+    val blocks = scheduling?.optJSONArray("block_size") ?: return 0
+    var total = 0
+    for (index in 0 until blocks.length()) {
+        total += blocks.optInt(index, 0)
+    }
+    return total
+}
+

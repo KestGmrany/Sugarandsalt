@@ -55,9 +55,11 @@ import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.diagnostics.ProfileEntry
 import westgerani.kestgmrany.sugarandsalt.diagnostics.readProfileCsv
+import westgerani.kestgmrany.sugarandsalt.diagnostics.readSessionConfig
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeByOperator
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeByProvider
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeMemory
+import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeRuns
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeSession
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
@@ -96,6 +98,8 @@ fun ProfileDetailPage(
     val totalMicros = entries.sumOf { it.durationMicros }
     val nodeEntries = entries.filter { it.category == "Node" }
     val session = remember(entries) { summarizeSession(entries) }
+    val runs = remember(entries) { summarizeRuns(entries) }
+    val configLines = remember(name) { readSessionConfig(DiagLog.sessionConfigFile(context)) }
     val operators = remember(entries) { summarizeByOperator(entries) }
     val providers = remember(entries) { summarizeByProvider(entries) }
     val memory = remember(entries) { summarizeMemory(entries, MemoryLimit) }
@@ -178,6 +182,14 @@ fun ProfileDetailPage(
                             SummaryRow(
                                 label = stringResource(R.string.diag_profile_session_average),
                                 value = session.runAverageMicros.toReadableMicros(),
+                            )
+                            SummaryRow(
+                                label = stringResource(R.string.diag_profile_session_min),
+                                value = session.runMinMicros.toReadableMicros(),
+                            )
+                            SummaryRow(
+                                label = stringResource(R.string.diag_profile_session_max),
+                                value = session.runMaxMicros.toReadableMicros(),
                             )
                             SummaryRow(
                                 label = stringResource(R.string.diag_profile_session_total),
@@ -267,6 +279,61 @@ fun ProfileDetailPage(
                             }
                         }
                     }
+                    if (runs.isNotEmpty()) {
+                        item(key = "profileRuns") {
+                            SmallTitle(stringResource(R.string.diag_profile_group_runs))
+                            Card(
+                                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                            ) {
+                                runs.forEachIndexed { index, duration ->
+                                    TableRow(
+                                        cells = listOf(
+                                            stringResource(R.string.diag_profile_run_item, index + 1),
+                                            duration.toReadableMicros(),
+                                        ),
+                                        widths = RunWidths,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item(key = "profileMemoryDetail") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_memory_detail))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            nodeEntries.forEach { entry ->
+                                DetailRow(
+                                    title = entry.event,
+                                    detail = "arena ${entry.arenaHeldBytes.toReadableSize()}" +
+                                        " (Δ ${entry.arenaHeldDeltaBytes.toReadableSize()})" +
+                                        " · in-use ${entry.inUseBytes.toReadableSize()}" +
+                                        " (Δ ${entry.inUseDeltaBytes.toReadableSize()})" +
+                                        " · req Δ ${entry.requestedDeltaBytes.toReadableSize()}" +
+                                        " · out ${entry.outputBytes.toReadableSize()}" +
+                                        " · param ${entry.parameterBytes.toReadableSize()}",
+                                )
+                            }
+                        }
+                    }
+                    item(key = "profileThreads") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_threads))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            nodeEntries.forEach { entry ->
+                                DetailRow(
+                                    title = entry.event,
+                                    detail = "pool ${entry.pool.ifEmpty { "-" }}" +
+                                        " · core ${entry.core}" +
+                                        " · sub ${entry.subThreads} (runs ${entry.subRuns})" +
+                                        " · wait ${entry.wait}" +
+                                        " · revoke ${entry.waitRevoke}" +
+                                        " · block ${entry.blockSize}",
+                                )
+                            }
+                        }
+                    }
                     item(key = "profileNodes") {
                         SmallTitle(stringResource(R.string.diag_profile_group_nodes))
                         Card(
@@ -275,6 +342,7 @@ fun ProfileDetailPage(
                             TableRow(
                                 cells = listOf(
                                     stringResource(R.string.diag_profile_col_node),
+                                    stringResource(R.string.diag_profile_col_index),
                                     stringResource(R.string.diag_profile_col_operator),
                                     stringResource(R.string.diag_profile_col_provider),
                                     stringResource(R.string.diag_profile_col_time),
@@ -287,6 +355,7 @@ fun ProfileDetailPage(
                                 TableRow(
                                     cells = listOf(
                                         entry.event,
+                                        entry.nodeIndex.toString(),
                                         entry.operator,
                                         entry.provider,
                                         entry.durationMicros.toReadableMicros(),
@@ -312,6 +381,18 @@ fun ProfileDetailPage(
                         }
                     }
                 }
+                if (configLines.isNotEmpty()) {
+                    item(key = "profileConfig") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_config))
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            configLines.forEach { (key, value) ->
+                                SummaryRow(label = key, value = value)
+                            }
+                        }
+                    }
+                }
                 item { Spacer(modifier = Modifier.height(12.dp)) }
             }
             VerticalScrollBar(
@@ -320,6 +401,28 @@ fun ProfileDetailPage(
                 trackPadding = contentPadding,
             )
         }
+    }
+}
+
+@Composable
+private fun DetailRow(title: String, detail: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = detail,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }
 
@@ -438,6 +541,7 @@ private fun Long.toReadableMicros(): String = when {
 
 private val OperatorWidths = listOf(null, 44.dp, 66.dp, 46.dp)
 private val MemoryWidths = listOf(null, 76.dp, 76.dp)
-private val NodeWidths = listOf(null, 54.dp, 54.dp, 62.dp, 42.dp)
+private val NodeWidths = listOf(null, 30.dp, 50.dp, 50.dp, 58.dp, 40.dp)
+private val RunWidths = listOf(null, 80.dp)
 private const val MemoryLimit = 20
 private const val ShareCsvMime = "text/csv"

@@ -300,6 +300,14 @@
     <string name="diag_profile_session_runs">Runs</string>
     <string name="diag_profile_session_average">Average run</string>
     <string name="diag_profile_session_total">Total run time</string>
+    <string name="diag_profile_session_min">Min run</string>
+    <string name="diag_profile_session_max">Max run</string>
+    <string name="diag_profile_group_runs">运行记录</string>
+    <string name="diag_profile_run_item">第 %1$d 次</string>
+    <string name="diag_profile_group_threads">线程调度</string>
+    <string name="diag_profile_group_memory_detail">内存细项</string>
+    <string name="diag_profile_group_config">会话配置</string>
+    <string name="diag_profile_col_index">#</string>
     <string name="common_unset">未设置</string>
     <string name="common_off">关闭</string>
     <string name="ncnn_flush_denormals">非规格化数</string>

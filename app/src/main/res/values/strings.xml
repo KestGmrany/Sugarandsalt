@@ -300,6 +300,14 @@
     <string name="diag_profile_session_runs">Runs</string>
     <string name="diag_profile_session_average">Average run</string>
     <string name="diag_profile_session_total">Total run time</string>
+    <string name="diag_profile_session_min">Min run</string>
+    <string name="diag_profile_session_max">Max run</string>
+    <string name="diag_profile_group_runs">Run history</string>
+    <string name="diag_profile_run_item">Run %1$d</string>
+    <string name="diag_profile_group_threads">Thread scheduling</string>
+    <string name="diag_profile_group_memory_detail">Memory detail</string>
+    <string name="diag_profile_group_config">Session config</string>
+    <string name="diag_profile_col_index">#</string>
     <string name="common_unset">Not set</string>
     <string name="common_off">Off</string>
     <string name="ncnn_flush_denormals">Denormals</string>
