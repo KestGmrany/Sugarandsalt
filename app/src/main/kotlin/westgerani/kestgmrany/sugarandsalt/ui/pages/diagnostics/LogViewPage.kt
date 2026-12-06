@@ -53,6 +53,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
+import westgerani.kestgmrany.sugarandsalt.ui.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import java.io.File
 
