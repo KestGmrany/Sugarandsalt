@@ -3,8 +3,8 @@
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -234,12 +235,12 @@ private fun Waterfall(entries: List<ProfileEntry>) {
     val minStart = entries.minOf { it.startMicros }
     val maxEnd = entries.maxOf { it.startMicros + it.durationMicros }
     val span = (maxEnd - minStart).coerceAtLeast(1L)
-    var zoom by remember { mutableStateOf(1) }
+    var zoom by remember { mutableStateOf(1f) }
     val scrollState = rememberScrollState()
     val trackWidth = TrackWidth * zoom
     val chartHeight = rows.fold(AxisHeight) { total, row -> total + LaneHeight * row.lanes + RowGap }
     val textMeasurer = rememberTextMeasurer()
-    val labelStyle = remember { TextStyle(fontSize = 9.sp) }
+    val labelStyle = remember { TextStyle(fontSize = 10.sp) }
     val axisColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     val gridColor = MiuixTheme.colorScheme.outline
     val leafFill = MiuixTheme.colorScheme.primary
@@ -252,28 +253,6 @@ private fun Waterfall(entries: List<ProfileEntry>) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "−",
-                modifier = Modifier
-                    .clickable { if (zoom > 1) zoom -= 1 }
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                style = MiuixTheme.textStyles.button,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "${zoom}x",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 1,
-            )
-            Text(
-                text = "+",
-                modifier = Modifier
-                    .clickable { if (zoom < MaxZoom) zoom += 1 }
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                style = MiuixTheme.textStyles.button,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = span.toReadableMicros(),
@@ -285,7 +264,19 @@ private fun Waterfall(entries: List<ProfileEntry>) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(scrollState),
+                .horizontalScroll(scrollState)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.size < 2) continue
+                            val zoomChange = event.calculateZoom()
+                            if (zoomChange == 1f) continue
+                            zoom = (zoom * zoomChange).coerceIn(MinZoom, MaxZoom)
+                            event.changes.forEach { it.consume() }
+                        }
+                    }
+                },
         ) {
             Canvas(
                 modifier = Modifier
@@ -483,20 +474,21 @@ private fun Long.toReadableMicros(): String = when {
     else -> String.format(Locale.US, "%d µs", this)
 }
 
-private val TrackWidth = 640.dp
-private val AxisHeight = 16.dp
-private val LaneHeight = 16.dp
-private val RowGap = 8.dp
-private val BarGap = 3.dp
-private val MinBarWidth = 2.dp
+private val TrackWidth = 900.dp
+private val AxisHeight = 22.dp
+private val LaneHeight = 22.dp
+private val RowGap = 14.dp
+private val BarGap = 4.dp
+private val MinBarWidth = 3.dp
 private val MinLabelWidth = 28f
-private val LabelInset = 4f
-private val BarCorner = 2.dp
+private val LabelInset = 5f
+private val BarCorner = 3.dp
 private val StrokeWidth = 1.dp
 private val OperatorWidth = 62.dp
 private val DurationWidth = 66.dp
 private val ShareWidth = 46.dp
 private const val GridAlpha = 0.5f
-private const val MaxZoom = 8
+private const val MinZoom = 1f
+private const val MaxZoom = 10f
 private const val AxisSteps = 5
 private const val ShareCsvMime = "text/csv"
