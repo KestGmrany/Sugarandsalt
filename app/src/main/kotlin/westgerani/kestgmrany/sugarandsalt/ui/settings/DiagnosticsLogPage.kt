@@ -219,12 +219,16 @@ fun DiagnosticsLogPage(
                                             text = stringResource(R.string.diag_profile_view),
                                             onClick = { navigator.push(Route.ProfileDetail(file.name)) },
                                             cornerRadius = ViewButtonCorner,
+                                            minWidth = ViewButtonMinWidth,
+                                            minHeight = ViewButtonMinHeight,
+                                            insideMargin = ViewButtonMargin,
+                                            textStyle = MiuixTheme.textStyles.footnote1,
                                         )
                                     },
                                     onClick = { navigator.push(Route.ProfileDetail(file.name)) },
                                 ) {
                                     Text(
-                                        text = file.nameWithoutExtension,
+                                        text = file.nameWithoutExtension.removePrefix("profile_"),
                                         style = MiuixTheme.textStyles.body1,
                                         color = MiuixTheme.colorScheme.onSurface,
                                         maxLines = 1,
@@ -269,6 +273,9 @@ internal fun shareFile(context: Context, file: File, mimeType: String) {
 
 private const val RefreshInterval = 2000L
 private const val ShareTextType = "text/plain"
-private val ViewButtonCorner = 20.dp
+private val ViewButtonCorner = 16.dp
+private val ViewButtonMinWidth = 0.dp
+private val ViewButtonMinHeight = 28.dp
+private val ViewButtonMargin = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
 private val LogMinHeight = 120.dp
 private val LogMaxHeight = 320.dp

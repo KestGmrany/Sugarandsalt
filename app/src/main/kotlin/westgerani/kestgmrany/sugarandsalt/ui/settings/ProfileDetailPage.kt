@@ -80,7 +80,7 @@ fun ProfileDetailPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = File(name).nameWithoutExtension,
+                    title = File(name).nameWithoutExtension.removePrefix("profile_"),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     scrollBehavior = scrollBehavior,
