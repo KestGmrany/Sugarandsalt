@@ -86,6 +86,7 @@ fun DiagnosticsLogPage(
     var profiles by remember { mutableStateOf<List<File>>(emptyList()) }
     var refreshKey by remember { mutableStateOf(0) }
     var saved by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var seeded by remember { mutableStateOf(false) }
 
     LaunchedEffect(refreshKey) {
         while (true) {
@@ -94,6 +95,11 @@ fun DiagnosticsLogPage(
             }
             logs = snapshot.first
             profiles = snapshot.second
+            if (!seeded) {
+                seeded = true
+                val names = (snapshot.first + snapshot.second).map { it.name }
+                saved = withContext(Dispatchers.IO) { names.filter { inDownloads(context, it) }.toSet() }
+            }
             delay(RefreshInterval)
         }
     }
@@ -192,6 +198,7 @@ fun DiagnosticsLogPage(
                                                     R.string.diag_file_save
                                                 },
                                             ),
+                                            enabled = file.name !in saved,
                                             onClick = {
                                                 if (saveFile(context, file, LogMime)) {
                                                     saved = saved + file.name
@@ -203,7 +210,7 @@ fun DiagnosticsLogPage(
                                             insideMargin = ViewButtonMargin,
                                         )
                                     },
-                                    holdDownState = true,
+                                    onClick = {},
                                 ) {
                                     Text(
                                         text = file.nameWithoutExtension.removePrefix("log_"),
@@ -253,6 +260,7 @@ fun DiagnosticsLogPage(
                                                     R.string.diag_file_save
                                                 },
                                             ),
+                                            enabled = file.name !in saved,
                                             onClick = {
                                                 if (saveFile(context, file, CsvMime)) {
                                                     saved = saved + file.name
@@ -264,7 +272,7 @@ fun DiagnosticsLogPage(
                                             insideMargin = ViewButtonMargin,
                                         )
                                     },
-                                    holdDownState = true,
+                                    onClick = {},
                                 ) {
                                     Text(
                                         text = file.nameWithoutExtension.removePrefix("profile_"),
@@ -298,6 +306,7 @@ fun DiagnosticsLogPage(
 
 internal fun saveFile(context: Context, file: File, mimeType: String): Boolean {
     if (!file.exists()) return false
+    if (inDownloads(context, file.name)) return true
     return try {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
@@ -320,6 +329,22 @@ internal fun saveFile(context: Context, file: File, mimeType: String): Boolean {
     }
 }
 
+
+internal fun inDownloads(context: Context, name: String): Boolean {
+    val projection = arrayOf(MediaStore.MediaColumns._ID)
+    val selection = MediaStore.MediaColumns.DISPLAY_NAME + " = ?"
+    return try {
+        context.contentResolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            arrayOf(name),
+            null,
+        )?.use { cursor -> cursor.count > 0 } ?: false
+    } catch (_: Throwable) {
+        false
+    }
+}
 
 private const val RefreshInterval = 2000L
 private const val CsvMime = "text/csv"
