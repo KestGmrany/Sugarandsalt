@@ -3,6 +3,7 @@
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import android.content.Context
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -51,8 +52,10 @@ import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.AppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
@@ -82,8 +85,10 @@ fun StorageUsagePage(
     }
     var sizes by remember { mutableStateOf<Map<StorageBucket, Long>>(emptyMap()) }
     var refreshKey by remember { mutableStateOf(0) }
+    var cacheCleared by remember { mutableStateOf(false) }
     val risk = rememberRiskPrompt()
     val scope = rememberCoroutineScope()
+    val updateAppState = LocalUpdateAppState.current
 
     LaunchedEffect(refreshKey) {
         sizes = withContext(Dispatchers.IO) { readStorageSizes(context) }
@@ -183,7 +188,9 @@ fun StorageUsagePage(
                             .padding(bottom = 12.dp),
                     ) {
                         BasicComponent(
-                            title = stringResource(R.string.storage_clear_cache),
+                            title = stringResource(
+                                if (cacheCleared) R.string.storage_cache_cleared else R.string.storage_clear_cache,
+                            ),
                             titleColor = BasicComponentDefaults.titleColor(
                                 color = MiuixTheme.colorScheme.primary,
                             ),
@@ -192,7 +199,13 @@ fun StorageUsagePage(
                                     withContext(Dispatchers.IO) {
                                         context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
                                     }
+                                    cacheCleared = true
                                     refreshKey += 1
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.storage_cache_cleared),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 }
                             },
                         )
@@ -219,6 +232,8 @@ fun StorageUsagePage(
                                             context.filesDir.listFiles()?.forEach { it.deleteRecursively() }
                                             context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
                                         }
+                                        updateAppState { AppState() }
+                                        cacheCleared = false
                                         refreshKey += 1
                                     }
                                 }

@@ -369,7 +369,8 @@
     <string name="storage_app">App size</string>
     <string name="storage_total">Total</string>
     <string name="storage_clear_cache">Clear cache</string>
+    <string name="storage_cache_cleared">Cache cleared</string>
     <string name="storage_wipe_data">Delete all data</string>
     <string name="storage_wipe_title">Delete all data?</string>
-    <string name="storage_wipe_desc">Every imported model and all app files are removed and the app returns to an empty state, settings are kept.</string>
+    <string name="storage_wipe_desc">Every imported model and all app files are removed and every setting is reset, the app returns to its initial state.</string>
 </resources>
