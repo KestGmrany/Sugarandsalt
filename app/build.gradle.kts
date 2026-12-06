@@ -106,7 +106,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     
     implementation(libs.aboutlibraries.core)
-    implementation(libs.vico.compose)
 
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
