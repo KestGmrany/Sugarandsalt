@@ -4,11 +4,14 @@ package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -23,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,6 +53,7 @@ import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.diagnostics.ProfileOperator
 import westgerani.kestgmrany.sugarandsalt.diagnostics.readProfileOperators
+import westgerani.kestgmrany.sugarandsalt.diagnostics.writeProfileCsv
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -75,10 +81,15 @@ fun ProfileDetailPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     val file = remember(name) { DiagLog.profileFile(context, name) }
+    val csvFile = remember(name) { File(DiagLog.profileDir(context), "$name.csv") }
     var operators by remember(name) { mutableStateOf<List<ProfileOperator>>(emptyList()) }
 
     LaunchedEffect(name) {
-        operators = withContext(Dispatchers.IO) { readProfileOperators(file) }
+        operators = withContext(Dispatchers.IO) {
+            val parsed = readProfileOperators(file)
+            writeProfileCsv(csvFile, parsed)
+            parsed
+        }
     }
 
     val totalMicros = operators.sumOf { it.totalMicros }
@@ -100,7 +111,7 @@ fun ProfileDetailPage(
                     },
                     actions = {
                         GlassTipIconButton(
-                            onClick = { shareFile(context, file, ShareJsonMime) },
+                            onClick = { shareFile(context, csvFile, ShareCsvMime) },
                             tooltip = stringResource(R.string.diag_profile_share),
                             size = GlassTopAppBarDefaults.ButtonSize,
                         ) {
@@ -137,35 +148,24 @@ fun ProfileDetailPage(
                                 title = stringResource(R.string.diag_profile_empty),
                             )
                         } else {
+                            TableRow(
+                                operatorName = stringResource(R.string.diag_profile_col_operator),
+                                count = stringResource(R.string.diag_profile_col_count),
+                                total = stringResource(R.string.diag_profile_col_total),
+                                average = stringResource(R.string.diag_profile_col_average),
+                                share = stringResource(R.string.diag_profile_col_share),
+                                header = true,
+                            )
                             operators.forEach { op ->
-                                BasicComponent(
-                                    title = op.name,
-                                    summary = stringResource(
-                                        R.string.diag_profile_runs,
-                                        op.count,
-                                        op.averageMicros.toReadableMicros(),
-                                        op.share(totalMicros),
-                                    ),
-                                    endActions = {
-                                        Text(
-                                            text = op.totalMicros.toReadableMicros(),
-                                            style = MiuixTheme.textStyles.body1,
-                                            color = MiuixTheme.colorScheme.onSurface,
-                                        )
-                                    },
+                                TableRow(
+                                    operatorName = op.name,
+                                    count = op.count.toString(),
+                                    total = op.totalMicros.toReadableMicros(),
+                                    average = op.averageMicros.toReadableMicros(),
+                                    share = op.share(totalMicros),
                                 )
                             }
                         }
-                    }
-                }
-                item(key = "profileShare") {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                    ) {
-                        BasicComponent(
-                            title = stringResource(R.string.diag_profile_share),
-                            onClick = { shareFile(context, file, ShareJsonMime) },
-                        )
                     }
                 }
                 item { Spacer(modifier = Modifier.height(12.dp)) }
@@ -176,6 +176,74 @@ fun ProfileDetailPage(
                 trackPadding = contentPadding,
             )
         }
+    }
+}
+
+@Composable
+private fun TableRow(
+    operatorName: String,
+    count: String,
+    total: String,
+    average: String,
+    share: String,
+    header: Boolean = false,
+) {
+    val nameColor = if (header) {
+        MiuixTheme.colorScheme.onSurfaceVariantSummary
+    } else {
+        MiuixTheme.colorScheme.onSurface
+    }
+    val valueColor = if (header) {
+        MiuixTheme.colorScheme.onSurfaceVariantSummary
+    } else {
+        MiuixTheme.colorScheme.onSurface
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = operatorName,
+            modifier = Modifier.weight(1f),
+            style = MiuixTheme.textStyles.footnote1,
+            color = nameColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = count,
+            modifier = Modifier.width(CountWidth),
+            style = MiuixTheme.textStyles.footnote1,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
+        Text(
+            text = total,
+            modifier = Modifier.width(DurationWidth),
+            style = MiuixTheme.textStyles.footnote1,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
+        Text(
+            text = average,
+            modifier = Modifier.width(DurationWidth),
+            style = MiuixTheme.textStyles.footnote1,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
+        Text(
+            text = share,
+            modifier = Modifier.width(ShareWidth),
+            style = MiuixTheme.textStyles.footnote1,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
     }
 }
 
@@ -190,8 +258,11 @@ private fun ProfileOperator.share(totalMicros: Long): String {
 
 private fun Long.toReadableMicros(): String = when {
     this >= 1_000_000L -> String.format(Locale.US, "%.2f s", this / 1_000_000.0)
-    this >= 1_000L -> String.format(Locale.US, "%.2f ms", this / 1_000.0)
+    this >= 1_000L -> String.format(Locale.US, "%.1f ms", this / 1_000.0)
     else -> String.format(Locale.US, "%d µs", this)
 }
 
-private const val ShareJsonMime = "application/json"
+private val CountWidth = 40.dp
+private val DurationWidth = 62.dp
+private val ShareWidth = 46.dp
+private const val ShareCsvMime = "text/csv"

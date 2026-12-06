@@ -281,6 +281,11 @@
     <string name="diag_profile_empty">没有记录到算子耗时</string>
     <string name="diag_profile_runs">%1$d 次 · 平均 %2$s · %3$s</string>
     <string name="diag_profile_share">分享剖析文件</string>
+    <string name="diag_profile_col_operator">算子</string>
+    <string name="diag_profile_col_count">次数</string>
+    <string name="diag_profile_col_total">总耗时</string>
+    <string name="diag_profile_col_average">平均</string>
+    <string name="diag_profile_col_share">占比</string>
     <string name="common_unset">未设置</string>
     <string name="common_off">关闭</string>
     <string name="ncnn_flush_denormals">非规格化数</string>
