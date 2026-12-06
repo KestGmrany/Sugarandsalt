@@ -26,9 +26,10 @@ object DiagLog {
         val file = logFile(context)
         file.parentFile?.mkdirs()
         logPath = file.absolutePath
-        runCatching {
+        try {
             System.loadLibrary(NativeLib)
             nativeRedirectStderr(file.absolutePath)
+        } catch (_: Throwable) {
         }
         event("app", "diagnostics started pid=${android.os.Process.myPid()}")
     }
@@ -45,10 +46,11 @@ object DiagLog {
     @Synchronized
     fun event(scope: String, message: String) {
         val path = logPath ?: return
-        runCatching {
+        try {
             val file = File(path)
             if (file.length() > MaxBytes) file.writeText("")
             file.appendText("${stamp.format(Date())} [$scope] $message\n")
+        } catch (_: Throwable) {
         }
     }
 
@@ -61,7 +63,10 @@ object DiagLog {
     }
 
     fun clear(context: Context) {
-        runCatching { logFile(context).writeText("") }
+        try {
+            logFile(context).writeText("")
+        } catch (_: Throwable) {
+        }
     }
 
     private external fun nativeRedirectStderr(path: String): Boolean

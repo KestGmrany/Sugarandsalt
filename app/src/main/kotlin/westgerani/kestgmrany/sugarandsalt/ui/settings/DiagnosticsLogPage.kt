@@ -224,7 +224,7 @@ fun DiagnosticsLogPage(
 
 private fun shareFile(context: Context, file: File, mimeType: String) {
     if (!file.exists()) return
-    runCatching {
+    try {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
@@ -232,6 +232,7 @@ private fun shareFile(context: Context, file: File, mimeType: String) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(intent, null))
+    } catch (_: Throwable) {
     }
 }
 
