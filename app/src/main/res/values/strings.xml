@@ -243,11 +243,6 @@
     <string name="onnx_group_tiling">Tiling</string>
     <string name="onnx_tile_size">Tile size</string>
     <string name="onnx_tile_overlap">Tile overlap</string>
-    <string name="notice_vulkan_toggle">Vulkan off means CPU only: the GPU device, shader local memory, cooperative matrix, subgroup ops, host-side weights and FP16 packing stop applying.</string>
-    <string name="notice_int8_quantized">The int8 path only applies to models with int8 weights, plain fp32 models are unaffected.</string>
-    <string name="notice_winograd_branch">The 2×2, 4×4 and 6×6 variants only apply while Winograd is enabled.</string>
-    <string name="notice_tiling_upscale">Tiling applies to upscale models only, matting needs the whole image in one pass.</string>
-    <string name="notice_backend_xnnpack">XNNPACK cannot handle dynamic input shapes or operators such as GridSample, so matting models fail on it and fall back to the CPU.</string>
     <string name="ncnn_tensor_storage">Tensor storage</string>
     <string name="ncnn_tensor_storage_desc">Keep activations as NHWC tensors</string>
     <string name="ncnn_fp16_uniform">FP16 uniforms</string>
@@ -373,4 +368,8 @@
     <string name="storage_other">Other data</string>
     <string name="storage_app">App size</string>
     <string name="storage_total">Total</string>
+    <string name="storage_clear_cache">Clear cache</string>
+    <string name="storage_wipe_data">Delete all data</string>
+    <string name="storage_wipe_title">Delete all data?</string>
+    <string name="storage_wipe_desc">Every imported model and all app files are removed and the app returns to an empty state, settings are kept.</string>
 </resources>

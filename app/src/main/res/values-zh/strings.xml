@@ -243,11 +243,6 @@
     <string name="onnx_group_tiling">分块</string>
     <string name="onnx_tile_size">分块尺寸</string>
     <string name="onnx_tile_overlap">分块重叠</string>
-    <string name="notice_vulkan_toggle">关闭 Vulkan 后仅走 CPU：GPU 设备、Shader 本地内存、协同矩阵、Subgroup、权重放主机内存与 FP16 打包都不再生效。</string>
-    <string name="notice_int8_quantized">只有带 int8 权重的模型才走 int8 路径，普通 fp32 模型不受影响。</string>
-    <string name="notice_winograd_branch">2×2、4×4、6×6 变体仅在开启 Winograd 时生效。</string>
-    <string name="notice_tiling_upscale">分块仅用于超分模型，抠图需整图一次前向。</string>
-    <string name="notice_backend_xnnpack">XNNPACK 不支持动态输入形状和 GridSample 这类算子，抠图模型在其上会中断并回退 CPU。</string>
     <string name="ncnn_tensor_storage">张量存储</string>
     <string name="ncnn_tensor_storage_desc">张量按 NHWC 存放</string>
     <string name="ncnn_fp16_uniform">FP16 uniform</string>
@@ -373,4 +368,8 @@
     <string name="storage_other">其他数据</string>
     <string name="storage_app">应用本体</string>
     <string name="storage_total">合计</string>
+    <string name="storage_clear_cache">清理缓存</string>
+    <string name="storage_wipe_data">删除一切数据</string>
+    <string name="storage_wipe_title">删除一切数据？</string>
+    <string name="storage_wipe_desc">已导入的模型与所有应用文件都会被删除，应用回到空白状态，设置项保留。</string>
 </resources>

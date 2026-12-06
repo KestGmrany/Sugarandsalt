@@ -134,7 +134,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.DeletedApps
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
@@ -1361,13 +1360,6 @@ fun HomePage(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    modifier = Modifier.size(40.dp),
-                    imageVector = MiuixIcons.Symbol.DeletedApps.toImageVector(),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.error,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.home_delete_image_title),
                     style = MiuixTheme.textStyles.title4,
@@ -1423,13 +1415,6 @@ fun HomePage(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    modifier = Modifier.size(40.dp),
-                    imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.home_save_image_title),
                     style = MiuixTheme.textStyles.title4,

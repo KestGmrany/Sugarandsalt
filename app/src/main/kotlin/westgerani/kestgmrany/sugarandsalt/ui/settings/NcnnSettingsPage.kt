@@ -39,7 +39,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.upscale.NcnnUpscaler
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
 import westgerani.kestgmrany.sugarandsalt.ui.component.rememberRiskPrompt
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
@@ -94,12 +93,6 @@ fun NcnnSettingsPage(
         stringResource(R.string.ncnn_powersave_big),
     )
 
-    val noticeLines = listOf(
-        stringResource(R.string.notice_vulkan_toggle),
-        stringResource(R.string.notice_int8_quantized),
-        stringResource(R.string.notice_winograd_branch),
-        stringResource(R.string.notice_tiling_upscale),
-    )
     Scaffold(
         topBar = {
             BlurredBar(backdrop, blurActive) {
@@ -131,9 +124,6 @@ fun NcnnSettingsPage(
                     scrollBehavior,
                 ),
             ) {
-                item(key = "ncnnNotice") {
-                    NoticeTipCard(noticeLines.joinToString("\n") { "· $it" })
-                }
                 item(key = "ncnnVulkan") {
                     SmallTitle(stringResource(R.string.ncnn_group_gpu))
                     Card(

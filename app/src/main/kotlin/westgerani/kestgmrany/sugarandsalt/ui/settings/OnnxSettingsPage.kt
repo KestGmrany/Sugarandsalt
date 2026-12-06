@@ -37,7 +37,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
 import westgerani.kestgmrany.sugarandsalt.ui.component.rememberRiskPrompt
 import westgerani.kestgmrany.sugarandsalt.upscale.NnapiProbe
@@ -69,10 +68,6 @@ fun OnnxSettingsPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
 
-    val noticeLines = listOf(
-        stringResource(R.string.notice_backend_xnnpack),
-        stringResource(R.string.notice_tiling_upscale),
-    )
     val nnapiAvailable = remember { NnapiProbe.hasAccelerator() }
     val backendOptions = remember(nnapiAvailable) {
         UpscaleBackendOptions.filterIndexed { index, _ ->
@@ -117,9 +112,6 @@ fun OnnxSettingsPage(
                     scrollBehavior,
                 ),
             ) {
-                item(key = "onnxNotice") {
-                    NoticeTipCard(noticeLines.joinToString("\n") { "· $it" })
-                }
                 item(key = "onnxBackend") {
                     SmallTitle(stringResource(R.string.onnx_group_backend))
                     Card(

@@ -24,6 +24,7 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +36,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -51,6 +55,8 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
+import westgerani.kestgmrany.sugarandsalt.ui.component.rememberRiskPrompt
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
@@ -75,8 +81,11 @@ fun StorageUsagePage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     var sizes by remember { mutableStateOf<Map<StorageBucket, Long>>(emptyMap()) }
+    var refreshKey by remember { mutableStateOf(0) }
+    val risk = rememberRiskPrompt()
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(refreshKey) {
         sizes = withContext(Dispatchers.IO) { readStorageSizes(context) }
     }
 
@@ -167,6 +176,48 @@ fun StorageUsagePage(
                         }
                     }
                 }
+                item {
+                    Card(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp),
+                    ) {
+                        BasicComponent(
+                            title = stringResource(R.string.storage_clear_cache),
+                            titleColor = BasicComponentDefaults.titleColor(
+                                color = MiuixTheme.colorScheme.error,
+                            ),
+                            onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                                    }
+                                    refreshKey += 1
+                                }
+                            },
+                        )
+                        BasicComponent(
+                            title = stringResource(R.string.storage_wipe_data),
+                            titleColor = BasicComponentDefaults.titleColor(
+                                color = MiuixTheme.colorScheme.error,
+                            ),
+                            onClick = {
+                                risk.request(
+                                    R.string.storage_wipe_title,
+                                    R.string.storage_wipe_desc,
+                                ) {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) {
+                                            context.filesDir.listFiles()?.forEach { it.deleteRecursively() }
+                                            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                                        }
+                                        refreshKey += 1
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
                 item { Spacer(modifier = Modifier.height(12.dp)) }
             }
             VerticalScrollBar(
@@ -174,6 +225,7 @@ fun StorageUsagePage(
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
+            RiskPromptDialog(state = risk, backdrop = backdrop)
         }
     }
 }
