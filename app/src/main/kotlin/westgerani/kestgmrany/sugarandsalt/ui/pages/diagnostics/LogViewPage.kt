@@ -3,18 +3,17 @@
 package westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -69,9 +68,9 @@ fun LogViewPage(
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
-    val scrollState = rememberScrollState()
-    val contentUnderTopBar by remember(scrollState) {
-        computedStateOf { scrollState.value > 0 }
+    val listState = rememberLazyListState()
+    val contentUnderTopBar by remember(listState) {
+        computedStateOf { listState.canScrollBackward }
     }
     val file = remember(name) { File(DiagLog.logDir(context), name) }
     var content by remember(name) { mutableStateOf("") }
@@ -82,7 +81,10 @@ fun LogViewPage(
 
     LaunchedEffect(content) {
         if (content.isNotEmpty()) {
-            scrollState.scrollTo(scrollState.maxValue)
+            try {
+                listState.scrollToItem(0, Int.MAX_VALUE)
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -132,27 +134,35 @@ fun LogViewPage(
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-            SelectionContainer {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .padding(top = ContentGap)
-                        .verticalScroll(scrollState),
-                ) {
-                    Text(
-                        text = content.ifEmpty { stringResource(R.string.diag_log_files_empty) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        overflow = TextOverflow.Clip,
-                    )
+            LazyColumn(
+                state = listState,
+                overscrollEffect = null,
+                contentPadding = contentPadding,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pageScrollModifiers(
+                        true,
+                        true,
+                        scrollBehavior,
+                    ),
+            ) {
+                item(key = "logContent") {
+                    SelectionContainer {
+                        Text(
+                            text = content.ifEmpty { stringResource(R.string.diag_log_files_empty) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = ContentGap)
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            overflow = TextOverflow.Clip,
+                        )
+                    }
                 }
             }
             VerticalScrollBar(
-                adapter = rememberScrollBarAdapter(scrollState),
+                adapter = rememberScrollBarAdapter(listState),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
