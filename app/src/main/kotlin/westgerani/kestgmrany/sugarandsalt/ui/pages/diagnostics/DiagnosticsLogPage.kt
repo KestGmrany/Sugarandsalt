@@ -62,6 +62,8 @@ import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.ui.pages.models.toReadableSize
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleLogLevelOptions
+import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.UpscaleLogVerbosityOptions
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
