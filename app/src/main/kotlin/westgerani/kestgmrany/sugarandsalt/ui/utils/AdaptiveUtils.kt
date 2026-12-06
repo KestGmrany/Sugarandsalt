@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 KestGmrany
- * Portions derived from Miuix (https://github.com/miuix-kotlin-multiplatform/miuix),
+ * Portions derived from Miuix (https://github.com/compose-miuix-ui/miuix),
  * Copyright the Miuix authors, licensed under the Apache License, Version 2.0.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
