@@ -222,7 +222,6 @@ fun DiagnosticsLogPage(
                                             minWidth = ViewButtonMinWidth,
                                             minHeight = ViewButtonMinHeight,
                                             insideMargin = ViewButtonMargin,
-                                            textStyle = MiuixTheme.textStyles.footnote1,
                                         )
                                     },
                                     onClick = { navigator.push(Route.ProfileDetail(file.name)) },
@@ -273,9 +272,9 @@ internal fun shareFile(context: Context, file: File, mimeType: String) {
 
 private const val RefreshInterval = 2000L
 private const val ShareTextType = "text/plain"
-private val ViewButtonCorner = 16.dp
-private val ViewButtonMinWidth = 0.dp
-private val ViewButtonMinHeight = 28.dp
-private val ViewButtonMargin = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
+private val ViewButtonCorner = 18.dp
+private val ViewButtonMinWidth = 56.dp
+private val ViewButtonMinHeight = 36.dp
+private val ViewButtonMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
 private val LogMinHeight = 120.dp
 private val LogMaxHeight = 320.dp
