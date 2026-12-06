@@ -1,6 +1,8 @@
 package westgerani.kestgmrany.sugarandsalt.upscale
 
 import java.io.File
+import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
+import westgerani.kestgmrany.sugarandsalt.data.UpscaleModel
 
 object UpscalerFactory {
 

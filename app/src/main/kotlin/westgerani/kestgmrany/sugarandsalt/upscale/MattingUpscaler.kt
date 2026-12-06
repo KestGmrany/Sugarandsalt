@@ -12,6 +12,7 @@ import java.nio.FloatBuffer
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
 
 class MattingUpscaler(
     modelPath: String,

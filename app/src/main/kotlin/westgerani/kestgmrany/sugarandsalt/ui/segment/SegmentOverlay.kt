@@ -14,9 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.R
-import westgerani.kestgmrany.sugarandsalt.upscale.MattingSpec
+import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleModel
+import westgerani.kestgmrany.sugarandsalt.data.UpscaleModel
 
 @Composable
 fun SegmentOverlay(

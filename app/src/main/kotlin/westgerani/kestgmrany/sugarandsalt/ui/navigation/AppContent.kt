@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt
+package westgerani.kestgmrany.sugarandsalt.ui.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,9 +12,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import westgerani.kestgmrany.sugarandsalt.navigation.CrossActivityTransition
-import westgerani.kestgmrany.sugarandsalt.navigation.Navigator
-import westgerani.kestgmrany.sugarandsalt.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.CrossActivityTransition
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.models.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.AboutPage
@@ -47,6 +47,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayerHost
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayerState
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.shouldShowSplitPane
+import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
 val LocalIsWideScreen = staticCompositionLocalOf { false }

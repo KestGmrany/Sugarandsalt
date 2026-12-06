@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.navigation
+package westgerani.kestgmrany.sugarandsalt.ui.navigation
 
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavKey

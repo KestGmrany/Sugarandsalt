@@ -1,6 +1,6 @@
 package westgerani.kestgmrany.sugarandsalt.ui.utils
 
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope

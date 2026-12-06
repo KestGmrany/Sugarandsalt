@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.data
 
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
@@ -8,6 +8,8 @@ import android.provider.OpenableColumns
 import westgerani.kestgmrany.sugarandsalt.R
 import java.io.File
 import java.util.zip.ZipFile
+import westgerani.kestgmrany.sugarandsalt.upscale.NcnnUpscaler
+import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 
 sealed interface ModelImportResult {
     data class Success(val manifest: ModelManifest, val dir: File) : ModelImportResult

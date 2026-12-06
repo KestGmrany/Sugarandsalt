@@ -8,7 +8,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import westgerani.kestgmrany.sugarandsalt.upscale.MattingSpec
+import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.upscale.buildOnnxSessionOptions

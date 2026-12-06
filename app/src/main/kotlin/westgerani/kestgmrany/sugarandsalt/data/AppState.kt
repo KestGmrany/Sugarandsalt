@@ -1,8 +1,6 @@
-package westgerani.kestgmrany.sugarandsalt
+package westgerani.kestgmrany.sugarandsalt.data
 
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.staticCompositionLocalOf
 
 @Stable
 @kotlinx.serialization.Serializable
@@ -101,11 +99,3 @@ data class AppState(
 
     val language: Int = 0,
 )
-
-val LocalAppState = compositionLocalOf<AppState> {
-    error("No AppState provided!")
-}
-
-val LocalUpdateAppState = staticCompositionLocalOf<((AppState) -> AppState) -> Unit> {
-    error("No AppState updater provided!")
-}

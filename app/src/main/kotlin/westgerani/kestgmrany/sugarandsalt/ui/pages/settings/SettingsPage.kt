@@ -31,11 +31,11 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
-import westgerani.kestgmrany.sugarandsalt.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar

@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt
+package westgerani.kestgmrany.sugarandsalt.data
 
 import android.content.Context
 import kotlinx.serialization.json.Json

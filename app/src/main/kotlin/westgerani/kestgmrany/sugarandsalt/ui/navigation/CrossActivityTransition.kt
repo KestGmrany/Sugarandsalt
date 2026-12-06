@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.navigation
+package westgerani.kestgmrany.sugarandsalt.ui.navigation
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing

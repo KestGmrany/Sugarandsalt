@@ -107,10 +107,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
-import westgerani.kestgmrany.sugarandsalt.upscale.ModelImportResult
-import westgerani.kestgmrany.sugarandsalt.upscale.ModelPrepareResult
-import westgerani.kestgmrany.sugarandsalt.upscale.ModelStore
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePackage
+import westgerani.kestgmrany.sugarandsalt.data.ModelImportResult
+import westgerani.kestgmrany.sugarandsalt.data.ModelPrepareResult
+import westgerani.kestgmrany.sugarandsalt.data.ModelStore
+import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference

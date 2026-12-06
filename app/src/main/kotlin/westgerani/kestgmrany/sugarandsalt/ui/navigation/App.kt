@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt
+package westgerani.kestgmrany.sugarandsalt.ui.navigation
 
 import android.content.Context
 import android.content.ContextWrapper
@@ -21,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
+import westgerani.kestgmrany.sugarandsalt.data.AppState
+import westgerani.kestgmrany.sugarandsalt.data.AppStateStore
+import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateAppState
 
 @Composable
 fun App(

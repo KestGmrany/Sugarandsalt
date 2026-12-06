@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

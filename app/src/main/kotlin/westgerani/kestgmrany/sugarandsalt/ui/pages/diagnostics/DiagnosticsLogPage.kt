@@ -53,11 +53,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import android.content.Intent
 import androidx.core.content.FileProvider
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
-import westgerani.kestgmrany.sugarandsalt.navigation.Route
-import westgerani.kestgmrany.sugarandsalt.LocalAppState
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard

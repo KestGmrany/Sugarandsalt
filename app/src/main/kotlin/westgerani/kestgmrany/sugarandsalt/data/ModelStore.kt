@@ -1,4 +1,4 @@
-package westgerani.kestgmrany.sugarandsalt.upscale
+package westgerani.kestgmrany.sugarandsalt.data
 
 import android.content.Context
 import android.net.Uri
@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
+import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 
 data class UpscaleModel(
     val dir: File,
