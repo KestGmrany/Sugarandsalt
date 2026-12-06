@@ -2,11 +2,7 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -28,23 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -162,14 +146,6 @@ fun ProfileDetailPage(
                         }
                     }
                 } else {
-                    item(key = "profileTimeline") {
-                        SmallTitle(stringResource(R.string.diag_profile_group_timeline))
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        ) {
-                            Waterfall(entries = entries)
-                        }
-                    }
                     item(key = "profileNodes") {
                         SmallTitle(stringResource(R.string.diag_profile_group_ops))
                         Card(
@@ -229,143 +205,6 @@ fun ProfileDetailPage(
 }
 
 @Composable
-private fun Waterfall(entries: List<ProfileEntry>) {
-    val rows = remember(entries) { buildTimelineRows(entries) }
-    if (rows.isEmpty()) return
-    val minStart = entries.minOf { it.startMicros }
-    val maxEnd = entries.maxOf { it.startMicros + it.durationMicros }
-    val span = (maxEnd - minStart).coerceAtLeast(1L)
-    var zoom by remember { mutableStateOf(1f) }
-    val scrollState = rememberScrollState()
-    val trackWidth = TrackWidth * zoom
-    val chartHeight = rows.fold(AxisHeight) { total, row -> total + LaneHeight * row.lanes + RowGap }
-    val textMeasurer = rememberTextMeasurer()
-    val labelStyle = remember { TextStyle(fontSize = 10.sp) }
-    val axisColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val gridColor = MiuixTheme.colorScheme.outline
-    val leafFill = MiuixTheme.colorScheme.primary
-    val leafText = MiuixTheme.colorScheme.onPrimary
-    val containerStroke = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val containerText = MiuixTheme.colorScheme.onSurfaceVariantSummary
-
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = span.toReadableMicros(),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 1,
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scrollState)
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.size < 2) continue
-                            val zoomChange = event.calculateZoom()
-                            if (zoomChange == 1f) continue
-                            zoom = (zoom * zoomChange).coerceIn(MinZoom, MaxZoom)
-                            event.changes.forEach { it.consume() }
-                        }
-                    }
-                },
-        ) {
-            Canvas(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .width(trackWidth)
-                    .height(chartHeight),
-            ) {
-                val axisPx = AxisHeight.toPx()
-                val lanePx = LaneHeight.toPx()
-                val rowGapPx = RowGap.toPx()
-                val barGapPx = BarGap.toPx()
-                val cornerPx = BarCorner.toPx()
-                val strokePx = StrokeWidth.toPx()
-
-                for (index in 0 until AxisSteps) {
-                    val fraction = index.toFloat() / (AxisSteps - 1)
-                    val x = size.width * fraction
-                    drawLine(
-                        color = gridColor.copy(alpha = GridAlpha),
-                        start = Offset(x, axisPx),
-                        end = Offset(x, size.height),
-                        strokeWidth = 1f,
-                    )
-                    val layout = textMeasurer.measure(
-                        text = AnnotatedString((span * index / (AxisSteps - 1)).toReadableMicros()),
-                        style = labelStyle,
-                        maxLines = 1,
-                    )
-                    val labelWidth = layout.size.width.toFloat()
-                    val labelLeft = (x - labelWidth / 2f)
-                        .coerceIn(0f, (size.width - labelWidth).coerceAtLeast(0f))
-                    drawText(
-                        textLayoutResult = layout,
-                        topLeft = Offset(labelLeft, 0f),
-                        color = axisColor,
-                    )
-                }
-
-                var rowTop = axisPx
-                rows.forEach { row ->
-                    row.items.forEach { item ->
-                        val entry = item.entry
-                        val left = (entry.startMicros - minStart).toFloat() / span.toFloat() * size.width
-                        val available = (size.width - left).coerceAtLeast(0f)
-                        val barWidth = (entry.durationMicros.toFloat() / span.toFloat() * size.width)
-                            .coerceAtLeast(MinBarWidth.toPx())
-                            .coerceAtMost(available)
-                        val top = rowTop + entry.depth * lanePx
-                        val barHeight = (lanePx - barGapPx).coerceAtLeast(1f)
-                        if (item.hasChildren) {
-                            drawRoundRect(
-                                color = containerStroke,
-                                topLeft = Offset(left, top),
-                                size = Size(barWidth, barHeight),
-                                cornerRadius = CornerRadius(cornerPx, cornerPx),
-                                style = Stroke(width = strokePx),
-                            )
-                        } else {
-                            drawRoundRect(
-                                color = leafFill,
-                                topLeft = Offset(left, top),
-                                size = Size(barWidth, barHeight),
-                                cornerRadius = CornerRadius(cornerPx, cornerPx),
-                            )
-                        }
-                        val textWidth = barWidth - LabelInset * 2
-                        if (textWidth > MinLabelWidth) {
-                            val layout = textMeasurer.measure(
-                                text = AnnotatedString(entry.event),
-                                style = labelStyle,
-                                overflow = TextOverflow.Ellipsis,
-                                maxLines = 1,
-                                constraints = Constraints(maxWidth = textWidth.toInt().coerceAtLeast(1)),
-                            )
-                            drawText(
-                                textLayoutResult = layout,
-                                topLeft = Offset(left + LabelInset, top + (barHeight - layout.size.height) / 2f),
-                                color = if (item.hasChildren) containerText else leafText,
-                            )
-                        }
-                    }
-                    rowTop += row.lanes * lanePx + rowGapPx
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun EntryRow(
     event: String,
     operator: String,
@@ -420,45 +259,6 @@ private fun EntryRow(
     }
 }
 
-private data class TimelineItem(
-    val entry: ProfileEntry,
-    val hasChildren: Boolean,
-)
-
-private data class TimelineRow(
-    val items: List<TimelineItem>,
-    val lanes: Int,
-)
-
-private fun buildTimelineRows(entries: List<ProfileEntry>): List<TimelineRow> {
-    val children = HashMap<Int, MutableList<Int>>()
-    entries.forEachIndexed { index, entry ->
-        val parent = entry.parentIndex
-        if (parent in entries.indices) {
-            children.getOrPut(parent) { mutableListOf() }.add(index)
-        }
-    }
-    val rows = ArrayList<TimelineRow>()
-    entries.forEachIndexed { index, entry ->
-        if (entry.parentIndex in entries.indices) return@forEachIndexed
-        val items = ArrayList<TimelineItem>()
-        val pending = ArrayDeque<Int>()
-        pending.add(index)
-        while (pending.isNotEmpty()) {
-            val current = pending.removeFirst()
-            items.add(
-                TimelineItem(
-                    entry = entries[current],
-                    hasChildren = children[current]?.isNotEmpty() == true,
-                ),
-            )
-            children[current]?.forEach { pending.add(it) }
-        }
-        rows.add(TimelineRow(items = items, lanes = items.maxOf { it.entry.depth } + 1))
-    }
-    return rows
-}
-
 private fun ProfileEntry.share(totalMicros: Long): String {
     val percent = if (totalMicros > 0L) {
         durationMicros.toDouble() / totalMicros.toDouble() * 100.0
@@ -474,21 +274,7 @@ private fun Long.toReadableMicros(): String = when {
     else -> String.format(Locale.US, "%d µs", this)
 }
 
-private val TrackWidth = 900.dp
-private val AxisHeight = 22.dp
-private val LaneHeight = 22.dp
-private val RowGap = 14.dp
-private val BarGap = 4.dp
-private val MinBarWidth = 3.dp
-private val MinLabelWidth = 28f
-private val LabelInset = 5f
-private val BarCorner = 3.dp
-private val StrokeWidth = 1.dp
 private val OperatorWidth = 62.dp
 private val DurationWidth = 66.dp
 private val ShareWidth = 46.dp
-private const val GridAlpha = 0.5f
-private const val MinZoom = 1f
-private const val MaxZoom = 10f
-private const val AxisSteps = 5
 private const val ShareCsvMime = "text/csv"
