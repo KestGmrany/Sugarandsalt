@@ -88,6 +88,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -133,6 +134,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.DeletedApps
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
@@ -166,6 +168,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.segment.SegmentOverlay
 
 private val CardCollapsedHeight = 400.dp
 private val ToolbarBottomInset = 56.dp
@@ -495,6 +498,17 @@ fun HomePage(
         processingDrain.animateTo(1f - progress, tween(duration, easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
+    var segmentSource by remember { mutableStateOf<Bitmap?>(null) }
+    var segmentResult by remember { mutableStateOf<Bitmap?>(null) }
+    var segmentRunning by remember { mutableStateOf(false) }
+    var segmentClosing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(imageState.uri, pickToken) {
+        segmentSource = null
+        segmentResult = null
+        segmentRunning = false
+        segmentClosing = false
+    }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveToken by remember { mutableIntStateOf(0) }
@@ -593,12 +607,17 @@ fun HomePage(
 
     LaunchedEffect(saveToken) {
         if (saveToken == 0) return@LaunchedEffect
-        val source = imageState.bitmap ?: return@LaunchedEffect
+        val ready = segmentResult
+        val source = imageState.bitmap
+        if (ready == null && source == null) return@LaunchedEffect
         val format = effectiveFormat
-        val bitmap = if (mattingModel && appState.mattingAutoCrop) {
-            withContext(Dispatchers.Default) { cropAlphaBounds(source) }
-        } else {
-            source
+        val bitmap = ready ?: run {
+            val base = source!!
+            if (mattingModel && appState.mattingAutoCrop) {
+                withContext(Dispatchers.Default) { cropAlphaBounds(base) }
+            } else {
+                base
+            }
         }
         val saved = withContext(Dispatchers.IO) {
             runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }.getOrDefault(false)
@@ -615,6 +634,10 @@ fun HomePage(
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var shownSource by remember { mutableStateOf<String?>(null) }
+    val segmentModel = remember(models, selectedModel, selectedVariant) {
+        models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.takeIf { it.isMatting }
+            ?: models.asSequence().flatMap { it.models.asSequence() }.firstOrNull { it.isMatting }
+    }
     val sceneAlpha = remember { Animatable(0f) }
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
@@ -625,6 +648,8 @@ fun HomePage(
     val undoAlpha = remember { Animatable(0f) }
     LaunchedEffect(undoRequest) {
         if (undoRequest == 0) return@LaunchedEffect
+        segmentResult = null
+        segmentSource = null
         val original = imageState.originalBitmap ?: return@LaunchedEffect
         if (mattingDim.value > 0.001f) {
             mattingDim.animateTo(0f, tween(MattingDimEnterMillis, easing = LinearEasing))
@@ -705,6 +730,9 @@ fun HomePage(
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             return@LaunchedEffect
         }
+        if (pickToken != shownPick && imageState.decodedUri == null) {
+            return@LaunchedEffect
+        }
         val repick = pickToken != shownPick
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (repick || sceneSource != shownSource) {
@@ -735,8 +763,8 @@ fun HomePage(
             modelPackage.name
         }
     } ?: stringResource(R.string.home_no_model)
-    val canRun = !hasImage || running || hasModel
-    val canSave = hasImage && !running && imageState.processed
+    val canRun = !hasImage || running || segmentRunning || hasModel
+    val canSave = hasImage && !running && !segmentRunning && (imageState.processed || segmentResult != null)
 
     Scaffold(
         topBar = {
@@ -964,6 +992,29 @@ fun HomePage(
                                     else -> ProcessingParticleDefault
                                 },
                             )
+                            segmentSource?.let { source ->
+                                SegmentOverlay(
+                                    source = source,
+                                    model = segmentModel,
+                                    config = appState.toUpscaleConfig(),
+                                    closing = segmentClosing,
+                                    modifier = Modifier.fillMaxSize(),
+                                    onResult = { result ->
+                                        segmentResult = result
+                                        segmentRunning = false
+                                    },
+                                    onClosed = {
+                                        segmentSource = null
+                                        segmentClosing = false
+                                        segmentRunning = false
+                                    },
+                                    onDismiss = {
+                                        segmentRunning = false
+                                        segmentClosing = false
+                                        segmentSource = null
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -1044,25 +1095,49 @@ fun HomePage(
                             }
                             TooltipIconButton(
                                 tooltip = when {
+                                    segmentResult != null && !running && !segmentRunning ->
+                                        stringResource(R.string.home_undo)
                                     imageState.processed && !running -> stringResource(R.string.home_undo)
                                     imageState.uri == null -> stringResource(R.string.home_add_image)
-                                    running -> stringResource(R.string.home_stop_processing)
+                                    running || segmentRunning -> stringResource(R.string.home_stop_processing)
+                                    mattingModel -> stringResource(R.string.home_cutout)
                                     else -> stringResource(R.string.home_start)
                                 },
                                 onClick = {
                                     when {
+                                        segmentResult != null && !running && !segmentRunning -> {
+                                            segmentResult = null
+                                            segmentClosing = true
+                                        }
                                         imageState.processed && !running -> undoRequest += 1
                                         imageState.uri == null -> mediaPicker.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                         )
-                                        running -> {
+                                        running || segmentRunning -> {
                                             runToken = 0
                                             running = false
+                                            segmentRunning = false
+                                            if (segmentSource != null) {
+                                                segmentClosing = true
+                                            }
+                                        }
+                                        mattingModel -> {
+                                            segmentResult = null
+                                            segmentClosing = false
+                                            segmentRunning = true
+                                            segmentSource = shownBitmap
                                         }
                                         else -> runToken += 1
                                     }
                                 },
-                                enabled = if (imageState.processed && !running) true else canRun,
+                                enabled = if (
+                                    (imageState.processed && !running) ||
+                                    (segmentResult != null && !running && !segmentRunning)
+                                ) {
+                                    true
+                                } else {
+                                    canRun
+                                },
                             ) {
                                 Box(
                                     modifier = Modifier.size(28.dp),
@@ -1070,9 +1145,11 @@ fun HomePage(
                                 ) {
                                     AnimatedContent(
                                         targetState = when {
+                                            segmentResult != null && !running && !segmentRunning ->
+                                                ToolbarAction.Undo
                                             imageState.processed && !running -> ToolbarAction.Undo
                                             imageState.uri == null -> ToolbarAction.Add
-                                            running -> ToolbarAction.Pause
+                                            running || segmentRunning -> ToolbarAction.Pause
                                             else -> ToolbarAction.Play
                                         },
                                         transitionSpec = {
@@ -1277,33 +1354,61 @@ fun HomePage(
             show = showDeleteDialog,
             onDismissRequest = { showDeleteDialog = false },
             backdrop = backdrop,
-            title = stringResource(R.string.home_delete_image_title),
-            summary = stringResource(R.string.home_delete_desc),
             maxWidth = 340.dp,
             onDismissFinished = { toolbarVisible = true },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassDialogButton(
-                    onClick = { showDeleteDialog = false },
-                    modifier = Modifier.weight(1f),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    modifier = Modifier.size(40.dp),
+                    imageVector = MiuixIcons.Symbol.DeletedApps.toImageVector(),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.error,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.home_delete_image_title),
+                    style = MiuixTheme.textStyles.title4,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.home_delete_desc),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
-                }
-                GlassDialogButton(
-                    onClick = {
-                        showDeleteDialog = false
-                        imageState.uri = null
-                        imageState.bitmap = null
-                        imageState.revealed = false
-                        imageState.processed = false
-                        running = false
-                        runToken = 0
-                        Toast.makeText(context, context.getString(R.string.home_deleted), Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.weight(1f),
-                    role = GlassDialogButtonRole.Destructive,
-                ) {
-                    Text(stringResource(R.string.common_delete), style = MiuixTheme.textStyles.button)
+                    GlassDialogButton(
+                        onClick = { showDeleteDialog = false },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
+                        onClick = {
+                            showDeleteDialog = false
+                            imageState.uri = null
+                            imageState.bitmap = null
+                            imageState.revealed = false
+                            imageState.processed = false
+                            running = false
+                            runToken = 0
+                            Toast.makeText(context, context.getString(R.string.home_deleted), Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.weight(1f),
+                        role = GlassDialogButtonRole.Destructive,
+                    ) {
+                        Text(stringResource(R.string.common_delete), style = MiuixTheme.textStyles.button)
+                    }
                 }
             }
         }
@@ -1311,26 +1416,55 @@ fun HomePage(
             show = showSaveDialog,
             onDismissRequest = { showSaveDialog = false },
             backdrop = backdrop,
-            title = stringResource(R.string.home_save_image_title),
-            summary = stringResource(R.string.home_save_desc),
             maxWidth = 340.dp,
             onDismissFinished = { toolbarVisible = true },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassDialogButton(
-                    onClick = { showSaveDialog = false },
-                    modifier = Modifier.weight(1f),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    modifier = Modifier.size(40.dp),
+                    imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.home_save_image_title),
+                    style = MiuixTheme.textStyles.title4,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.home_save_desc),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
-                }
-                GlassDialogButton(
-                    onClick = {
-                        showSaveDialog = false
-                        saveToken += 1
-                    },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.common_save), style = MiuixTheme.textStyles.button, color = MiuixTheme.colorScheme.primary)
+                    GlassDialogButton(
+                        onClick = { showSaveDialog = false },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.common_cancel), style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
+                        onClick = {
+                            showSaveDialog = false
+                            saveToken += 1
+                        },
+                        modifier = Modifier.weight(1f),
+                        role = GlassDialogButtonRole.Primary,
+                    ) {
+                        Text(stringResource(R.string.common_save), style = MiuixTheme.textStyles.button)
+                    }
                 }
             }
         }

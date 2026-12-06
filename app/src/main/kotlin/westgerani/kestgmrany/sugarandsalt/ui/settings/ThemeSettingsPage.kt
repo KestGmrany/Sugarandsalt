@@ -148,11 +148,6 @@ private fun ThemeSettingsContent(
                         selectedIndex = appState.navTransitionStyle,
                         onSelectedIndexChange = { updateAppState { state -> state.copy(navTransitionStyle = it) } },
                     )
-                    SwitchPreference(
-                        title = stringResource(R.string.theme_block_input),
-                        checked = appState.blockInputDuringTransition,
-                        onCheckedChange = { updateAppState { state -> state.copy(blockInputDuringTransition = it) } },
-                    )
                 }
             }
             item { Spacer(modifier = Modifier.height(12.dp)) }

@@ -141,12 +141,14 @@ fun OnnxSettingsPage(
                                     UpscaleBackend.Xnnpack.ordinal -> risk.request(
                                         R.string.risk_backend_xnnpack_title,
                                         R.string.risk_backend_xnnpack_desc,
+                                        informational = true,
                                     ) {
                                         updateAppState { state -> state.copy(upscaleBackend = index) }
                                     }
                                     UpscaleBackend.Nnapi.ordinal -> risk.request(
                                         R.string.risk_backend_nnapi_title,
                                         R.string.risk_backend_nnapi_desc,
+                                        informational = true,
                                     ) {
                                         updateAppState { state -> state.copy(upscaleBackend = index) }
                                     }

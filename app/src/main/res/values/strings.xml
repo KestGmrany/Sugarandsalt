@@ -116,7 +116,6 @@
     <string name="theme_blur">Enable blur effects</string>
     <string name="theme_navigation">Navigation</string>
     <string name="theme_nav_style">Page transition style</string>
-    <string name="theme_block_input">Block input during transitions</string>
     <string name="model_task_upscale">Upscale</string>
     <string name="processing_matting">Matting</string>
     <string name="processing_auto_crop">Auto crop</string>
@@ -162,7 +161,10 @@
     <string name="home_delete_desc">You need to upload it again to keep processing.</string>
     <string name="home_deleted">Image deleted</string>
     <string name="home_start">Start</string>
+    <string name="home_cutout">Cut out</string>
     <string name="home_undo">Undo</string>
+    <string name="segment_no_subject">No subject found</string>
+    <string name="segment_no_model">Install a matting model first</string>
     <string name="home_no_image">No image uploaded</string>
     <string name="home_replace_image">Replace image</string>
     <string name="home_no_model">No model selected</string>
@@ -225,6 +227,7 @@
     <string name="language_zh">简体中文</string>
     <string name="language_en">English</string>
     <string name="ncnn_group_gpu">Vulkan &amp; GPU</string>
+    <string name="ncnn_group_device">Requires device support</string>
     <string name="ncnn_group_cpu">CPU &amp; threads</string>
     <string name="ncnn_group_float">Precision</string>
     <string name="ncnn_group_quant">Quantization</string>
@@ -321,8 +324,7 @@
     <string name="onnx_group_optimized">Optimized model</string>
     <string name="onnx_model_bytes_info">.ort models only: the switches apply to sessions built from ORT format bytes, .onnx is always copied</string>
     <string name="common_confirm">OK</string>
-    <string name="risk_vulkan_off_title">Turn off Vulkan?</string>
-    <string name="risk_vulkan_off_desc">Every GPU option stops applying: device selection, shader local memory, cooperative matrix, subgroup ops and FP16 packing all become inactive, inference falls back to the CPU and typically loses a large factor of speed.</string>
+    <string name="common_got_it">Got it</string>
     <string name="risk_int8_inference_title">Enable INT8 inference?</string>
     <string name="risk_int8_inference_desc">Only models whose weights are int8 take this path, an fp32 model gains nothing, and a mismatched quantization can produce broken output.</string>
     <string name="risk_int8_storage_title">Switch activations to int8?</string>

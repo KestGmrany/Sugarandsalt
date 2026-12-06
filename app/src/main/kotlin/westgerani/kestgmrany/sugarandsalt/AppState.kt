@@ -91,7 +91,6 @@ data class AppState(
     val upscaleNcnnTileSize: Int = 256,
     val upscaleNcnnTileOverlap: Int = 16,
     val navTransitionStyle: Int = 0,
-    val blockInputDuringTransition: Boolean = false,
 
     val outputFormat: Int = 0,
     val outputQuality: Int = 95,

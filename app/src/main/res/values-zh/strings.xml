@@ -116,7 +116,6 @@
     <string name="theme_blur">启用模糊效果</string>
     <string name="theme_navigation">导航</string>
     <string name="theme_nav_style">页面转场样式</string>
-    <string name="theme_block_input">转场期间屏蔽输入</string>
     <string name="model_task_upscale">超分</string>
     <string name="processing_matting">抠图</string>
     <string name="processing_auto_crop">自动裁剪</string>
@@ -162,7 +161,10 @@
     <string name="home_delete_desc">删除后需要重新上传才能继续处理。</string>
     <string name="home_deleted">已删除图片</string>
     <string name="home_start">开始处理</string>
+    <string name="home_cutout">抠图</string>
     <string name="home_undo">撤销处理</string>
+    <string name="segment_no_subject">未识别到主体</string>
+    <string name="segment_no_model">请先安装抠图模型</string>
     <string name="home_no_image">无图片上传</string>
     <string name="home_replace_image">更换图片</string>
     <string name="home_no_model">未选择模型</string>
@@ -225,6 +227,7 @@
     <string name="language_zh">简体中文</string>
     <string name="language_en">English</string>
     <string name="ncnn_group_gpu">Vulkan 与 GPU</string>
+    <string name="ncnn_group_device">需设备支持</string>
     <string name="ncnn_group_cpu">CPU 与线程</string>
     <string name="ncnn_group_float">精度</string>
     <string name="ncnn_group_quant">量化</string>
@@ -321,8 +324,7 @@
     <string name="onnx_group_optimized">优化模型</string>
     <string name="onnx_model_bytes_info">仅限 .ort 模型：开关只对从 ORT 格式字节创建的会话生效，.onnx 始终整份拷贝</string>
     <string name="common_confirm">确定</string>
-    <string name="risk_vulkan_off_title">关闭 Vulkan？</string>
-    <string name="risk_vulkan_off_desc">关闭后 GPU 相关选项（设备选择、Shader 本地内存、协同矩阵、Subgroup、FP16 打包等）全部失效，推理退回纯 CPU，速度通常相差数倍。</string>
+    <string name="common_got_it">我已知晓</string>
     <string name="risk_int8_inference_title">开启 INT8 推理？</string>
     <string name="risk_int8_inference_desc">只有权重为 int8 的模型才走这条路径，fp32 模型上开关不产生任何效果，量化方式不匹配时可能输出异常图像。</string>
     <string name="risk_int8_storage_title">激活改为 int8 存储？</string>

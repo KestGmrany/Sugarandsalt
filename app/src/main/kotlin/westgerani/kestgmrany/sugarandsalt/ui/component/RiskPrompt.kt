@@ -26,6 +26,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.HighRiskCall
+import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.R
@@ -35,12 +36,14 @@ class RiskPromptState {
 
     var titleRes by mutableStateOf(0)
     var summaryRes by mutableStateOf(0)
+    var informational by mutableStateOf(false)
     var show by mutableStateOf(false)
     private var action: (() -> Unit)? = null
 
-    fun request(titleRes: Int, summaryRes: Int, action: () -> Unit) {
+    fun request(titleRes: Int, summaryRes: Int, informational: Boolean = false, action: () -> Unit) {
         this.titleRes = titleRes
         this.summaryRes = summaryRes
+        this.informational = informational
         this.action = action
         show = true
     }
@@ -76,9 +79,17 @@ fun RiskPromptDialog(
         ) {
             Icon(
                 modifier = Modifier.size(40.dp),
-                imageVector = MiuixIcons.Symbol.HighRiskCall.toImageVector(),
+                imageVector = if (state.informational) {
+                    MiuixIcons.Symbol.Info.toImageVector()
+                } else {
+                    MiuixIcons.Symbol.HighRiskCall.toImageVector()
+                },
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.error,
+                tint = if (state.informational) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.error
+                },
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
@@ -100,22 +111,30 @@ fun RiskPromptDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                GlassDialogButton(
-                    onClick = { state.dismiss() },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.common_cancel),
-                        style = MiuixTheme.textStyles.button,
-                    )
+                if (!state.informational) {
+                    GlassDialogButton(
+                        onClick = { state.dismiss() },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.common_cancel),
+                            style = MiuixTheme.textStyles.button,
+                        )
+                    }
                 }
                 GlassDialogButton(
                     onClick = { state.confirm() },
                     modifier = Modifier.weight(1f),
-                    role = GlassDialogButtonRole.Destructive,
+                    role = if (state.informational) {
+                        GlassDialogButtonRole.Primary
+                    } else {
+                        GlassDialogButtonRole.Destructive
+                    },
                 ) {
                     Text(
-                        text = stringResource(R.string.common_confirm),
+                        text = stringResource(
+                            if (state.informational) R.string.common_got_it else R.string.common_confirm,
+                        ),
                         style = MiuixTheme.textStyles.button,
                     )
                 }
