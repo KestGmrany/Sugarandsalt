@@ -172,10 +172,11 @@ fun ModelPage(
     var taskFilter by remember { mutableStateOf(0) }
 
     val hasModels = packages.isNotEmpty()
-    val canSearch = packages.size >= MinModelsForSearch
-    val hasTabModels = packages.any { modelPackage ->
+    val tabModelCount = packages.count { modelPackage ->
         (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
     }
+    val canSearch = tabModelCount >= MinModelsForSearch
+    val hasTabModels = tabModelCount > 0
 
     val engineTabs = listOf("NCNN", "ONNX")
     val sortOptions = listOf(
