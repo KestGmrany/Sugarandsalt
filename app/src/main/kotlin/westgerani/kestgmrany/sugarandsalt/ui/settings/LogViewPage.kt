@@ -178,5 +178,5 @@ private fun readLogLines(file: File): List<String> {
 
 private const val MaxLogChars = 300_000
 private const val MaxLogLines = 3000
-private val ContentGap = 2.dp
+private val ContentGap = 4.dp
 private const val LogMime = "text/plain"
