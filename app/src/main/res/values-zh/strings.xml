@@ -295,11 +295,11 @@
     <string name="diag_profile_group_memory">内存排行</string>
     <string name="diag_profile_group_nodes">节点明细</string>
     <string name="diag_profile_group_shapes">张量形状</string>
-    <string name="diag_profile_session_load">模型加载</string>
-    <string name="diag_profile_session_init">会话初始化</string>
-    <string name="diag_profile_session_runs">运行次数</string>
-    <string name="diag_profile_session_average">单次运行</string>
-    <string name="diag_profile_session_total">运行总耗时</string>
+    <string name="diag_profile_session_load">Model loading</string>
+    <string name="diag_profile_session_init">Session init</string>
+    <string name="diag_profile_session_runs">Runs</string>
+    <string name="diag_profile_session_average">Average run</string>
+    <string name="diag_profile_session_total">Total run time</string>
     <string name="common_unset">未设置</string>
     <string name="common_off">关闭</string>
     <string name="ncnn_flush_denormals">非规格化数</string>
