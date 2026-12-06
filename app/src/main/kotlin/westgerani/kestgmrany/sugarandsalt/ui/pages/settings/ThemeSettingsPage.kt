@@ -32,8 +32,8 @@ import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
-import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
-import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
