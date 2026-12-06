@@ -36,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -204,6 +205,12 @@ fun DiagnosticsLogPage(
                                                     saved = saved + file.name
                                                 }
                                             },
+                                            colors = ButtonDefaults.textButtonColors(
+                                                color = MiuixTheme.colorScheme.onPrimaryVariant,
+                                                contentColor = MiuixTheme.colorScheme.primary,
+                                                disabledColor = MiuixTheme.colorScheme.onPrimaryVariant,
+                                                disabledContentColor = MiuixTheme.colorScheme.primary,
+                                            ),
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
                                             minHeight = ViewButtonMinHeight,
@@ -266,6 +273,12 @@ fun DiagnosticsLogPage(
                                                     saved = saved + file.name
                                                 }
                                             },
+                                            colors = ButtonDefaults.textButtonColors(
+                                                color = MiuixTheme.colorScheme.onPrimaryVariant,
+                                                contentColor = MiuixTheme.colorScheme.primary,
+                                                disabledColor = MiuixTheme.colorScheme.onPrimaryVariant,
+                                                disabledContentColor = MiuixTheme.colorScheme.primary,
+                                            ),
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
                                             minHeight = ViewButtonMinHeight,
