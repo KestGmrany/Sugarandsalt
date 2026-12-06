@@ -70,6 +70,9 @@ android {
 }
 
 aboutLibraries {
+    collect {
+        configPath = file("config")
+    }
     export {
         outputFile = file("src/main/assets/aboutlibraries.json")
         prettyPrint = true
