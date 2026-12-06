@@ -1443,7 +1443,7 @@ fun HomePage(
     }
 }
 
-// Cheap deterministic hash: the same seed always yields the same value in [0, 1), which keeps
+// Cheap deterministic hash: the same seed always yields the same value between 0 and 1, which keeps
 // the particle field stable across recompositions without allocating random state.
 private fun particleHash(seed: Int): Float {
     var value = seed * 1103515245 + 12345
