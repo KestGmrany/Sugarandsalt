@@ -59,7 +59,6 @@
     <string name="ncnn_tile_overlap">Tile overlap</string>
     <string name="ncnn_tile_overlap_desc">Larger overlap hides seams</string>
     <string name="onnx_backend">Backend</string>
-    <string name="onnx_backend_desc">CPU is universal, XNNPACK is accelerated, NNAPI uses the Android accelerator API</string>
     <string name="onnx_xnnpack_threads">XNNPACK threads</string>
     <string name="onnx_xnnpack_threads_desc">Match the big core count</string>
     <string name="onnx_nnapi_fp16">NNAPI FP16</string>

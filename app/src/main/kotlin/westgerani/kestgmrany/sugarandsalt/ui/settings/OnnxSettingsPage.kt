@@ -120,7 +120,6 @@ fun OnnxSettingsPage(
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.onnx_backend),
-                            summary = stringResource(R.string.onnx_backend_desc),
                             items = backendOptions,
                             selectedIndex = backendOptions
                                 .indexOf(UpscaleBackendOptions.getOrElse(appState.upscaleBackend) { "CPU" })

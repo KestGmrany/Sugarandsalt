@@ -356,13 +356,13 @@ fun ModelPage(
                                 onClick = { if (canSearch) showSearch = true },
                                 tooltip = stringResource(R.string.models_search),
                                 size = GlassTopAppBarDefaults.ButtonSize,
-                                modifier = Modifier
-                                    .alpha(if (modelsLoaded && !canSearch) 0.38f else 1f),
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.Search.toImageVector(),
                                     contentDescription = stringResource(R.string.models_search),
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alpha(if (modelsLoaded && !canSearch) 0.38f else 1f),
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
@@ -371,7 +371,6 @@ fun ModelPage(
                                 tooltip = stringResource(R.string.models_filter),
                                 size = GlassTopAppBarDefaults.ButtonSize,
                                 modifier = Modifier
-                                    .alpha(if (modelsLoaded && !hasModels) 0.38f else 1f)
                                     .glassPopupAnchor(
                                         anchor = filterAnchor,
                                         cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
@@ -383,6 +382,7 @@ fun ModelPage(
                                     contentDescription = stringResource(R.string.models_filter),
                                     modifier = Modifier
                                         .size(28.dp)
+                                        .alpha(if (modelsLoaded && !hasModels) 0.38f else 1f)
                                         .glassPopupAnchorContent(filterAnchor),
                                 )
                             }
