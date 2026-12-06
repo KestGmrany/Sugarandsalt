@@ -4,10 +4,7 @@ import ai.onnxruntime.OrtLoggingLevel
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.providers.NNAPIFlags
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.EnumSet
-import java.util.Locale
 
 internal fun buildOnnxSessionOptions(
     config: UpscaleConfig,
@@ -126,8 +123,7 @@ internal fun buildOnnxSessionOptions(
     }
     if (config.profiling && workDir != null) {
         val dir = File(workDir, "profiles").apply { mkdirs() }
-        val stamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
-        enableProfiling(File(dir, "profile_$stamp.json").absolutePath)
+        enableProfiling(File(dir, "profile").absolutePath)
     }
     when (backend) {
         UpscaleBackend.Cpu -> Unit

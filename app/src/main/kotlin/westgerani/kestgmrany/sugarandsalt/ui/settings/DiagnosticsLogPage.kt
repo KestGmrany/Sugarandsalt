@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -205,23 +206,38 @@ fun DiagnosticsLogPage(
                         } else {
                             profiles.forEach { file ->
                                 BasicComponent(
-                                    title = file.nameWithoutExtension,
-                                    summary = file.length().toReadableSize(),
                                     startAction = {
                                         Icon(
                                             modifier = Modifier.padding(end = 16.dp),
                                             painter = painterResource(R.drawable.csv),
                                             contentDescription = null,
+                                            tint = Color.Unspecified,
                                         )
                                     },
                                     endActions = {
                                         TextButton(
                                             text = stringResource(R.string.diag_profile_view),
                                             onClick = { navigator.push(Route.ProfileDetail(file.name)) },
+                                            cornerRadius = ViewButtonCorner,
                                         )
                                     },
                                     onClick = { navigator.push(Route.ProfileDetail(file.name)) },
-                                )
+                                ) {
+                                    Text(
+                                        text = file.nameWithoutExtension,
+                                        style = MiuixTheme.textStyles.body1,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = file.length().toReadableSize(),
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
@@ -253,5 +269,6 @@ internal fun shareFile(context: Context, file: File, mimeType: String) {
 
 private const val RefreshInterval = 2000L
 private const val ShareTextType = "text/plain"
+private val ViewButtonCorner = 20.dp
 private val LogMinHeight = 120.dp
 private val LogMaxHeight = 320.dp
