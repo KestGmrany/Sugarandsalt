@@ -120,12 +120,6 @@
     <string name="processing_matting">Matting</string>
     <string name="processing_auto_crop">Auto crop</string>
     <string name="processing_auto_crop_desc">Trim the transparent border to the subject when saving</string>
-    <string name="processing_animation">Processing animation</string>
-    <string name="processing_particles">Particle count</string>
-    <string name="processing_particles_desc">Particle density while the processing animation runs</string>
-    <string name="processing_particles_few">Few</string>
-    <string name="processing_particles_medium">Medium</string>
-    <string name="processing_particles_many">Many</string>
     <string name="about_app_info">App info</string>
     <string name="about_source">View source code</string>
     <string name="about_license">Open source licenses</string>
@@ -270,13 +264,10 @@
     <string name="onnx_log_verbosity_desc">0 to 4, higher is more verbose</string>
     <string name="diag_log_title">Diagnostic log</string>
     <string name="diag_log_summary">Level, verbosity, profiling and the captured output</string>
-    <string name="diag_log_group_output">Log output</string>
-    <string name="diag_log_empty">Nothing captured yet</string>
-    <string name="diag_log_clear">Clear log</string>
-    <string name="diag_log_share">Share log</string>
+    <string name="diag_log_group_output">Log files</string>
     <string name="diag_log_group_profiles">Profiling output</string>
-    <string name="diag_profile_save">Save</string>
-    <string name="diag_profile_saved">Saved</string>
+    <string name="diag_file_save">Save</string>
+    <string name="diag_file_saved">Saved</string>
     <string name="diag_log_profiles_empty">No profiling file yet</string>
     <string name="common_unset">Not set</string>
     <string name="common_off">Off</string>
@@ -383,4 +374,5 @@
     <string name="storage_wipe_data">Delete all data</string>
     <string name="storage_wipe_title">Delete all data?</string>
     <string name="storage_wipe_desc">Every imported model and all app files are removed and every setting is reset, the app returns to its initial state.</string>
+    <string name="diag_log_files_empty">No log file yet</string>
 </resources>

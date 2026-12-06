@@ -191,9 +191,7 @@ private const val MattingBrightUpMillis = 240
 private const val MattingBrightDownMillis = 320
 private const val MattingBrightGain = 0.15f
 private const val MattingCropAlphaThreshold = 8
-private const val ProcessingParticleFew = 18
 private const val ProcessingParticleDefault = 36
-private const val ProcessingParticleMany = 60
 private const val CardHorizontalPadding = 12
 private val CardVerticalGap = 12.dp
 
@@ -985,11 +983,7 @@ fun HomePage(
                                 progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
                                 presence = { processingParticles.value },
                                 active = running,
-                                count = when (appState.processingParticles) {
-                                    0 -> ProcessingParticleFew
-                                    2 -> ProcessingParticleMany
-                                    else -> ProcessingParticleDefault
-                                },
+                                count = ProcessingParticleDefault,
                             )
                             segmentSource?.let { source ->
                                 SegmentOverlay(

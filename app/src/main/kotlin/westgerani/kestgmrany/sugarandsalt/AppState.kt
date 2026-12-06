@@ -100,8 +100,6 @@ data class AppState(
     val blurEnabled: Boolean = false,
 
     val language: Int = 0,
-
-    val processingParticles: Int = 1,
 )
 
 val LocalAppState = compositionLocalOf<AppState> {

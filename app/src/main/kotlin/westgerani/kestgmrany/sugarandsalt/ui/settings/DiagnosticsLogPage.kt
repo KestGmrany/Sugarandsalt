@@ -4,62 +4,57 @@ package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import android.content.ContentValues
 import android.content.Context
-import android.content.Intent
 import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
-import kotlinx.coroutines.Dispatchers
+import java.io.File
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
-import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.LocalAppState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.R
-import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
@@ -68,7 +63,6 @@ import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
-import java.io.File
 
 @Composable
 fun DiagnosticsLogPage(
@@ -87,16 +81,16 @@ fun DiagnosticsLogPage(
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
     }
-    var logText by remember { mutableStateOf("") }
+    var logs by remember { mutableStateOf<List<File>>(emptyList()) }
     var profiles by remember { mutableStateOf<List<File>>(emptyList()) }
     var refreshKey by remember { mutableStateOf(0) }
 
     LaunchedEffect(refreshKey) {
         while (true) {
             val snapshot = withContext(Dispatchers.IO) {
-                DiagLog.tail(context) to DiagLog.profileFiles(context)
+                DiagLog.logFiles(context) to DiagLog.profileFiles(context)
             }
-            logText = snapshot.first
+            logs = snapshot.first
             profiles = snapshot.second
             delay(RefreshInterval)
         }
@@ -164,37 +158,54 @@ fun DiagnosticsLogPage(
                         )
                     }
                 }
-                item(key = "diagOutput") {
+                item(key = "diagLogs") {
                     SmallTitle(stringResource(R.string.diag_log_group_output))
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = LogMinHeight, max = LogMaxHeight)
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Text(
-                                text = logText.ifEmpty { stringResource(R.string.diag_log_empty) },
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        if (logs.isEmpty()) {
+                            BasicComponent(
+                                title = stringResource(R.string.diag_log_files_empty),
                             )
+                        } else {
+                            logs.forEach { file ->
+                                BasicComponent(
+                                    startAction = {
+                                        Icon(
+                                            modifier = Modifier.padding(end = 16.dp),
+                                            painter = painterResource(R.drawable.log),
+                                            contentDescription = null,
+                                            tint = Color.Unspecified,
+                                        )
+                                    },
+                                    endActions = {
+                                        TextButton(
+                                            text = stringResource(R.string.diag_file_save),
+                                            onClick = { saveFile(context, file, LogMime) },
+                                            cornerRadius = ViewButtonCorner,
+                                            minWidth = ViewButtonMinWidth,
+                                            minHeight = ViewButtonMinHeight,
+                                            insideMargin = ViewButtonMargin,
+                                        )
+                                    },
+                                ) {
+                                    Text(
+                                        text = file.nameWithoutExtension.removePrefix("log_"),
+                                        style = MiuixTheme.textStyles.body1,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = file.length().toReadableSize(),
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
-                        BasicComponent(
-                            title = stringResource(R.string.diag_log_clear),
-                            onClick = {
-                                DiagLog.clear(context)
-                                refreshKey += 1
-                            },
-                        )
-                        BasicComponent(
-                            title = stringResource(R.string.diag_log_share),
-                            onClick = {
-                                shareFile(context, DiagLog.logFile(context), ShareTextType)
-                            },
-                        )
                     }
                 }
                 item(key = "diagProfiles") {
@@ -219,15 +230,14 @@ fun DiagnosticsLogPage(
                                     },
                                     endActions = {
                                         TextButton(
-                                            text = stringResource(R.string.diag_profile_save),
-                                            onClick = { saveProfile(context, file) },
+                                            text = stringResource(R.string.diag_file_save),
+                                            onClick = { saveFile(context, file, CsvMime) },
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
                                             minHeight = ViewButtonMinHeight,
                                             insideMargin = ViewButtonMargin,
                                         )
                                     },
-                                    onClick = { saveProfile(context, file) },
                                 ) {
                                     Text(
                                         text = file.nameWithoutExtension.removePrefix("profile_"),
@@ -259,44 +269,29 @@ fun DiagnosticsLogPage(
     }
 }
 
-internal fun saveProfile(context: Context, file: File) {
+internal fun saveFile(context: Context, file: File, mimeType: String) {
     if (!file.exists()) return
     try {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-            put(MediaStore.MediaColumns.MIME_TYPE, CsvMime)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
         resolver.openOutputStream(uri)?.use { output ->
             file.inputStream().use { input -> input.copyTo(output) }
         }
-        Toast.makeText(context, context.getString(R.string.diag_profile_saved), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.diag_file_saved), Toast.LENGTH_SHORT).show()
     } catch (_: Throwable) {
     }
 }
 
-internal fun shareFile(context: Context, file: File, mimeType: String) {
-    if (!file.exists()) return
-    try {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, null))
-    } catch (_: Throwable) {
-    }
-}
 
 private const val RefreshInterval = 2000L
-private const val ShareTextType = "text/plain"
 private const val CsvMime = "text/csv"
+private const val LogMime = "text/plain"
 private val ViewButtonCorner = 18.dp
 private val ViewButtonMinWidth = 56.dp
 private val ViewButtonMinHeight = 36.dp
 private val ViewButtonMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-private val LogMinHeight = 120.dp
-private val LogMaxHeight = 320.dp

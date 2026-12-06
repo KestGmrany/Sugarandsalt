@@ -10,12 +10,11 @@ object DiagLog {
 
     private const val NativeLib = "sugarandsalt"
     private const val DirName = "logs"
-    private const val FileName = "diag.log"
     private const val ProfileDirName = "profiles"
     private const val MaxBytes = 4L * 1024L * 1024L
-    private const val TailLines = 500
 
     private val stamp = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
+    private val nameStamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US)
 
     @Volatile
     private var logPath: String? = null
@@ -23,7 +22,7 @@ object DiagLog {
     @Synchronized
     fun init(context: Context) {
         if (logPath != null) return
-        val file = logFile(context)
+        val file = File(logDir(context), "log_" + nameStamp.format(Date()) + ".log")
         file.parentFile?.mkdirs()
         logPath = file.absolutePath
         try {
@@ -34,8 +33,14 @@ object DiagLog {
         event("app", "diagnostics started pid=${android.os.Process.myPid()}")
     }
 
-    fun logFile(context: Context): File =
-        File(File(context.filesDir, DirName).apply { mkdirs() }, FileName)
+    fun logDir(context: Context): File =
+        File(context.filesDir, DirName).apply { mkdirs() }
+
+    fun logFiles(context: Context): List<File> =
+        logDir(context).listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".log") }
+            ?.sortedByDescending { it.lastModified() }
+            ?: emptyList()
 
     fun profileDir(context: Context): File =
         File(context.cacheDir, ProfileDirName)
@@ -53,31 +58,13 @@ object DiagLog {
             ?: emptyList()
     }
 
-    fun profileFile(context: Context, name: String): File =
-        File(profileDir(context), name)
-
     @Synchronized
     fun event(scope: String, message: String) {
         val path = logPath ?: return
         try {
             val file = File(path)
-            if (file.length() > MaxBytes) file.writeText("")
+            if (file.length() > MaxBytes) return
             file.appendText("${stamp.format(Date())} [$scope] $message\n")
-        } catch (_: Throwable) {
-        }
-    }
-
-    fun tail(context: Context, lines: Int = TailLines): String {
-        val file = logFile(context)
-        if (!file.exists()) return ""
-        return runCatching {
-            file.readLines().takeLast(lines).joinToString("\n")
-        }.getOrDefault("")
-    }
-
-    fun clear(context: Context) {
-        try {
-            logFile(context).writeText("")
         } catch (_: Throwable) {
         }
     }

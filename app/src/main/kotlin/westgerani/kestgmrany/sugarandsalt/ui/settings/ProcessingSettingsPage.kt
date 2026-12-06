@@ -128,24 +128,6 @@ private fun ProcessingSettingsContent(
                     )
                 }
             }
-            item(key = "processingAnimation") {
-                SmallTitle(stringResource(R.string.processing_animation))
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                ) {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.processing_particles),
-                        summary = stringResource(R.string.processing_particles_desc),
-                        items = ProcessingParticleRes.map { stringResource(it) },
-                        selectedIndex = appState.processingParticles
-                            .coerceIn(0, ProcessingParticleRes.lastIndex),
-                        onSelectedIndexChange = { index ->
-                            updateAppState { state -> state.copy(processingParticles = index) }
-                        },
-                    )
-                }
-            }
             item { Spacer(modifier = Modifier.height(12.dp)) }
         }
         VerticalScrollBar(
@@ -156,4 +138,3 @@ private fun ProcessingSettingsContent(
     }
 }
 
-private val ProcessingParticleRes = listOf(R.string.processing_particles_few, R.string.processing_particles_medium, R.string.processing_particles_many)

@@ -120,12 +120,6 @@
     <string name="processing_matting">抠图</string>
     <string name="processing_auto_crop">自动裁剪</string>
     <string name="processing_auto_crop_desc">保存时按主体范围裁掉四周的透明区域</string>
-    <string name="processing_animation">处理动画</string>
-    <string name="processing_particles">粒子数量</string>
-    <string name="processing_particles_desc">运行处理动画时显示的粒子密度</string>
-    <string name="processing_particles_few">较少</string>
-    <string name="processing_particles_medium">适中</string>
-    <string name="processing_particles_many">较多</string>
     <string name="about_app_info">应用信息</string>
     <string name="about_source">查看源代码</string>
     <string name="about_license">开源许可证</string>
@@ -270,13 +264,10 @@
     <string name="onnx_log_verbosity_desc">0 到 4，越大输出越多</string>
     <string name="diag_log_title">诊断日志</string>
     <string name="diag_log_summary">日志级别、详细度、性能剖析与捕获的输出</string>
-    <string name="diag_log_group_output">日志输出</string>
-    <string name="diag_log_empty">暂无捕获内容</string>
-    <string name="diag_log_clear">清空日志</string>
-    <string name="diag_log_share">分享日志</string>
+    <string name="diag_log_group_output">日志文件</string>
     <string name="diag_log_group_profiles">性能剖析文件</string>
-    <string name="diag_profile_save">保存</string>
-    <string name="diag_profile_saved">已保存</string>
+    <string name="diag_file_save">保存</string>
+    <string name="diag_file_saved">已保存</string>
     <string name="diag_log_profiles_empty">暂无剖析文件</string>
     <string name="common_unset">未设置</string>
     <string name="common_off">关闭</string>
@@ -383,4 +374,5 @@
     <string name="storage_wipe_data">删除所有数据</string>
     <string name="storage_wipe_title">删除所有数据？</string>
     <string name="storage_wipe_desc">已导入的模型与所有应用文件都会被删除，设置项也会恢复默认，应用回到初始状态。</string>
+    <string name="diag_log_files_empty">暂无日志文件</string>
 </resources>
