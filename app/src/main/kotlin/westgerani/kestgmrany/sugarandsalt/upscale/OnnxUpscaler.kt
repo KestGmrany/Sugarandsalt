@@ -30,6 +30,8 @@ class OnnxUpscaler(
                 "threads=${config.intraOpThreads}/${config.interOpThreads} " +
                 "log=${config.logLevel} verbosity=${config.logVerbosity} profiling=${config.profiling}",
         )
+        val inputs = session.inputNames.joinToString(separator = ", ")
+        val outputs = session.outputNames.joinToString(separator = ", ")
         DiagLog.writeSessionConfig(
             workDir,
             listOf(
@@ -43,8 +45,8 @@ class OnnxUpscaler(
                 "overlap=${config.tileOverlap}",
                 "scale=${config.scale}",
                 "profiling=${config.profiling}",
-                "inputs=${session.inputNames.joinToString(\", \")}",
-                "outputs=${session.outputNames.joinToString(\", \")}",
+                "inputs=$inputs",
+                "outputs=$outputs",
             ),
         )
     }
