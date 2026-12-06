@@ -276,6 +276,11 @@
     <string name="diag_log_share">分享日志</string>
     <string name="diag_log_group_profiles">性能剖析文件</string>
     <string name="diag_log_profiles_empty">暂无剖析文件</string>
+    <string name="diag_profile_view">查看</string>
+    <string name="diag_profile_group_ops">算子耗时</string>
+    <string name="diag_profile_empty">没有记录到算子耗时</string>
+    <string name="diag_profile_runs">%1$d 次 · 平均 %2$s · %3$s</string>
+    <string name="diag_profile_share">分享剖析文件</string>
     <string name="common_unset">未设置</string>
     <string name="common_off">关闭</string>
     <string name="ncnn_flush_denormals">非规格化数</string>

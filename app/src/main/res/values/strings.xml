@@ -276,6 +276,11 @@
     <string name="diag_log_share">Share log</string>
     <string name="diag_log_group_profiles">Profiling output</string>
     <string name="diag_log_profiles_empty">No profiling file yet</string>
+    <string name="diag_profile_view">View</string>
+    <string name="diag_profile_group_ops">Operator timings</string>
+    <string name="diag_profile_empty">No operator timing recorded</string>
+    <string name="diag_profile_runs">%1$d runs · avg %2$s · %3$s</string>
+    <string name="diag_profile_share">Share profiling file</string>
     <string name="common_unset">Not set</string>
     <string name="common_off">Off</string>
     <string name="ncnn_flush_denormals">Denormals</string>

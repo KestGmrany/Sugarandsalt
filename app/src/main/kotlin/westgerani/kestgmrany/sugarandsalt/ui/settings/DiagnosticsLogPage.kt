@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -36,10 +37,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -52,6 +55,7 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
+import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
@@ -201,11 +205,22 @@ fun DiagnosticsLogPage(
                         } else {
                             profiles.forEach { file ->
                                 BasicComponent(
-                                    title = file.name,
+                                    title = file.nameWithoutExtension,
                                     summary = file.length().toReadableSize(),
-                                    onClick = {
-                                        shareFile(context, file, ShareJsonType)
+                                    startAction = {
+                                        Icon(
+                                            modifier = Modifier.padding(end = 16.dp),
+                                            painter = painterResource(R.drawable.csv),
+                                            contentDescription = null,
+                                        )
                                     },
+                                    endActions = {
+                                        TextButton(
+                                            text = stringResource(R.string.diag_profile_view),
+                                            onClick = { navigator.push(Route.ProfileDetail(file.name)) },
+                                        )
+                                    },
+                                    onClick = { navigator.push(Route.ProfileDetail(file.name)) },
                                 )
                             }
                         }
@@ -222,7 +237,7 @@ fun DiagnosticsLogPage(
     }
 }
 
-private fun shareFile(context: Context, file: File, mimeType: String) {
+internal fun shareFile(context: Context, file: File, mimeType: String) {
     if (!file.exists()) return
     try {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -238,6 +253,5 @@ private fun shareFile(context: Context, file: File, mimeType: String) {
 
 private const val RefreshInterval = 2000L
 private const val ShareTextType = "text/plain"
-private const val ShareJsonType = "application/json"
 private val LogMinHeight = 120.dp
 private val LogMaxHeight = 320.dp

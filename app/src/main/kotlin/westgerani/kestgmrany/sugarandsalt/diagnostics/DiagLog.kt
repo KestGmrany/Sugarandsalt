@@ -43,6 +43,9 @@ object DiagLog {
     fun profileFiles(context: Context): List<File> =
         profileDir(context).listFiles()?.sortedByDescending { it.lastModified() } ?: emptyList()
 
+    fun profileFile(context: Context, name: String): File =
+        File(profileDir(context), name)
+
     @Synchronized
     fun event(scope: String, message: String) {
         val path = logPath ?: return
