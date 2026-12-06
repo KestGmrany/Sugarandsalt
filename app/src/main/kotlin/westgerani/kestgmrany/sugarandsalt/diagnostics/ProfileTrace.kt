@@ -66,6 +66,8 @@ internal fun convertProfileJson(source: File, target: File): Boolean {
 internal fun writeProfileCsv(target: File, entries: List<ProfileEntry>): File {
     val builder = StringBuilder()
     builder.append(
+        // Column order must stay in sync with the reader; new fields are only ever
+        // appended so that CSVs written by older builds still parse.
         "category,event,operator,tid,ts_us,dur_us,depth,parent," +
             "provider,node_index,activation_bytes,peak_bytes,requested_bytes,input_shape,output_shape,core," +
             "arena_held,arena_held_delta,in_use_bytes,in_use_delta,requested_delta,output_bytes,parameter_bytes," +
@@ -113,6 +115,8 @@ private fun readEvents(file: File): JSONArray? {
     } catch (_: Throwable) {
         return null
     }
+    // ORT writes the trace as a bare JSON array of events; the object form with a
+    // "traceEvents" member is only kept as a fallback for other producers.
     try {
         return JSONArray(content)
     } catch (_: Throwable) {
@@ -166,6 +170,9 @@ private fun buildEntries(events: JSONArray): List<ProfileEntry> {
             ),
         )
     }
+    // Rebuild the call tree: while walking the events of one thread in start order, keep a
+    // stack of still-running parents. Anything that ended before the current start time is
+    // popped, so the remaining stack size is the nesting depth and its top is the parent.
     val ordered = raw.sortedWith(compareBy({ it.tid }, { it.startMicros }))
     val stacks = HashMap<Int, MutableList<Int>>()
     val nested = ArrayList<ProfileEntry>(ordered.size)
@@ -191,6 +198,7 @@ private fun buildEntries(events: JSONArray): List<ProfileEntry> {
     return nested
 }
 
+// ORT encodes shapes as [{"float":[1,3,256,256]}]; flatten that to "float 1x3x256x256".
 private fun readShape(args: JSONObject?, key: String): String {
     val array = args?.optJSONArray(key) ?: return ""
     if (array.length() == 0) return ""

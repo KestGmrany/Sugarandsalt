@@ -63,6 +63,9 @@ class OnnxUpscaler(
             val height = bitmap.height
             val tileSize = config.tileSize.coerceIn(32, 1024)
             val overlap = config.tileOverlap.coerceIn(0, tileSize / 4)
+            // Tiles advance by `step` while each one reads `overlap` extra pixels on every
+            // side, so neighbouring outputs cover the seam twice; bounds are clamped at the
+            // image edges, which is why the last tiles may be smaller than `tileSize`.
             val step = (tileSize - overlap * 2).coerceAtLeast(16)
             val columns = (width + step - 1) / step
             val rows = (height + step - 1) / step

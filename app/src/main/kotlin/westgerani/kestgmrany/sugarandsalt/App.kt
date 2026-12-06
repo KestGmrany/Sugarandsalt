@@ -93,6 +93,9 @@ fun App(
         { transform -> state = transform(state) }
     }
 
+    // Switching the app language without restarting the activity: build a configuration for
+    // the requested locale and hand the resulting resources to Compose through LocalContext
+    // and LocalConfiguration, so every stringResource picks them up on recomposition.
     val localizedResources = remember(context, baseConfiguration, state.language) {
         val locales = when (state.language) {
             1 -> LocaleList.forLanguageTags("zh-CN")
@@ -166,6 +169,8 @@ private fun AppShell(padding: PaddingValues) {
         val isCrossActivityStyle = state.navTransitionStyle == 1
         val backdropColor = MiuixTheme.colorScheme.surface
         val isDarkTheme = isInDarkTheme()
+        // The "cross activity" style fakes an activity-to-activity switch: a wide corner clip,
+        // a stronger dim and a different transition. Plain styles keep a leading-only clip.
         val effects = remember(
             navCornerRadius,
             isCrossActivityStyle,

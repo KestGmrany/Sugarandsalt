@@ -58,6 +58,8 @@ class NcnnUpscaler(
             val height = bitmap.height
             val tileSize = options.tileSize.coerceIn(32, 1024)
             val overlap = options.tileOverlap.coerceIn(0, tileSize / 4)
+            // Same overlap scheme as the ONNX path: advance by `step`, read `overlap` extra
+            // pixels per side and clamp at the image edges so seams are covered twice.
             val step = (tileSize - overlap * 2).coerceAtLeast(16)
             val columns = (width + step - 1) / step
             val rows = (height + step - 1) / step

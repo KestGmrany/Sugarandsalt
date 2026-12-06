@@ -139,6 +139,8 @@ object StateStore {
         val state = runCatching {
             json.decodeFromString(State.serializer(), text)
         }.getOrDefault(State())
+        // Guard against stale or hand-edited preferences: anything outside the supported
+        // ranges is folded back to a known good value instead of crashing downstream.
         return state.copy(
             colorMode = state.colorMode % 3,
             upscaleTileSize = state.upscaleTileSize.takeIf { it in UpscalePresets.TileSizes } ?: DefaultTileSize,
