@@ -298,19 +298,23 @@ fun DiagnosticsLogPage(
 
 internal fun saveFile(context: Context, file: File, mimeType: String): Boolean {
     if (!file.exists()) return false
-    try {
+    return try {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
-        resolver.openOutputStream(uri)?.use { output ->
-            file.inputStream().use { input -> input.copyTo(output) }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        if (uri == null) {
+            false
+        } else {
+            resolver.openOutputStream(uri)?.use { output ->
+                file.inputStream().use { input -> input.copyTo(output) }
+            }
+            Toast.makeText(context, context.getString(R.string.diag_file_saved), Toast.LENGTH_SHORT).show()
+            true
         }
-        Toast.makeText(context, context.getString(R.string.diag_file_saved), Toast.LENGTH_SHORT).show()
-        true
     } catch (_: Throwable) {
         false
     }
