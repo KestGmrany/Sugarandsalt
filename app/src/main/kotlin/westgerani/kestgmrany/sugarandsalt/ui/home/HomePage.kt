@@ -133,6 +133,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.DeletedApps
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
@@ -1378,7 +1379,15 @@ fun HomePage(
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Destructive,
                 ) {
-                    Text(stringResource(R.string.common_delete), style = MiuixTheme.textStyles.button)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            modifier = Modifier.size(24.dp),
+                            imageVector = MiuixIcons.Symbol.DeletedApps.toImageVector(),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.error,
+                        )
+                        Text(stringResource(R.string.common_delete), style = MiuixTheme.textStyles.button)
+                    }
                 }
             }
         }
@@ -1404,8 +1413,16 @@ fun HomePage(
                         saveToken += 1
                     },
                     modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Primary,
                 ) {
-                    Text(stringResource(R.string.common_save), style = MiuixTheme.textStyles.button, color = MiuixTheme.colorScheme.primary)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            modifier = Modifier.size(24.dp),
+                            imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
+                            contentDescription = null,
+                        )
+                        Text(stringResource(R.string.common_save), style = MiuixTheme.textStyles.button)
+                    }
                 }
             }
         }

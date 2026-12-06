@@ -126,7 +126,7 @@ fun RiskPromptDialog(
                     onClick = { state.confirm() },
                     modifier = Modifier.weight(1f),
                     role = if (state.informational) {
-                        GlassDialogButtonRole.Normal
+                        GlassDialogButtonRole.Primary
                     } else {
                         GlassDialogButtonRole.Destructive
                     },
