@@ -295,6 +295,15 @@
     <string name="diag_profile_group_memory">Memory</string>
     <string name="diag_profile_group_nodes">Nodes</string>
     <string name="diag_profile_group_shapes">Tensor shapes</string>
+    <string name="diag_profile_group_device">Device</string>
+    <string name="diag_profile_fallback_warn">%1$d of %2$d nodes are not on %3$s</string>
+    <string name="diag_profile_fallback_ok">All %1$d nodes are on %2$s</string>
+    <string name="diag_profile_expand_nodes">Show all nodes</string>
+    <string name="diag_profile_expand_memory">Show memory detail</string>
+    <string name="diag_profile_expand_threads">Show thread detail</string>
+    <string name="diag_profile_expand_shapes">Show tensor shapes</string>
+    <string name="diag_profile_col_input">Input</string>
+    <string name="diag_profile_col_output">Output</string>
     <string name="diag_profile_session_load">Model loading</string>
     <string name="diag_profile_session_init">Session init</string>
     <string name="diag_profile_session_runs">Runs</string>

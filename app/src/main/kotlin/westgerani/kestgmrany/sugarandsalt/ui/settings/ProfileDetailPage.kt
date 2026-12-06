@@ -2,19 +2,26 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
+import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -34,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -43,6 +51,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Share
@@ -63,6 +73,7 @@ import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeRuns
 import westgerani.kestgmrany.sugarandsalt.diagnostics.summarizeSession
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
+import westgerani.kestgmrany.sugarandsalt.upscale.NcnnBridge
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
@@ -90,6 +101,7 @@ fun ProfileDetailPage(
     }
     val file = remember(name) { DiagLog.profileFile(context, name) }
     var entries by remember(name) { mutableStateOf<List<ProfileEntry>>(emptyList()) }
+    var selected by remember(name) { mutableStateOf<ProfileEntry?>(null) }
 
     LaunchedEffect(name) {
         entries = withContext(Dispatchers.IO) { readProfileCsv(file) }
@@ -99,12 +111,20 @@ fun ProfileDetailPage(
     val nodeEntries = entries.filter { it.category == "Node" }
     val session = remember(entries) { summarizeSession(entries) }
     val runs = remember(entries) { summarizeRuns(entries) }
-    val configLines = remember(name) { readSessionConfig(DiagLog.sessionConfigFile(context)) }
     val operators = remember(entries) { summarizeByOperator(entries) }
     val providers = remember(entries) { summarizeByProvider(entries) }
     val memory = remember(entries) { summarizeMemory(entries, MemoryLimit) }
+    val configLines = remember(name) { readSessionConfig(DiagLog.sessionConfigFile(context)) }
+    val deviceRows = remember { readDeviceRows() }
     val operatorTotalMicros = operators.sumOf { it.totalMicros }
     val providerTotalMicros = providers.sumOf { it.totalMicros }
+    val backend = configLines.firstOrNull { it.first == "backend" }?.second.orEmpty()
+    val expectedProvider = expectedProviderOf(backend)
+    val fallbackCount = if (expectedProvider.isEmpty()) {
+        0
+    } else {
+        nodeEntries.count { it.provider.isNotEmpty() && it.provider != expectedProvider }
+    }
 
     Scaffold(
         topBar = {
@@ -162,6 +182,35 @@ fun ProfileDetailPage(
                         }
                     }
                 } else {
+                    item(key = "profileProviderWarning") {
+                        Card(
+                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                        ) {
+                            BasicComponent(
+                                title = if (fallbackCount > 0) {
+                                    stringResource(
+                                        R.string.diag_profile_fallback_warn,
+                                        fallbackCount,
+                                        nodeEntries.size,
+                                        expectedProvider,
+                                    )
+                                } else {
+                                    stringResource(
+                                        R.string.diag_profile_fallback_ok,
+                                        nodeEntries.size,
+                                        expectedProvider.ifEmpty { "-" },
+                                    )
+                                },
+                                titleColor = BasicComponentDefaults.titleColor(
+                                    color = if (fallbackCount > 0) {
+                                        MiuixTheme.colorScheme.error
+                                    } else {
+                                        MiuixTheme.colorScheme.primary
+                                    },
+                                ),
+                            )
+                        }
+                    }
                     item(key = "profileSessionSummary") {
                         SmallTitle(stringResource(R.string.diag_profile_group_session))
                         Card(
@@ -253,6 +302,21 @@ fun ProfileDetailPage(
                             }
                         }
                     }
+                    if (runs.isNotEmpty()) {
+                        item(key = "profileRuns") {
+                            SmallTitle(stringResource(R.string.diag_profile_group_runs))
+                            Card(
+                                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                            ) {
+                                runs.forEachIndexed { index, duration ->
+                                    SummaryRow(
+                                        label = stringResource(R.string.diag_profile_run_item, index + 1),
+                                        value = duration.toReadableMicros(),
+                                    )
+                                }
+                            }
+                        }
+                    }
                     item(key = "profileMemory") {
                         SmallTitle(stringResource(R.string.diag_profile_group_memory))
                         Card(
@@ -279,29 +343,38 @@ fun ProfileDetailPage(
                             }
                         }
                     }
-                    if (runs.isNotEmpty()) {
-                        item(key = "profileRuns") {
-                            SmallTitle(stringResource(R.string.diag_profile_group_runs))
-                            Card(
-                                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                            ) {
-                                runs.forEachIndexed { index, duration ->
-                                    TableRow(
-                                        cells = listOf(
-                                            stringResource(R.string.diag_profile_run_item, index + 1),
-                                            duration.toReadableMicros(),
-                                        ),
-                                        widths = RunWidths,
-                                    )
-                                }
+                    item(key = "profileNodes") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_nodes))
+                        CollapsibleCard(title = stringResource(R.string.diag_profile_expand_nodes)) {
+                            TableRow(
+                                cells = listOf(
+                                    stringResource(R.string.diag_profile_col_node),
+                                    stringResource(R.string.diag_profile_col_index),
+                                    stringResource(R.string.diag_profile_col_operator),
+                                    stringResource(R.string.diag_profile_col_time),
+                                    stringResource(R.string.diag_profile_col_share),
+                                ),
+                                widths = NodeWidths,
+                                header = true,
+                            )
+                            nodeEntries.forEach { entry ->
+                                TableRow(
+                                    cells = listOf(
+                                        entry.event,
+                                        entry.nodeIndex.toString(),
+                                        entry.operator.ifEmpty { "-" },
+                                        entry.durationMicros.toReadableMicros(),
+                                        entry.durationMicros.shareOf(totalMicros),
+                                    ),
+                                    widths = NodeWidths,
+                                    onClick = { selected = entry },
+                                )
                             }
                         }
                     }
                     item(key = "profileMemoryDetail") {
                         SmallTitle(stringResource(R.string.diag_profile_group_memory_detail))
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        ) {
+                        CollapsibleCard(title = stringResource(R.string.diag_profile_expand_memory)) {
                             nodeEntries.forEach { entry ->
                                 DetailRow(
                                     title = entry.event,
@@ -318,9 +391,7 @@ fun ProfileDetailPage(
                     }
                     item(key = "profileThreads") {
                         SmallTitle(stringResource(R.string.diag_profile_group_threads))
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        ) {
+                        CollapsibleCard(title = stringResource(R.string.diag_profile_expand_threads)) {
                             nodeEntries.forEach { entry ->
                                 DetailRow(
                                     title = entry.event,
@@ -334,61 +405,40 @@ fun ProfileDetailPage(
                             }
                         }
                     }
-                    item(key = "profileNodes") {
-                        SmallTitle(stringResource(R.string.diag_profile_group_nodes))
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        ) {
-                            TableRow(
-                                cells = listOf(
-                                    stringResource(R.string.diag_profile_col_node),
-                                    stringResource(R.string.diag_profile_col_index),
-                                    stringResource(R.string.diag_profile_col_operator),
-                                    stringResource(R.string.diag_profile_col_provider),
-                                    stringResource(R.string.diag_profile_col_time),
-                                    stringResource(R.string.diag_profile_col_share),
-                                ),
-                                widths = NodeWidths,
-                                header = true,
-                            )
-                            nodeEntries.forEach { entry ->
-                                TableRow(
-                                    cells = listOf(
-                                        entry.event,
-                                        entry.nodeIndex.toString(),
-                                        entry.operator,
-                                        entry.provider,
-                                        entry.durationMicros.toReadableMicros(),
-                                        entry.durationMicros.shareOf(totalMicros),
-                                    ),
-                                    widths = NodeWidths,
-                                )
-                            }
-                        }
-                    }
                     item(key = "profileShapes") {
                         SmallTitle(stringResource(R.string.diag_profile_group_shapes))
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        ) {
+                        CollapsibleCard(title = stringResource(R.string.diag_profile_expand_shapes)) {
                             nodeEntries.forEach { entry ->
-                                ShapeRow(
-                                    name = entry.event,
-                                    input = entry.inputShape,
-                                    output = entry.outputShape,
+                                DetailRow(
+                                    title = entry.event,
+                                    detail = stringResource(
+                                        R.string.diag_profile_shape_line,
+                                        entry.inputShape.compactShape(),
+                                        entry.outputShape.compactShape(),
+                                    ),
                                 )
                             }
                         }
                     }
-                }
-                if (configLines.isNotEmpty()) {
-                    item(key = "profileConfig") {
-                        SmallTitle(stringResource(R.string.diag_profile_group_config))
+                    item(key = "profileDevice") {
+                        SmallTitle(stringResource(R.string.diag_profile_group_device))
                         Card(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         ) {
-                            configLines.forEach { (key, value) ->
-                                SummaryRow(label = key, value = value)
+                            deviceRows.forEach { (label, value) ->
+                                SummaryRow(label = label, value = value)
+                            }
+                        }
+                    }
+                    if (configLines.isNotEmpty()) {
+                        item(key = "profileConfig") {
+                            SmallTitle(stringResource(R.string.diag_profile_group_config))
+                            Card(
+                                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                            ) {
+                                configLines.forEach { (key, value) ->
+                                    SummaryRow(label = key, value = value)
+                                }
                             }
                         }
                     }
@@ -400,75 +450,113 @@ fun ProfileDetailPage(
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
+            selected?.let { entry ->
+                NodeDetailDialog(
+                    entry = entry,
+                    totalMicros = totalMicros,
+                    backdrop = backdrop,
+                    onDismiss = { selected = null },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun DetailRow(title: String, detail: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+private fun NodeDetailDialog(
+    entry: ProfileEntry,
+    totalMicros: Long,
+    backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    onDismiss: () -> Unit,
+) {
+    GlassDialog(
+        show = true,
+        onDismissRequest = onDismiss,
+        backdrop = backdrop,
+        title = entry.event,
+        maxWidth = 360.dp,
     ) {
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = detail,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = DialogMaxHeight)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            SummaryRow(stringResource(R.string.diag_profile_col_index), entry.nodeIndex.toString())
+            SummaryRow(stringResource(R.string.diag_profile_col_operator), entry.operator.ifEmpty { "-" })
+            SummaryRow(stringResource(R.string.diag_profile_col_provider), entry.provider.ifEmpty { "-" })
+            SummaryRow(stringResource(R.string.diag_profile_col_time), entry.durationMicros.toReadableMicros())
+            SummaryRow(stringResource(R.string.diag_profile_col_share), entry.durationMicros.shareOf(totalMicros))
+            SummaryRow(stringResource(R.string.diag_profile_col_input), entry.inputShape.ifEmpty { "-" })
+            SummaryRow(stringResource(R.string.diag_profile_col_output), entry.outputShape.ifEmpty { "-" })
+            SummaryRow("activation", entry.activationBytes.toReadableSize())
+            SummaryRow("peak", entry.peakBytes.toReadableSize())
+            SummaryRow("requested", entry.requestedBytes.toReadableSize())
+            SummaryRow("arena held", entry.arenaHeldBytes.toReadableSize())
+            SummaryRow("arena delta", entry.arenaHeldDeltaBytes.toReadableSize())
+            SummaryRow("in use", entry.inUseBytes.toReadableSize())
+            SummaryRow("in use delta", entry.inUseDeltaBytes.toReadableSize())
+            SummaryRow("requested delta", entry.requestedDeltaBytes.toReadableSize())
+            SummaryRow("output bytes", entry.outputBytes.toReadableSize())
+            SummaryRow("parameter", entry.parameterBytes.toReadableSize())
+            SummaryRow("pool", entry.pool.ifEmpty { "-" })
+            SummaryRow("core", entry.core.toString())
+            SummaryRow("sub threads", entry.subThreads.toString())
+            SummaryRow("sub runs", entry.subRuns.toString())
+            SummaryRow("wait", entry.wait.toString())
+            SummaryRow("wait revoke", entry.waitRevoke.toString())
+            SummaryRow("block size", entry.blockSize.toString())
+            SummaryRow("tid", entry.tid.toString())
+            SummaryRow("start", entry.startMicros.toReadableMicros())
+            SummaryRow("depth", entry.depth.toString())
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        GlassDialogButton(
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.common_confirm),
+                style = MiuixTheme.textStyles.button,
+            )
+        }
     }
 }
 
 @Composable
-private fun ShapeRow(name: String, input: String, output: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+private fun CollapsibleCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
     ) {
-        Text(
-            text = name,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = stringResource(
-                R.string.diag_profile_shape_line,
-                input.compactShape(),
-                output.compactShape(),
-            ),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (expanded) "−" else "+",
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(content = content)
+        }
     }
-}
-
-private fun String.compactShape(): String {
-    if (isEmpty()) return "-"
-    val parts = split(' ', limit = 2)
-    val type = parts.firstOrNull().orEmpty()
-    val dims = parts.getOrNull(1)?.replace('x', '×').orEmpty()
-    val shortType = when (type) {
-        "float" -> "f32"
-        "float16" -> "f16"
-        "double" -> "f64"
-        "int64" -> "i64"
-        "int32" -> "i32"
-        "int8" -> "i8"
-        "uint8" -> "u8"
-        "bfloat16" -> "bf16"
-        else -> type
-    }
-    return if (dims.isEmpty()) shortType else "$shortType $dims"
 }
 
 @Composable
@@ -501,6 +589,7 @@ private fun TableRow(
     cells: List<String>,
     widths: List<Dp?>,
     header: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val textColor = if (header) {
         MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -510,6 +599,7 @@ private fun TableRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -528,6 +618,85 @@ private fun TableRow(
     }
 }
 
+@Composable
+private fun DetailRow(title: String, detail: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = detail,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+private fun readDeviceRows(): List<Pair<String, String>> {
+    val rows = ArrayList<Pair<String, String>>()
+    rows.add("Device" to "${Build.MANUFACTURER} ${Build.MODEL}".trim())
+    rows.add("Android" to "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+    rows.add("ABI" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "-"))
+    val cores = try {
+        NcnnBridge.cpuCoreCounts()
+    } catch (_: Throwable) {
+        null
+    }
+    if (cores != null && cores.isNotEmpty()) {
+        rows.add("CPU" to cores.joinToString("+"))
+    }
+    val gpuCount = try {
+        NcnnBridge.gpuCount()
+    } catch (_: Throwable) {
+        0
+    }
+    val gpu = if (gpuCount > 0) {
+        try {
+            NcnnBridge.gpuName(0)
+        } catch (_: Throwable) {
+            ""
+        }
+    } else {
+        ""
+    }
+    rows.add("GPU" to gpu.ifEmpty { "-" })
+    return rows
+}
+
+private fun expectedProviderOf(backend: String): String = when (backend) {
+    "Cpu" -> "CPUExecutionProvider"
+    "Xnnpack" -> "XnnpackExecutionProvider"
+    "Nnapi" -> "NnapiExecutionProvider"
+    else -> ""
+}
+
+private fun String.compactShape(): String {
+    if (isEmpty()) return "-"
+    val parts = split(' ', limit = 2)
+    val type = parts.firstOrNull().orEmpty()
+    val dims = parts.getOrNull(1)?.replace('x', '×').orEmpty()
+    val shortType = when (type) {
+        "float" -> "f32"
+        "float16" -> "f16"
+        "double" -> "f64"
+        "int64" -> "i64"
+        "int32" -> "i32"
+        "int8" -> "i8"
+        "uint8" -> "u8"
+        "bfloat16" -> "bf16"
+        else -> type
+    }
+    return if (dims.isEmpty()) shortType else "$shortType $dims"
+}
+
 private fun Long.shareOf(total: Long): String {
     val percent = if (total > 0L) toDouble() / total.toDouble() * 100.0 else 0.0
     return String.format(Locale.US, "%.1f%%", percent)
@@ -541,7 +710,7 @@ private fun Long.toReadableMicros(): String = when {
 
 private val OperatorWidths = listOf(null, 44.dp, 66.dp, 46.dp)
 private val MemoryWidths = listOf(null, 76.dp, 76.dp)
-private val NodeWidths = listOf(null, 30.dp, 50.dp, 50.dp, 58.dp, 40.dp)
-private val RunWidths = listOf(null, 80.dp)
+private val NodeWidths = listOf(null, 30.dp, 48.dp, 58.dp, 40.dp)
+private val DialogMaxHeight = 380.dp
 private const val MemoryLimit = 20
 private const val ShareCsvMime = "text/csv"

@@ -295,6 +295,15 @@
     <string name="diag_profile_group_memory">内存排行</string>
     <string name="diag_profile_group_nodes">节点明细</string>
     <string name="diag_profile_group_shapes">张量形状</string>
+    <string name="diag_profile_group_device">设备信息</string>
+    <string name="diag_profile_fallback_warn">%2$d 个算子中有 %1$d 个未跑在 %3$s 上</string>
+    <string name="diag_profile_fallback_ok">全部 %1$d 个算子都在 %2$s 上</string>
+    <string name="diag_profile_expand_nodes">展开节点明细</string>
+    <string name="diag_profile_expand_memory">展开内存细项</string>
+    <string name="diag_profile_expand_threads">展开线程调度</string>
+    <string name="diag_profile_expand_shapes">展开张量形状</string>
+    <string name="diag_profile_col_input">输入</string>
+    <string name="diag_profile_col_output">输出</string>
     <string name="diag_profile_session_load">Model loading</string>
     <string name="diag_profile_session_init">Session init</string>
     <string name="diag_profile_session_runs">Runs</string>
