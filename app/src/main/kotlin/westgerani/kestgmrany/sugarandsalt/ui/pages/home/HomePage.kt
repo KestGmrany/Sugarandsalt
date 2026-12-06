@@ -147,10 +147,10 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.ui.LocalState
+import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
@@ -231,8 +231,8 @@ fun HomePage(
     val navigator = LocalNavigator.current
     val navScope = LocalNavTransitionScope.current
     val imageState = LocalHomeImageState.current
-    val appState = LocalAppState.current
-    val updateAppState = LocalUpdateAppState.current
+    val appState = LocalState.current
+    val updateAppState = LocalUpdateState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null

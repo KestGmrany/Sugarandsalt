@@ -52,10 +52,10 @@ import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.data.AppState
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.data.State
+import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.RiskPromptDialog
@@ -88,7 +88,7 @@ fun StorageUsagePage(
     var cacheCleared by remember { mutableStateOf(false) }
     val risk = rememberRiskPrompt()
     val scope = rememberCoroutineScope()
-    val updateAppState = LocalUpdateAppState.current
+    val updateAppState = LocalUpdateState.current
 
     LaunchedEffect(refreshKey) {
         sizes = withContext(Dispatchers.IO) { readStorageSizes(context) }
@@ -232,7 +232,7 @@ fun StorageUsagePage(
                                             context.filesDir.listFiles()?.forEach { it.deleteRecursively() }
                                             context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
                                         }
-                                        updateAppState { AppState() }
+                                        updateAppState { State() }
                                         cacheCleared = false
                                         refreshKey += 1
                                     }

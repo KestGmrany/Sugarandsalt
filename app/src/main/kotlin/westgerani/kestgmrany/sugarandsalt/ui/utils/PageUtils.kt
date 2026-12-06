@@ -1,6 +1,6 @@
 package westgerani.kestgmrany.sugarandsalt.ui.utils
 
-import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -238,7 +238,7 @@ fun AdaptiveTopAppBar(
 ) {
     val contentInsetModifier = Modifier.appPageTopBarInsets()
     if (!showTopAppBar) return
-    val appState = LocalAppState.current
+    val appState = LocalState.current
     val chromeTitleAlpha = LocalTopAppBarTitleAlpha.current
     val centerObstructionStart = LocalTopAppBarCenterObstructionStart.current()
     val backdrop = LocalTopAppBarBackdrop.current
@@ -272,7 +272,7 @@ fun AdaptiveTopAppBar(
 
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
-    val appState = LocalAppState.current
+    val appState = LocalState.current
     if (!appState.blurEnabled || !isRuntimeShaderSupported()) return null
     return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 }

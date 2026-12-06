@@ -1,10 +1,13 @@
 package westgerani.kestgmrany.sugarandsalt.data
 
+import android.content.Context
 import androidx.compose.runtime.Stable
+import kotlinx.serialization.json.Json
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscalePresets
 
 @Stable
 @kotlinx.serialization.Serializable
-data class AppState(
+data class State(
 
     val colorMode: Int = 0,
 
@@ -99,3 +102,45 @@ data class AppState(
 
     val language: Int = 0,
 )
+
+object StateStore {
+
+    private const val PREFS_NAME = "app_state"
+    private const val KEY_STATE = "state"
+    private const val DefaultTileSize = 256
+    private const val DefaultTileOverlap = 16
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+    }
+
+    fun load(context: Context): State {
+        val text = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_STATE, null)
+            ?: return State()
+        val state = runCatching {
+            json.decodeFromString(State.serializer(), text)
+        }.getOrDefault(State())
+        return state.copy(
+            colorMode = state.colorMode % 3,
+            upscaleTileSize = state.upscaleTileSize.takeIf { it in UpscalePresets.TileSizes } ?: DefaultTileSize,
+            upscaleTileOverlap = state.upscaleTileOverlap.takeIf { it in UpscalePresets.TileOverlaps } ?: DefaultTileOverlap,
+            upscaleNcnnTileSize = state.upscaleNcnnTileSize.takeIf { it in UpscalePresets.TileSizes } ?: DefaultTileSize,
+            upscaleNcnnTileOverlap = state.upscaleNcnnTileOverlap
+                .takeIf { it in UpscalePresets.TileOverlaps } ?: DefaultTileOverlap,
+        )
+    }
+
+    fun save(context: Context, state: State) {
+        try {
+            val text = json.encodeToString(State.serializer(), state)
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_STATE, text)
+                .apply()
+        } catch (_: Throwable) {
+        }
+    }
+}

@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.App
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

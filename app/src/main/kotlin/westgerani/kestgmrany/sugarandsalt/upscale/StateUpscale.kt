@@ -1,8 +1,8 @@
 package westgerani.kestgmrany.sugarandsalt.upscale
 
-import westgerani.kestgmrany.sugarandsalt.data.AppState
+import westgerani.kestgmrany.sugarandsalt.data.State
 
-fun AppState.toUpscaleConfig(): UpscaleConfig = UpscaleConfig(
+fun State.toUpscaleConfig(): UpscaleConfig = UpscaleConfig(
     backend = UpscaleBackend.entries.getOrElse(upscaleBackend) { UpscaleBackend.Xnnpack },
     xnnpackThreads = UpscalePresets.intAt(UpscalePresets.XnnpackThreads, upscaleXnnpackThreads, 2),
     nnapiFp16 = upscaleNnapiFp16,
@@ -52,7 +52,7 @@ fun AppState.toUpscaleConfig(): UpscaleConfig = UpscaleConfig(
     tileOverlap = upscaleTileOverlap,
 )
 
-fun AppState.toNcnnOptions(): NcnnOptions = NcnnOptions(
+fun State.toNcnnOptions(): NcnnOptions = NcnnOptions(
     threads = UpscalePresets.intAt(UpscalePresets.IntraOpThreads, upscaleNcnnThreads, 2),
     vulkan = upscaleVulkan,
     gpuDevice = upscaleNcnnGpuDevice,

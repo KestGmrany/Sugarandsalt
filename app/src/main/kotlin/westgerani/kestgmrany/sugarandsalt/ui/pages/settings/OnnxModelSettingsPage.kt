@@ -28,10 +28,10 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.ui.LocalState
+import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.component.NoticeTipCard
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
@@ -46,8 +46,8 @@ import westgerani.kestgmrany.sugarandsalt.R
 fun OnnxModelSettingsPage(
     padding: PaddingValues,
 ) {
-    val appState = LocalAppState.current
-    val updateAppState = LocalUpdateAppState.current
+    val appState = LocalState.current
+    val updateAppState = LocalUpdateState.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()

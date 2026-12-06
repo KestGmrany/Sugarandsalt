@@ -1,45 +1,51 @@
-package westgerani.kestgmrany.sugarandsalt.ui.navigation
+package westgerani.kestgmrany.sugarandsalt
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.CrossActivityTransition
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
-import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.models.ModelPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.AboutPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics.DiagnosticsLogPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.diagnostics.LogViewPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.NcnnSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.OnnxSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.OnnxModelSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ProcessingSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.StorageUsagePage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ThirdPartyLicensesPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.SettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ThemeSettingsPage
-import top.yukonga.miuix.kmp.nav.core.NavBackStack
+import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
-import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.data.State
+import westgerani.kestgmrany.sugarandsalt.data.StateStore
+import westgerani.kestgmrany.sugarandsalt.ui.LocalState
+import westgerani.kestgmrany.sugarandsalt.ui.LocalUpdateState
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.AppNavHost
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.CrossActivityTransition
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
 import westgerani.kestgmrany.sugarandsalt.ui.theme.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalTopLayer
@@ -47,16 +53,68 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayerHost
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayerState
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.shouldShowSplitPane
-import westgerani.kestgmrany.sugarandsalt.ui.LocalAppState
 
-val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
 val LocalIsWideScreen = staticCompositionLocalOf { false }
 
 @Composable
-fun AppContent(
-    padding: PaddingValues,
+fun App(
+    padding: PaddingValues = PaddingValues(0.dp),
+    onColorModeChange: ((Int) -> Unit)? = null,
 ) {
-    val appState = LocalAppState.current
+    val context = LocalContext.current
+    val baseConfiguration = LocalConfiguration.current
+    var state by remember { mutableStateOf(StateStore.load(context)) }
+    val updateState: ((State) -> State) -> Unit = remember {
+        { transform -> state = transform(state) }
+    }
+
+    val localizedResources = remember(context, baseConfiguration, state.language) {
+        val locales = when (state.language) {
+            1 -> LocaleList.forLanguageTags("zh-CN")
+            2 -> LocaleList.forLanguageTags("en")
+            else -> Resources.getSystem().configuration.locales
+        }
+        val configuration = Configuration(baseConfiguration).apply {
+            setLocales(locales)
+        }
+        context.createConfigurationContext(configuration).resources
+    }
+    val localizedContext = remember(context, localizedResources) {
+        LocalizedContext(context, localizedResources)
+    }
+    val localizedConfiguration = remember(localizedResources) {
+        localizedResources.configuration
+    }
+
+    LaunchedEffect(state) {
+        StateStore.save(context, state)
+    }
+
+    val currentOnColorModeChange by rememberUpdatedState(onColorModeChange)
+    LaunchedEffect(Unit) {
+        snapshotFlow { state.colorMode }
+            .drop(1)
+            .collect { currentOnColorModeChange?.invoke(it) }
+    }
+
+    AppTheme(
+        colorMode = state.colorMode,
+    ) {
+        CompositionLocalProvider(
+            LocalState provides state,
+            LocalUpdateState provides updateState,
+            LocalSquircleEnabled provides true,
+            LocalContext provides localizedContext,
+            LocalConfiguration provides localizedConfiguration,
+        ) {
+            AppShell(padding = padding)
+        }
+    }
+}
+
+@Composable
+private fun AppShell(padding: PaddingValues) {
+    val state = LocalState.current
 
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
@@ -79,9 +137,8 @@ fun AppContent(
         LocalTopLayer provides topLayerState,
         LocalHomeImageState provides homeImageState,
     ) {
-
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
-        val isCrossActivityStyle = appState.navTransitionStyle == 1
+        val isCrossActivityStyle = state.navTransitionStyle == 1
         val backdropColor = MiuixTheme.colorScheme.surface
         val isDarkTheme = isInDarkTheme()
         val effects = remember(
@@ -133,60 +190,9 @@ fun AppContent(
     }
 }
 
-@Composable
-private fun AppNavHost(
-    backStack: NavBackStack,
-    navigator: Navigator,
-    transition: NavTransition,
-    effects: NavDisplayEffects,
-    swipeBackDirection: NavSwipeDirection,
-    padding: PaddingValues,
-) {
-
-    NavDisplay(
-        backStack = backStack,
-        onBack = { navigator.pop() },
-        transition = transition,
-        effects = effects,
-    ) {
-        entry<Route.Main>(swipeDismiss = NavSwipeDirection.None) {
-            HomePage(padding = padding)
-        }
-        entry<Route.Models>(swipeDismiss = swipeBackDirection) {
-            ModelPage(padding = padding)
-        }
-        entry<Route.Settings>(swipeDismiss = swipeBackDirection) {
-            SettingsPage(padding = padding)
-        }
-        entry<Route.NcnnSettings>(swipeDismiss = swipeBackDirection) {
-            NcnnSettingsPage(padding = padding)
-        }
-        entry<Route.OnnxSettings>(swipeDismiss = swipeBackDirection) {
-            OnnxSettingsPage(padding = padding)
-        }
-        entry<Route.OnnxModelSettings>(swipeDismiss = swipeBackDirection) {
-            OnnxModelSettingsPage(padding = padding)
-        }
-        entry<Route.About>(swipeDismiss = swipeBackDirection) {
-            AboutPage(padding = padding)
-        }
-        entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
-            ThemeSettingsPage(padding = padding)
-        }
-        entry<Route.ProcessingSettings>(swipeDismiss = swipeBackDirection) {
-            ProcessingSettingsPage(padding = padding)
-        }
-        entry<Route.StorageUsage>(swipeDismiss = swipeBackDirection) {
-            StorageUsagePage(padding = padding)
-        }
-        entry<Route.ThirdPartyLicenses>(swipeDismiss = swipeBackDirection) {
-            ThirdPartyLicensesPage(padding = padding)
-        }
-        entry<Route.DiagnosticsLog>(swipeDismiss = swipeBackDirection) {
-            DiagnosticsLogPage(padding = padding)
-        }
-        entry<Route.LogView>(swipeDismiss = swipeBackDirection) { route ->
-            LogViewPage(name = route.name, padding = padding)
-        }
-    }
+private class LocalizedContext(
+    base: Context,
+    private val localizedResources: Resources,
+) : ContextWrapper(base) {
+    override fun getResources(): Resources = localizedResources
 }
