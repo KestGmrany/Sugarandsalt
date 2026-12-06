@@ -1,0 +1,242 @@
+@file:OptIn(ExperimentalScrollBarApi::class)
+
+package westgerani.kestgmrany.sugarandsalt.ui.settings
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalScrollBar
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.LocalAppState
+import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
+import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
+import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
+import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
+import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
+import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
+import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
+import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
+import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
+import java.io.File
+
+@Composable
+fun DiagnosticsLogPage(
+    padding: PaddingValues,
+) {
+    val context = LocalContext.current
+    val appState = LocalAppState.current
+    val updateAppState = LocalUpdateAppState.current
+    val navigator = LocalNavigator.current
+    val isWideScreen = LocalIsWideScreen.current
+    val backdrop = rememberBlurBackdrop()
+    val blurActive = backdrop != null
+    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
+    val scrollBehavior = MiuixScrollBehavior()
+    val lazyListState = rememberLazyListState()
+    val contentUnderTopBar by remember(lazyListState) {
+        computedStateOf { lazyListState.canScrollBackward }
+    }
+    var logText by remember { mutableStateOf("") }
+    var profiles by remember { mutableStateOf<List<File>>(emptyList()) }
+    var refreshKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(refreshKey) {
+        while (true) {
+            val snapshot = withContext(Dispatchers.IO) {
+                DiagLog.tail(context) to DiagLog.profileFiles(context)
+            }
+            logText = snapshot.first
+            profiles = snapshot.second
+            delay(RefreshInterval)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            BlurredBar(backdrop, blurActive) {
+                AdaptiveTopAppBar(
+                    title = stringResource(R.string.diag_log_title),
+                    showTopAppBar = true,
+                    isWideScreen = isWideScreen,
+                    scrollBehavior = scrollBehavior,
+                    isContentScrolled = contentUnderTopBar,
+                    color = barColor,
+                    navigationIcon = {
+                        BackNavigationIcon(
+                            onClick = { navigator.pop() },
+                        )
+                    },
+                )
+            }
+        },
+    ) { innerPadding ->
+        val contentPadding = pageContentPadding(innerPadding, padding)
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                state = lazyListState,
+                overscrollEffect = null,
+                contentPadding = contentPadding,
+                modifier = Modifier.pageScrollModifiers(
+                    true,
+                    true,
+                    scrollBehavior,
+                ),
+            ) {
+                item(key = "diagSettings") {
+                    SmallTitle(stringResource(R.string.onnx_group_diagnostics))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_log_level),
+                            summary = stringResource(R.string.onnx_log_level_desc),
+                            items = UpscaleLogLevelOptions,
+                            selectedIndex = appState.upscaleLogLevel
+                                .coerceIn(0, UpscaleLogLevelOptions.lastIndex),
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleLogLevel = it) } },
+                        )
+                        AdaptiveDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.onnx_log_verbosity),
+                            summary = stringResource(R.string.onnx_log_verbosity_desc),
+                            items = UpscaleLogVerbosityOptions,
+                            selectedIndex = appState.upscaleLogVerbosity
+                                .coerceIn(0, UpscaleLogVerbosityOptions.lastIndex),
+                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleLogVerbosity = it) } },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.onnx_profiling_title),
+                            summary = stringResource(R.string.onnx_profiling),
+                            checked = appState.upscaleProfiling,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleProfiling = it) } },
+                        )
+                    }
+                }
+                item(key = "diagOutput") {
+                    SmallTitle(stringResource(R.string.diag_log_group_output))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = LogMinHeight, max = LogMaxHeight)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        ) {
+                            Text(
+                                text = logText.ifEmpty { stringResource(R.string.diag_log_empty) },
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                        BasicComponent(
+                            title = stringResource(R.string.diag_log_clear),
+                            onClick = {
+                                DiagLog.clear(context)
+                                refreshKey += 1
+                            },
+                        )
+                        BasicComponent(
+                            title = stringResource(R.string.diag_log_share),
+                            onClick = {
+                                shareFile(context, DiagLog.logFile(context), ShareTextType)
+                            },
+                        )
+                    }
+                }
+                item(key = "diagProfiles") {
+                    SmallTitle(stringResource(R.string.diag_log_group_profiles))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
+                        if (profiles.isEmpty()) {
+                            BasicComponent(
+                                title = stringResource(R.string.diag_log_profiles_empty),
+                            )
+                        } else {
+                            profiles.forEach { file ->
+                                BasicComponent(
+                                    title = file.name,
+                                    summary = file.length().toReadableSize(),
+                                    onClick = {
+                                        shareFile(context, file, ShareJsonType)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
+            }
+            VerticalScrollBar(
+                adapter = rememberScrollBarAdapter(lazyListState),
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                trackPadding = contentPadding,
+            )
+        }
+    }
+}
+
+private fun shareFile(context: Context, file: File, mimeType: String) {
+    if (!file.exists()) return
+    runCatching {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, null))
+    }
+}
+
+private const val RefreshInterval = 2000L
+private const val ShareTextType = "text/plain"
+private const val ShareJsonType = "application/json"
+private val LogMinHeight = 120.dp
+private val LogMaxHeight = 320.dp

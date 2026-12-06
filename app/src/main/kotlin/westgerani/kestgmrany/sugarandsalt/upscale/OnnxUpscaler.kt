@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import java.io.File
 import java.nio.FloatBuffer
 
@@ -21,6 +22,15 @@ class OnnxUpscaler(
     private val sessionOptions: OrtSession.SessionOptions = buildOnnxSessionOptions(config, modelPath, workDir)
     private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
     private val inputName: String = session.inputNames.firstOrNull() ?: error("Model has no input node")
+
+    init {
+        DiagLog.event(
+            "onnx",
+            "session model=${File(modelPath).name} backend=${config.backend} " +
+                "threads=${config.intraOpThreads}/${config.interOpThreads} " +
+                "log=${config.logLevel} verbosity=${config.logVerbosity} profiling=${config.profiling}",
+        )
+    }
 
     override val scale: Int = config.scale
 
@@ -39,6 +49,8 @@ class OnnxUpscaler(
             val columns = (width + step - 1) / step
             val rows = (height + step - 1) / step
             val total = (columns * rows).coerceAtLeast(1)
+            val startedAt = System.currentTimeMillis()
+            DiagLog.event("onnx", "upscale start ${width}x$height scale=$scale tiles=$total")
 
             val output = Bitmap.createBitmap(width * scale, height * scale, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(output)
@@ -86,6 +98,7 @@ class OnnxUpscaler(
                     onProgress(finished.toFloat() / total)
                 }
             }
+            DiagLog.event("onnx", "upscale done in ${System.currentTimeMillis() - startedAt} ms")
             output
         }
 

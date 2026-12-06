@@ -268,6 +268,14 @@
     <string name="onnx_log_level_desc">Raise only when diagnosing</string>
     <string name="onnx_log_verbosity">Log verbosity</string>
     <string name="onnx_log_verbosity_desc">0 to 4, higher is more verbose</string>
+    <string name="diag_log_title">Diagnostic log</string>
+    <string name="diag_log_summary">Level, verbosity, profiling and the captured output</string>
+    <string name="diag_log_group_output">Log output</string>
+    <string name="diag_log_empty">Nothing captured yet</string>
+    <string name="diag_log_clear">Clear log</string>
+    <string name="diag_log_share">Share log</string>
+    <string name="diag_log_group_profiles">Profiling output</string>
+    <string name="diag_log_profiles_empty">No profiling file yet</string>
     <string name="common_unset">Not set</string>
     <string name="common_off">Off</string>
     <string name="ncnn_flush_denormals">Denormals</string>

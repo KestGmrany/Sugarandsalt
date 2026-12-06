@@ -268,6 +268,14 @@
     <string name="onnx_log_level_desc">仅在排查时调高</string>
     <string name="onnx_log_verbosity">日志详细度</string>
     <string name="onnx_log_verbosity_desc">0 到 4，越大输出越多</string>
+    <string name="diag_log_title">诊断日志</string>
+    <string name="diag_log_summary">日志级别、详细度、性能剖析与捕获的输出</string>
+    <string name="diag_log_group_output">日志输出</string>
+    <string name="diag_log_empty">暂无捕获内容</string>
+    <string name="diag_log_clear">清空日志</string>
+    <string name="diag_log_share">分享日志</string>
+    <string name="diag_log_group_profiles">性能剖析文件</string>
+    <string name="diag_log_profiles_empty">暂无剖析文件</string>
     <string name="common_unset">未设置</string>
     <string name="common_off">关闭</string>
     <string name="ncnn_flush_denormals">非规格化数</string>

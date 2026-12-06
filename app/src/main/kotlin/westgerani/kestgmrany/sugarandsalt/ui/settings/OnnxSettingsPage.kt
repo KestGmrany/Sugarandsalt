@@ -512,29 +512,10 @@ fun OnnxSettingsPage(
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = stringResource(R.string.onnx_log_level),
-                            summary = stringResource(R.string.onnx_log_level_desc),
-                            items = UpscaleLogLevelOptions,
-                            selectedIndex = appState.upscaleLogLevel
-                                .coerceIn(0, UpscaleLogLevelOptions.lastIndex),
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleLogLevel = it) } },
-                        )
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = stringResource(R.string.onnx_log_verbosity),
-                            summary = stringResource(R.string.onnx_log_verbosity_desc),
-                            items = UpscaleLogVerbosityOptions,
-                            selectedIndex = appState.upscaleLogVerbosity
-                                .coerceIn(0, UpscaleLogVerbosityOptions.lastIndex),
-                            onSelectedIndexChange = { updateAppState { state -> state.copy(upscaleLogVerbosity = it) } },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.onnx_profiling_title),
-                            summary = stringResource(R.string.onnx_profiling),
-                            checked = appState.upscaleProfiling,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleProfiling = it) } },
+                        ArrowPreference(
+                            title = stringResource(R.string.diag_log_title),
+                            summary = stringResource(R.string.diag_log_summary),
+                            onClick = { navigator.push(Route.DiagnosticsLog) },
                         )
                     }
                 }

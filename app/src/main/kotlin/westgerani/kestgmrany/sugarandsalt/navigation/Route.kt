@@ -37,4 +37,7 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object ThirdPartyLicenses : Route
+
+    @Serializable
+    data object DiagnosticsLog : Route
 }
