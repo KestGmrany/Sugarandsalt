@@ -166,6 +166,7 @@ import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.segment.SegmentOverlay
 
 private val CardCollapsedHeight = 400.dp
 private val ToolbarBottomInset = 56.dp
@@ -495,6 +496,17 @@ fun HomePage(
         processingDrain.animateTo(1f - progress, tween(duration, easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
+    var segmentSource by remember { mutableStateOf<Bitmap?>(null) }
+    var segmentResult by remember { mutableStateOf<Bitmap?>(null) }
+    var segmentRunning by remember { mutableStateOf(false) }
+    var segmentClosing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(imageState.uri, pickToken) {
+        segmentSource = null
+        segmentResult = null
+        segmentRunning = false
+        segmentClosing = false
+    }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveToken by remember { mutableIntStateOf(0) }
@@ -593,12 +605,17 @@ fun HomePage(
 
     LaunchedEffect(saveToken) {
         if (saveToken == 0) return@LaunchedEffect
-        val source = imageState.bitmap ?: return@LaunchedEffect
+        val ready = segmentResult
+        val source = imageState.bitmap
+        if (ready == null && source == null) return@LaunchedEffect
         val format = effectiveFormat
-        val bitmap = if (mattingModel && appState.mattingAutoCrop) {
-            withContext(Dispatchers.Default) { cropAlphaBounds(source) }
-        } else {
-            source
+        val bitmap = ready ?: run {
+            val base = source!!
+            if (mattingModel && appState.mattingAutoCrop) {
+                withContext(Dispatchers.Default) { cropAlphaBounds(base) }
+            } else {
+                base
+            }
         }
         val saved = withContext(Dispatchers.IO) {
             runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }.getOrDefault(false)
@@ -615,6 +632,10 @@ fun HomePage(
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var shownSource by remember { mutableStateOf<String?>(null) }
+    val segmentModel = remember(models, selectedModel, selectedVariant) {
+        models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.takeIf { it.isMatting }
+            ?: models.asSequence().flatMap { it.models.asSequence() }.firstOrNull { it.isMatting }
+    }
     val sceneAlpha = remember { Animatable(0f) }
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
@@ -625,6 +646,8 @@ fun HomePage(
     val undoAlpha = remember { Animatable(0f) }
     LaunchedEffect(undoRequest) {
         if (undoRequest == 0) return@LaunchedEffect
+        segmentResult = null
+        segmentSource = null
         val original = imageState.originalBitmap ?: return@LaunchedEffect
         if (mattingDim.value > 0.001f) {
             mattingDim.animateTo(0f, tween(MattingDimEnterMillis, easing = LinearEasing))
@@ -705,6 +728,9 @@ fun HomePage(
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
             return@LaunchedEffect
         }
+        if (pickToken != shownPick && imageState.decodedUri == null) {
+            return@LaunchedEffect
+        }
         val repick = pickToken != shownPick
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (repick || sceneSource != shownSource) {
@@ -735,8 +761,8 @@ fun HomePage(
             modelPackage.name
         }
     } ?: stringResource(R.string.home_no_model)
-    val canRun = !hasImage || running || hasModel
-    val canSave = hasImage && !running && imageState.processed
+    val canRun = !hasImage || running || segmentRunning || hasModel
+    val canSave = hasImage && !running && !segmentRunning && (imageState.processed || segmentResult != null)
 
     Scaffold(
         topBar = {
@@ -964,6 +990,29 @@ fun HomePage(
                                     else -> ProcessingParticleDefault
                                 },
                             )
+                            segmentSource?.let { source ->
+                                SegmentOverlay(
+                                    source = source,
+                                    model = segmentModel,
+                                    config = appState.toUpscaleConfig(),
+                                    closing = segmentClosing,
+                                    modifier = Modifier.fillMaxSize(),
+                                    onResult = { result ->
+                                        segmentResult = result
+                                        segmentRunning = false
+                                    },
+                                    onClosed = {
+                                        segmentSource = null
+                                        segmentClosing = false
+                                        segmentRunning = false
+                                    },
+                                    onDismiss = {
+                                        segmentRunning = false
+                                        segmentClosing = false
+                                        segmentSource = null
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -1044,25 +1093,49 @@ fun HomePage(
                             }
                             TooltipIconButton(
                                 tooltip = when {
+                                    segmentResult != null && !running && !segmentRunning ->
+                                        stringResource(R.string.home_undo)
                                     imageState.processed && !running -> stringResource(R.string.home_undo)
                                     imageState.uri == null -> stringResource(R.string.home_add_image)
-                                    running -> stringResource(R.string.home_stop_processing)
+                                    running || segmentRunning -> stringResource(R.string.home_stop_processing)
+                                    mattingModel -> stringResource(R.string.home_cutout)
                                     else -> stringResource(R.string.home_start)
                                 },
                                 onClick = {
                                     when {
+                                        segmentResult != null && !running && !segmentRunning -> {
+                                            segmentResult = null
+                                            segmentClosing = true
+                                        }
                                         imageState.processed && !running -> undoRequest += 1
                                         imageState.uri == null -> mediaPicker.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                         )
-                                        running -> {
+                                        running || segmentRunning -> {
                                             runToken = 0
                                             running = false
+                                            segmentRunning = false
+                                            if (segmentSource != null) {
+                                                segmentClosing = true
+                                            }
+                                        }
+                                        mattingModel -> {
+                                            segmentResult = null
+                                            segmentClosing = false
+                                            segmentRunning = true
+                                            segmentSource = shownBitmap
                                         }
                                         else -> runToken += 1
                                     }
                                 },
-                                enabled = if (imageState.processed && !running) true else canRun,
+                                enabled = if (
+                                    (imageState.processed && !running) ||
+                                    (segmentResult != null && !running && !segmentRunning)
+                                ) {
+                                    true
+                                } else {
+                                    canRun
+                                },
                             ) {
                                 Box(
                                     modifier = Modifier.size(28.dp),
@@ -1070,9 +1143,11 @@ fun HomePage(
                                 ) {
                                     AnimatedContent(
                                         targetState = when {
+                                            segmentResult != null && !running && !segmentRunning ->
+                                                ToolbarAction.Undo
                                             imageState.processed && !running -> ToolbarAction.Undo
                                             imageState.uri == null -> ToolbarAction.Add
-                                            running -> ToolbarAction.Pause
+                                            running || segmentRunning -> ToolbarAction.Pause
                                             else -> ToolbarAction.Play
                                         },
                                         transitionSpec = {

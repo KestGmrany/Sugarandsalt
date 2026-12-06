@@ -3,19 +3,19 @@ agp = "9.5.1"
 coreKtx = "1.10.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
-espressoCore = "3.5.1"
-lifecycleRuntimeKtx = "2.6.1"
-activityCompose = "1.13.0"
-kotlin = "2.4.21"
-composeBom = "2026.09.00"
-miuix = "0.9.5-rc03"
+espressoCore = "3.8.0-alpha04"
+lifecycleRuntimeKtx = "2.12.0-alpha06"
+activityCompose = "1.14.0-alpha03"
+kotlin = "2.5.0"
+composeBom = "2026.11.01"
+miuix = "0.9.5-rc04"
 navigation3 = "1.1.4"
 androidx-navigationevent = "1.2.0"
 datastore = "1.3.0"
 serialization = "1.13.0"
-onnxruntime = "1.31.1"
-vico = "3.4.0"
+onnxruntime = "1.32.0"
 aboutLibraries = "15.3.0"
+vico = "3.4.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -37,6 +37,9 @@ androidx-navigationevent = { module = "androidx.navigationevent:navigationevent-
 
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
+#licenses
+aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
+
 #miuix
 miuix-ui-android = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 miuix-preference-android = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
@@ -53,12 +56,6 @@ androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "d
 
 #ml
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
-
-#chart
-vico-compose = { module = "com.patrykandpatrick.vico:compose", version.ref = "vico" }
-
-#licenses
-aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

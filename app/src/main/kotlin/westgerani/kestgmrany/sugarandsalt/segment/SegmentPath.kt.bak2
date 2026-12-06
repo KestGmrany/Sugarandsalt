@@ -1,0 +1,191 @@
+package westgerani.kestgmrany.sugarandsalt.segment
+
+import kotlin.math.sqrt
+
+object SegmentPath {
+
+    const val BAND_WIDTH = 40f
+    private const val MAX_RINGS = 4
+    private const val SUBDIVISION = 5
+
+    class Geometry(
+        val vertices: FloatArray,
+        val ranges: IntArray,
+        val maxLength: Float,
+        val lineLength: Float,
+        val highlightWidth: Float,
+    )
+
+    fun build(
+        contours: List<FloatArray>,
+        bitmapWidth: Float,
+        bitmapHeight: Float,
+        viewWidth: Float,
+        viewHeight: Float,
+    ): Geometry? {
+        if (bitmapWidth <= 0f || bitmapHeight <= 0f || viewWidth <= 0f || viewHeight <= 0f) return null
+        val scaleX = viewWidth / bitmapWidth
+        val scaleY = viewHeight / bitmapHeight
+        val candidates = ArrayList<Pair<FloatArray, Float>>(contours.size)
+        for (contour in contours) {
+            if (contour.size / 2 < 4) continue
+            val resampled = resample(contour, SUBDIVISION)
+            val total = perimeter(resampled, scaleX, scaleY)
+            if (total >= 24f) candidates.add(resampled to total)
+        }
+        if (candidates.isEmpty()) return null
+        candidates.sortByDescending { it.second }
+        val selected = if (candidates.size > MAX_RINGS) candidates.subList(0, MAX_RINGS) else candidates
+        val maxLength = selected.maxOf { it.second }
+        val half = BAND_WIDTH * 0.5f
+        val result = ArrayList<Float>(8192)
+        val ranges = ArrayList<Int>(selected.size)
+        for ((contour, total) in selected) {
+            val before = result.size
+            appendRing(result, contour, total, scaleX, scaleY, half, viewWidth, viewHeight)
+            val added = (result.size - before) / 5
+            if (added > 0) ranges.add(added)
+        }
+        if (result.isEmpty()) return null
+        val lineLength = 734.238f * viewWidth / (1600f * maxLength)
+        return Geometry(
+            vertices = result.toFloatArray(),
+            ranges = ranges.toIntArray(),
+            maxLength = maxLength,
+            lineLength = lineLength,
+            highlightWidth = 4f,
+        )
+    }
+
+    private fun resample(points: FloatArray, step: Int): FloatArray {
+        val count = points.size / 2
+        if (count < 3) return points
+        val result = FloatArray(count * step * 2)
+        var index = 0
+        for (i in 0 until count) {
+            val previous = (i - 1 + count) % count
+            val next = (i + 1) % count
+            val afterNext = (i + 2) % count
+            val p0x = points[previous * 2]
+            val p0y = points[previous * 2 + 1]
+            val p1x = points[i * 2]
+            val p1y = points[i * 2 + 1]
+            val p2x = points[next * 2]
+            val p2y = points[next * 2 + 1]
+            val p3x = points[afterNext * 2]
+            val p3y = points[afterNext * 2 + 1]
+            for (s in 0 until step) {
+                val t = s.toFloat() / step.toFloat()
+                val t2 = t * t
+                val t3 = t2 * t
+                val x = 0.5f * (
+                    2f * p1x +
+                        (-p0x + p2x) * t +
+                        (2f * p0x - 5f * p1x + 4f * p2x - p3x) * t2 +
+                        (-p0x + 3f * p1x - 3f * p2x + p3x) * t3
+                    )
+                val y = 0.5f * (
+                    2f * p1y +
+                        (-p0y + p2y) * t +
+                        (2f * p0y - 5f * p1y + 4f * p2y - p3y) * t2 +
+                        (-p0y + 3f * p1y - 3f * p2y + p3y) * t3
+                    )
+                result[index * 2] = x
+                result[index * 2 + 1] = y
+                index++
+            }
+        }
+        return if (index * 2 == result.size) result else result.copyOf(index * 2)
+    }
+
+    private fun perimeter(points: FloatArray, scaleX: Float, scaleY: Float): Float {
+        val count = points.size / 2
+        if (count < 3) return 0f
+        var total = 0f
+        for (i in 0 until count) {
+            val next = (i + 1) % count
+            val dx = (points[next * 2] - points[i * 2]) * scaleX
+            val dy = (points[next * 2 + 1] - points[i * 2 + 1]) * scaleY
+            total += sqrt(dx * dx + dy * dy)
+        }
+        return total
+    }
+
+    private fun appendRing(
+        target: ArrayList<Float>,
+        contour: FloatArray,
+        total: Float,
+        scaleX: Float,
+        scaleY: Float,
+        half: Float,
+        viewWidth: Float,
+        viewHeight: Float,
+    ) {
+        val count = contour.size / 2
+        val xs = FloatArray(count)
+        val ys = FloatArray(count)
+        for (i in 0 until count) {
+            xs[i] = contour[i * 2] * scaleX
+            ys[i] = contour[i * 2 + 1] * scaleY
+        }
+        var accumulated = 0f
+        var previousE1X = Float.NaN
+        var previousE1Y = Float.NaN
+        var previousE2X = Float.NaN
+        var previousE2Y = Float.NaN
+        val vertices = FloatArray(count * 6 * 5)
+        var emitted = 0
+        for (i in 0 until count) {
+            val next = (i + 1) % count
+            val dx = xs[next] - xs[i]
+            val dy = ys[next] - ys[i]
+            val segment = sqrt(dx * dx + dy * dy)
+            val safe = if (segment < 0.0001f) 0.0001f else segment
+            val nx = dy / safe * half
+            val ny = -dx / safe * half
+            val u0 = accumulated / total
+            val u1 = (accumulated + segment) / total
+            accumulated += segment
+            val e1p2x = xs[next] - nx
+            val e1p2y = ys[next] - ny
+            val e2p2x = xs[next] + nx
+            val e2p2y = ys[next] + ny
+            val startE1X = if (previousE1X.isNaN()) xs[i] - nx else previousE1X
+            val startE1Y = if (previousE1Y.isNaN()) ys[i] - ny else previousE1Y
+            val startE2X = if (previousE2X.isNaN()) xs[i] + nx else previousE2X
+            val startE2Y = if (previousE2Y.isNaN()) ys[i] + ny else previousE2Y
+            emitted = writeVertex(vertices, emitted, startE2X, startE2Y, 0f, u0, viewWidth, viewHeight)
+            emitted = writeVertex(vertices, emitted, startE1X, startE1Y, 1f, u0, viewWidth, viewHeight)
+            emitted = writeVertex(vertices, emitted, e1p2x, e1p2y, 1f, u1, viewWidth, viewHeight)
+            emitted = writeVertex(vertices, emitted, e2p2x, e2p2y, 0f, u1, viewWidth, viewHeight)
+            emitted = writeVertex(vertices, emitted, startE2X, startE2Y, 0f, u0, viewWidth, viewHeight)
+            emitted = writeVertex(vertices, emitted, e1p2x, e1p2y, 1f, u1, viewWidth, viewHeight)
+            previousE1X = e1p2x
+            previousE1Y = e1p2y
+            previousE2X = e2p2x
+            previousE2Y = e2p2y
+        }
+        for (index in 0 until emitted) {
+            target.add(vertices[index])
+        }
+    }
+
+    private fun writeVertex(
+        target: FloatArray,
+        offset: Int,
+        x: Float,
+        y: Float,
+        u: Float,
+        v: Float,
+        viewWidth: Float,
+        viewHeight: Float,
+    ): Int {
+        var index = offset
+        target[index++] = (x / viewWidth - 0.5f) * 2f
+        target[index++] = (0.5f - y / viewHeight) * 2f
+        target[index++] = 0f
+        target[index++] = u
+        target[index++] = v
+        return index
+    }
+}

@@ -2,7 +2,7 @@
 
 <h1 align="center">砂糖と塩</h1>
 
-<p align="center">轻量化图像处理应用，专供图像处理类模型运行。</p>
+<p align="center">同时支持 ONNX Runtime 与 NCNN 的 Android 图像处理工具，砂糖と塩 会是你的选择之一。</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white" alt="Android">
@@ -21,7 +21,18 @@
   </tr>
 </table>
 
-## 处理用途
+## 砂糖
 
+- [x] **双引擎超分**
 - [x] **抠图**
-- [x] **超分**
+- [x] **模型管理**
+- [x] **模型切换**
+- [x] **输出控制**
+- [x] **图片流程**
+- [x] **作品集**
+- [x] **NCNN 参数**
+- [x] **ONNX Runtime 参数**
+
+## 塩
+
+- [x] **还没有写这一部分呢**

@@ -64,9 +64,20 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "4.5.0"
+            version = "4.5.1"
         }
     }
+}
+
+aboutLibraries {
+    export {
+        outputFile = file("src/main/assets/aboutlibraries.json")
+        prettyPrint = true
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn("exportLibraryDefinitions")
 }
 
 dependencies {
@@ -90,10 +101,8 @@ dependencies {
     implementation(libs.onnxruntime.android)
 
     implementation(libs.kotlinx.serialization.json)
-
+    
     implementation(libs.aboutlibraries.core)
-
-    implementation(libs.vico.compose)
 
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
