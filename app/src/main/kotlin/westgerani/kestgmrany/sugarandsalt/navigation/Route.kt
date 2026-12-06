@@ -40,7 +40,4 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object DiagnosticsLog : Route
-
-    @Serializable
-    data class ProfileDetail(val name: String) : Route
 }

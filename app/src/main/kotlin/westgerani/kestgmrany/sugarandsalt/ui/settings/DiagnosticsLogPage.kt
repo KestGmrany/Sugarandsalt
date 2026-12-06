@@ -2,8 +2,12 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,7 +60,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateAppState
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
-import westgerani.kestgmrany.sugarandsalt.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.model.toReadableSize
 import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveDropdownPreference
@@ -216,15 +219,15 @@ fun DiagnosticsLogPage(
                                     },
                                     endActions = {
                                         TextButton(
-                                            text = stringResource(R.string.diag_profile_view),
-                                            onClick = { navigator.push(Route.ProfileDetail(file.name)) },
+                                            text = stringResource(R.string.diag_profile_save),
+                                            onClick = { saveProfile(context, file) },
                                             cornerRadius = ViewButtonCorner,
                                             minWidth = ViewButtonMinWidth,
                                             minHeight = ViewButtonMinHeight,
                                             insideMargin = ViewButtonMargin,
                                         )
                                     },
-                                    onClick = { navigator.push(Route.ProfileDetail(file.name)) },
+                                    onClick = { saveProfile(context, file) },
                                 ) {
                                     Text(
                                         text = file.nameWithoutExtension.removePrefix("profile_"),
@@ -256,6 +259,24 @@ fun DiagnosticsLogPage(
     }
 }
 
+internal fun saveProfile(context: Context, file: File) {
+    if (!file.exists()) return
+    try {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+            put(MediaStore.MediaColumns.MIME_TYPE, CsvMime)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+        resolver.openOutputStream(uri)?.use { output ->
+            file.inputStream().use { input -> input.copyTo(output) }
+        }
+        Toast.makeText(context, context.getString(R.string.diag_profile_saved), Toast.LENGTH_SHORT).show()
+    } catch (_: Throwable) {
+    }
+}
+
 internal fun shareFile(context: Context, file: File, mimeType: String) {
     if (!file.exists()) return
     try {
@@ -272,6 +293,7 @@ internal fun shareFile(context: Context, file: File, mimeType: String) {
 
 private const val RefreshInterval = 2000L
 private const val ShareTextType = "text/plain"
+private const val CsvMime = "text/csv"
 private val ViewButtonCorner = 18.dp
 private val ViewButtonMinWidth = 56.dp
 private val ViewButtonMinHeight = 36.dp

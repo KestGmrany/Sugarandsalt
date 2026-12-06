@@ -30,25 +30,6 @@ class OnnxUpscaler(
                 "threads=${config.intraOpThreads}/${config.interOpThreads} " +
                 "log=${config.logLevel} verbosity=${config.logVerbosity} profiling=${config.profiling}",
         )
-        val inputs = session.inputNames.joinToString(separator = ", ")
-        val outputs = session.outputNames.joinToString(separator = ", ")
-        DiagLog.writeSessionConfig(
-            workDir,
-            listOf(
-                "model=${File(modelPath).name}",
-                "backend=${config.backend}",
-                "intra_threads=${config.intraOpThreads}",
-                "inter_threads=${config.interOpThreads}",
-                "graph_opt=${config.graphOptLevel}",
-                "execution_mode=${config.executionMode}",
-                "tile=${config.tileSize}",
-                "overlap=${config.tileOverlap}",
-                "scale=${config.scale}",
-                "profiling=${config.profiling}",
-                "inputs=$inputs",
-                "outputs=$outputs",
-            ),
-        )
     }
 
     override val scale: Int = config.scale

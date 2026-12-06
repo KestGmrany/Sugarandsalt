@@ -23,7 +23,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.settings.NcnnSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.OnnxModelSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.ProcessingSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.settings.ProfileDetailPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.StorageUsagePage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.ThirdPartyLicensesPage
 import westgerani.kestgmrany.sugarandsalt.ui.settings.SettingsPage
@@ -183,9 +182,6 @@ private fun AppNavHost(
         }
         entry<Route.DiagnosticsLog>(swipeDismiss = swipeBackDirection) {
             DiagnosticsLogPage(padding = padding)
-        }
-        entry<Route.ProfileDetail>(swipeDismiss = swipeBackDirection) { route ->
-            ProfileDetailPage(name = route.name, padding = padding)
         }
     }
 }

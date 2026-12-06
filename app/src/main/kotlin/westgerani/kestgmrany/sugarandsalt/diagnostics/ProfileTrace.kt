@@ -36,36 +36,6 @@ internal data class ProfileEntry(
     val blockSize: Int,
 )
 
-internal data class OperatorTotal(
-    val operator: String,
-    val count: Int,
-    val totalMicros: Long,
-)
-
-internal data class ProviderTotal(
-    val provider: String,
-    val count: Int,
-    val totalMicros: Long,
-)
-
-internal data class MemoryTotal(
-    val operator: String,
-    val activationBytes: Long,
-    val peakBytes: Long,
-)
-
-internal data class SessionTotals(
-    val loadMicros: Long,
-    val initMicros: Long,
-    val runCount: Int,
-    val runTotalMicros: Long,
-    val runMinMicros: Long,
-    val runMaxMicros: Long,
-) {
-    val runAverageMicros: Long
-        get() = if (runCount > 0) runTotalMicros / runCount else 0L
-}
-
 internal fun convertProfileJson(source: File, target: File): Boolean {
     if (!source.exists()) return false
     val events = readEvents(source) ?: return false
@@ -168,61 +138,6 @@ internal fun writeProfileCsv(target: File, entries: List<ProfileEntry>): File {
     target.parentFile?.mkdirs()
     target.writeText(builder.toString())
     return target
-}
-
-internal fun summarizeByOperator(entries: List<ProfileEntry>): List<OperatorTotal> {
-    val totals = LinkedHashMap<String, LongArray>()
-    entries.filter { it.category == "Node" }.forEach { entry ->
-        val name = entry.operator.ifEmpty { entry.event.removeSuffix("_kernel_time") }
-        val slot = totals.getOrPut(name) { LongArray(2) }
-        slot[0] += 1L
-        slot[1] += entry.durationMicros
-    }
-    return totals
-        .map { (name, slot) -> OperatorTotal(name, slot[0].toInt(), slot[1]) }
-        .sortedByDescending { it.totalMicros }
-}
-
-internal fun summarizeByProvider(entries: List<ProfileEntry>): List<ProviderTotal> {
-    val totals = LinkedHashMap<String, LongArray>()
-    entries.filter { it.category == "Node" }.forEach { entry ->
-        val name = entry.provider.ifEmpty { "-" }
-        val slot = totals.getOrPut(name) { LongArray(2) }
-        slot[0] += 1L
-        slot[1] += entry.durationMicros
-    }
-    return totals
-        .map { (name, slot) -> ProviderTotal(name, slot[0].toInt(), slot[1]) }
-        .sortedByDescending { it.totalMicros }
-}
-
-internal fun summarizeMemory(entries: List<ProfileEntry>, limit: Int): List<MemoryTotal> {
-    val totals = LinkedHashMap<String, LongArray>()
-    entries.filter { it.category == "Node" }.forEach { entry ->
-        val name = entry.operator.ifEmpty { entry.event.removeSuffix("_kernel_time") }
-        val slot = totals.getOrPut(name) { LongArray(2) }
-        slot[0] += entry.activationBytes
-        slot[1] = maxOf(slot[1], entry.peakBytes)
-    }
-    return totals
-        .map { (name, slot) -> MemoryTotal(name, slot[0], slot[1]) }
-        .sortedByDescending { it.peakBytes }
-        .take(limit)
-}
-
-internal fun summarizeSession(entries: List<ProfileEntry>): SessionTotals {
-    val load = entries.filter { it.category != "Node" && it.event.startsWith("model_loading") }
-    val init = entries.filter { it.category != "Node" && it.event == "session_initialization" }
-    val runs = entries.filter { it.category != "Node" && it.event == "model_run" }
-    val durations = runs.map { it.durationMicros }
-    return SessionTotals(
-        loadMicros = load.sumOf { it.durationMicros },
-        initMicros = init.sumOf { it.durationMicros },
-        runCount = runs.size,
-        runTotalMicros = durations.sum(),
-        runMinMicros = durations.minOrNull() ?: 0L,
-        runMaxMicros = durations.maxOrNull() ?: 0L,
-    )
 }
 
 private fun readEvents(file: File): JSONArray? {
@@ -365,23 +280,6 @@ private const val MinCsvColumns = 8
 
 private fun List<String>.longAt(index: Int): Long =
     getOrElse(index) { "0" }.toLongOrNull() ?: 0L
-
-internal fun summarizeRuns(entries: List<ProfileEntry>): List<Long> =
-    entries.filter { it.category != "Node" && it.event == "model_run" }.map { it.durationMicros }
-
-internal fun readSessionConfig(file: File): List<Pair<String, String>> {
-    if (!file.exists()) return emptyList()
-    val lines = try {
-        file.readLines()
-    } catch (_: Throwable) {
-        return emptyList()
-    }
-    return lines.mapNotNull { line ->
-        val index = line.indexOf('=')
-        if (index <= 0) return@mapNotNull null
-        line.substring(0, index) to line.substring(index + 1)
-    }
-}
 
 private fun subRuns(args: JSONObject?): Int {
     val threads = args?.optJSONObject("thread_scheduling_stats")
