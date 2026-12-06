@@ -3,18 +3,18 @@
 package westgerani.kestgmrany.sugarandsalt.ui.settings
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,7 +54,6 @@ import westgerani.kestgmrany.sugarandsalt.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.utils.pageContentPadding
-import westgerani.kestgmrany.sugarandsalt.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.utils.rememberBlurBackdrop
 import java.io.File
 
@@ -69,20 +69,20 @@ fun LogViewPage(
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val scrollBehavior = MiuixScrollBehavior()
-    val listState = rememberLazyListState()
-    val contentUnderTopBar by remember(listState) {
-        computedStateOf { listState.canScrollBackward }
+    val scrollState = rememberScrollState()
+    val contentUnderTopBar by remember(scrollState) {
+        computedStateOf { scrollState.value > 0 }
     }
     val file = remember(name) { File(DiagLog.logDir(context), name) }
-    var lines by remember(name) { mutableStateOf<List<String>>(emptyList()) }
+    var content by remember(name) { mutableStateOf("") }
 
     LaunchedEffect(name) {
-        lines = withContext(Dispatchers.IO) { readLogLines(file) }
+        content = withContext(Dispatchers.IO) { readLogText(file) }
     }
 
-    LaunchedEffect(lines.size) {
-        if (lines.isNotEmpty()) {
-            listState.scrollToItem(lines.lastIndex)
+    LaunchedEffect(content) {
+        if (content.isNotEmpty()) {
+            scrollState.scrollTo(scrollState.maxValue)
         }
     }
 
@@ -132,32 +132,27 @@ fun LogViewPage(
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, padding)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-            LazyColumn(
-                state = listState,
-                overscrollEffect = null,
-                contentPadding = contentPadding,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = ContentGap)
-                    .pageScrollModifiers(
-                        true,
-                        true,
-                        scrollBehavior,
-                    ),
-            ) {
-                items(lines) { line ->
+            SelectionContainer {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                        .padding(top = ContentGap)
+                        .verticalScroll(scrollState),
+                ) {
                     Text(
-                        text = line,
+                        text = content.ifEmpty { stringResource(R.string.diag_log_files_empty) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 1.dp),
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurface,
+                        overflow = TextOverflow.Clip,
                     )
                 }
             }
             VerticalScrollBar(
-                adapter = rememberScrollBarAdapter(listState),
+                adapter = rememberScrollBarAdapter(scrollState),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
             )
@@ -165,18 +160,16 @@ fun LogViewPage(
     }
 }
 
-private fun readLogLines(file: File): List<String> {
-    if (!file.exists()) return emptyList()
+private fun readLogText(file: File): String {
+    if (!file.exists()) return ""
     return try {
         val text = file.readText()
-        val tail = if (text.length > MaxLogChars) text.takeLast(MaxLogChars) else text
-        tail.lines().takeLast(MaxLogLines)
+        if (text.length > MaxLogChars) text.takeLast(MaxLogChars) else text
     } catch (_: Throwable) {
-        emptyList()
+        ""
     }
 }
 
-private const val MaxLogChars = 300_000
-private const val MaxLogLines = 3000
 private val ContentGap = 4.dp
+private const val MaxLogChars = 200_000
 private const val LogMime = "text/plain"
