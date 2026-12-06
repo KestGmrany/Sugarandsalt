@@ -185,7 +185,7 @@ fun StorageUsagePage(
                         BasicComponent(
                             title = stringResource(R.string.storage_clear_cache),
                             titleColor = BasicComponentDefaults.titleColor(
-                                color = MiuixTheme.colorScheme.error,
+                                color = MiuixTheme.colorScheme.primary,
                             ),
                             onClick = {
                                 scope.launch {
@@ -196,6 +196,14 @@ fun StorageUsagePage(
                                 }
                             },
                         )
+                    }
+                }
+                item {
+                    Card(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp),
+                    ) {
                         BasicComponent(
                             title = stringResource(R.string.storage_wipe_data),
                             titleColor = BasicComponentDefaults.titleColor(

@@ -369,7 +369,7 @@
     <string name="storage_app">应用本体</string>
     <string name="storage_total">合计</string>
     <string name="storage_clear_cache">清理缓存</string>
-    <string name="storage_wipe_data">删除一切数据</string>
+    <string name="storage_wipe_data">删除所有数据</string>
     <string name="storage_wipe_title">删除一切数据？</string>
     <string name="storage_wipe_desc">已导入的模型与所有应用文件都会被删除，应用回到空白状态，设置项保留。</string>
 </resources>
