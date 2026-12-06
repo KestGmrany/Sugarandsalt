@@ -227,6 +227,7 @@
     <string name="language_zh">简体中文</string>
     <string name="language_en">English</string>
     <string name="ncnn_group_gpu">Vulkan 与 GPU</string>
+    <string name="ncnn_group_device">需设备支持</string>
     <string name="ncnn_group_cpu">CPU 与线程</string>
     <string name="ncnn_group_float">精度</string>
     <string name="ncnn_group_quant">量化</string>

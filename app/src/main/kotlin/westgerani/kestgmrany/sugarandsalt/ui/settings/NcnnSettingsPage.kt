@@ -147,6 +147,34 @@ fun NcnnSettingsPage(
                                 updateAppState { state -> state.copy(upscaleVulkan = on) }
                             },
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_shader_local_memory),
+                            summary = stringResource(R.string.ncnn_shader_local_memory_desc),
+                            checked = appState.upscaleNcnnShaderLocalMemory,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnShaderLocalMemory = it) } },
+                            enabled = appState.upscaleVulkan,
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_subgroup_ops),
+                            summary = stringResource(R.string.ncnn_subgroup_ops_desc),
+                            checked = appState.upscaleNcnnSubgroupOps,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.subgroupOps,
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.ncnn_weights_host_memory),
+                            summary = stringResource(R.string.ncnn_weights_host_memory_desc),
+                            checked = appState.upscaleNcnnWeightsInHostMemory,
+                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWeightsInHostMemory = it) } },
+                            enabled = appState.upscaleVulkan,
+                        )
+                    }
+                }
+                item(key = "ncnnDeviceSupport") {
+                    SmallTitle(stringResource(R.string.ncnn_group_device))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    ) {
                         AdaptiveDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.ncnn_gpu_device),
@@ -168,32 +196,11 @@ fun NcnnSettingsPage(
                             },
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.ncnn_shader_local_memory),
-                            summary = stringResource(R.string.ncnn_shader_local_memory_desc),
-                            checked = appState.upscaleNcnnShaderLocalMemory,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnShaderLocalMemory = it) } },
-                            enabled = appState.upscaleVulkan,
-                        )
-                        SwitchPreference(
                             title = stringResource(R.string.ncnn_cooperative_matrix),
                             summary = stringResource(R.string.ncnn_cooperative_matrix_desc),
                             checked = appState.upscaleNcnnCooperativeMatrix,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnCooperativeMatrix = it) } },
                             enabled = appState.upscaleVulkan && gpuCapabilities.cooperativeMatrix,
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.ncnn_subgroup_ops),
-                            summary = stringResource(R.string.ncnn_subgroup_ops_desc),
-                            checked = appState.upscaleNcnnSubgroupOps,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnSubgroupOps = it) } },
-                            enabled = appState.upscaleVulkan && gpuCapabilities.subgroupOps,
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.ncnn_weights_host_memory),
-                            summary = stringResource(R.string.ncnn_weights_host_memory_desc),
-                            checked = appState.upscaleNcnnWeightsInHostMemory,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnWeightsInHostMemory = it) } },
-                            enabled = appState.upscaleVulkan,
                         )
                     }
                 }
