@@ -106,7 +106,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 
-private const val REPO_URL = "https://github.com/Kest-09/Sugarandsalt"
+private const val REPO_URL = "https://github.com/KestGmrany/Sugarandsalt"
 
 @Composable
 fun AboutPage(
