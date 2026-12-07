@@ -26,6 +26,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -292,13 +293,14 @@ private fun AboutContent(
                         alpha = 1 - iconProgress
                         scaleX = (1 - (iconProgress * 0.05f)) * heroScale
                         scaleY = (1 - (iconProgress * 0.05f)) * heroScale
-                    },
+                    }
+                    .background(Color.White, RoundedCornerShape(24.dp)),
             ) {
                 Image(
-                    painter = painterResource(R.drawable.app_icon),
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                 )
             }
             Text(
