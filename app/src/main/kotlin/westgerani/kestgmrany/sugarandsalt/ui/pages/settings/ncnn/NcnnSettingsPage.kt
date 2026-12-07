@@ -89,20 +89,13 @@ fun NcnnSettingsPage(
     val contentUnderTopBar by remember(lazyListState) {
         computedStateOf { lazyListState.canScrollBackward }
     }
-    var gpuDevices by remember { mutableStateOf<List<String>>(emptyList()) }
     var gpuCapabilities by remember { mutableStateOf(NcnnUpscaler.GpuCapabilities()) }
-
-    LaunchedEffect(Unit) {
-        gpuDevices = withContext(Dispatchers.IO) { NcnnUpscaler.gpuDevices() }
-    }
 
     LaunchedEffect(appState.upscaleNcnnGpuDevice) {
         val index = if (appState.upscaleNcnnGpuDevice >= 0) appState.upscaleNcnnGpuDevice else 0
         gpuCapabilities = withContext(Dispatchers.IO) { NcnnUpscaler.gpuCapabilities(index) }
     }
 
-    val gpuAutoLabel = stringResource(R.string.ncnn_gpu_auto)
-    val gpuDeviceItems = remember(gpuDevices, gpuAutoLabel) { listOf(gpuAutoLabel) + gpuDevices }
     val flushDenormalsItems = listOf(
         stringResource(R.string.ncnn_flush_0),
         stringResource(R.string.ncnn_flush_1),
@@ -187,26 +180,6 @@ fun NcnnSettingsPage(
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     ) {
-                        AdaptiveDropdownPreference(
-                            backdrop = backdrop,
-                            title = stringResource(R.string.ncnn_gpu_device),
-                            summary = when {
-                                gpuDevices.isEmpty() -> stringResource(R.string.ncnn_gpu_none)
-                                gpuDevices.size == 1 -> stringResource(R.string.ncnn_gpu_single, gpuDevices.first())
-                                else -> stringResource(R.string.ncnn_gpu_count, gpuDevices.size)
-                            },
-                            items = gpuDeviceItems,
-                            selectedIndex = (appState.upscaleNcnnGpuDevice + 1)
-                                .coerceIn(0, gpuDeviceItems.size - 1),
-                            enabled = appState.upscaleVulkan && gpuDevices.size > 1,
-                            onSelectedIndexChange = { index ->
-                                updateAppState { state ->
-                                    state.copy(
-                                        upscaleNcnnGpuDevice = if (index == 0) -1 else index - 1,
-                                    )
-                                }
-                            },
-                        )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_cooperative_matrix),
                             summary = stringResource(R.string.ncnn_cooperative_matrix_desc),

@@ -2,11 +2,6 @@
     <string name="app_name">砂糖と塩</string>
     <string name="ncnn_vulkan">Enable Vulkan</string>
     <string name="ncnn_vulkan_desc">GPU inference, falls back to the CPU</string>
-    <string name="ncnn_gpu_device">GPU device</string>
-    <string name="ncnn_gpu_auto">Auto (prefer discrete)</string>
-    <string name="ncnn_gpu_count">%1$d devices, Auto is usually fine</string>
-    <string name="ncnn_gpu_single">1 device: %1$s</string>
-    <string name="ncnn_gpu_none">No Vulkan device, CPU only</string>
     <string name="ncnn_threads">Threads</string>
     <string name="ncnn_threads_desc">Match the big core count</string>
     <string name="ncnn_fp16_packed">FP16 packing</string>
