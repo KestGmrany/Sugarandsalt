@@ -7,7 +7,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white" alt="Android">
   <img src="https://img.shields.io/badge/ncnn-1.0.20261020-1E88E5" alt="ncnn">
-  <img src="https://img.shields.io/badge/ONNX%20Runtime-1.31.1-005CED?logo=onnx&logoColor=white" alt="ONNX Runtime">
 </p>
 
 <table>

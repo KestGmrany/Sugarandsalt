@@ -178,7 +178,6 @@ fun ModelPage(
     var showAddSheet by remember { mutableStateOf(false) }
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
-    var engineTab by remember { mutableStateOf(0) }
     var showFilterMenu by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     val searchBarAlpha = rememberGlassSearchBarAlpha(showSearch)
@@ -188,13 +187,10 @@ fun ModelPage(
     var taskFilter by remember { mutableStateOf(0) }
 
     val hasModels = packages.isNotEmpty()
-    val tabModelCount = packages.count { modelPackage ->
-        (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
-    }
+    val tabModelCount = packages.size
     val canSearch = tabModelCount >= MinModelsForSearch
     val hasTabModels = tabModelCount > 0
 
-    val engineTabs = listOf("NCNN", "ONNX")
     val sortOptions = listOf(
         stringResource(R.string.models_sort_name),
         stringResource(R.string.models_sort_size),
@@ -231,9 +227,6 @@ fun ModelPage(
         ),
     )
     val filteredPackages = packages
-        .filter { modelPackage ->
-            (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
-        }
         .filter { modelPackage ->
             val isMatting = modelPackage.manifest.task.equals("matting", ignoreCase = true)
             when (taskFilter) {
@@ -403,19 +396,6 @@ fun ModelPage(
                                 )
                             }
                         },
-                        bottomContent = {
-                            GlassSegmentedTabRow(
-                                tabs = engineTabs,
-                                selectedIndex = engineTab,
-                                onSelect = { engineTab = it },
-                                backdrop = backdrop ?: tabFallbackBackdrop,
-                                surfaceAlpha = if (contentUnderTopBar) 1f else 0f,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp)
-                                    .padding(bottom = 12.dp),
-                            )
-                        },
                     )
                 }
             },
@@ -443,9 +423,7 @@ fun ModelPage(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Image(
-                                painter = painterResource(
-                                    if (engineTab == 0) R.drawable.ncnn else R.drawable.onnx_symbol,
-                                ),
+                                painter = painterResource(R.drawable.ncnn),
                                 contentDescription = null,
                                 modifier = Modifier.size(96.dp),
                             )
@@ -614,15 +592,12 @@ fun ModelPage(
             closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
         ) { query ->
             val keyword = query.trim()
-            val searchResults = remember(keyword, packages, engineTab) {
+            val searchResults = remember(keyword, packages) {
                 if (keyword.isEmpty()) {
                     emptyList()
                 } else {
                     val lower = keyword.lowercase()
                     packages
-                        .filter { modelPackage ->
-                            (if (modelPackage.manifest.engine.equals("ncnn", ignoreCase = true)) 0 else 1) == engineTab
-                        }
                         .filter { modelPackage ->
                             modelPackage.name.lowercase().contains(lower) ||
                                 modelPackage.id.lowercase().contains(lower) ||
@@ -814,7 +789,7 @@ private fun PackageSummary(
             }
             BasicComponent(
                 title = stringResource(R.string.model_format),
-                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
+                summary = "NCNN",
             )
             BasicComponent(
                 title = stringResource(R.string.model_weight_precision),
@@ -885,7 +860,7 @@ private enum class ModelTask(@StringRes val labelRes: Int) {
 
 private fun UpscalePackage.toCardData(): ModelCardData = ModelCardData(
     name = name,
-    format = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
+    format = "NCNN",
     precision = weightPrecision?.let { WeightPrecision.label(it) },
     task = if (manifest.task.equals("matting", ignoreCase = true)) ModelTask.Matting else ModelTask.Upscale,
     scales = scales.joinToString("/"),
@@ -1095,7 +1070,7 @@ private fun DetailContent(pkg: UpscalePackage, backdrop: Backdrop?) {
             }
             BasicComponent(
                 title = stringResource(R.string.model_format),
-                summary = if (manifest.engine.equals("ncnn", ignoreCase = true)) "NCNN" else "ONNX",
+                summary = "NCNN",
             )
             BasicComponent(
                 title = stringResource(R.string.model_weight_precision),

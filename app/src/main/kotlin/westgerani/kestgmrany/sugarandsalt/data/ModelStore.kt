@@ -44,7 +44,6 @@ data class UpscaleModel(
 
     val scale: Int get() = variant.scale ?: manifest.scale
 
-    val isNcnn: Boolean get() = manifest.engine.equals("ncnn", ignoreCase = true)
 
     val isMatting: Boolean get() = manifest.task.equals("matting", ignoreCase = true)
 
@@ -117,7 +116,7 @@ object ModelStore {
             val declared = WeightPrecision.normalize(variant.weightPrecision)
                 ?: WeightPrecision.normalize(manifest.weightPrecision)
             val detected = if (declared == null) {
-                WeightPrecision.detect(manifest.engine, modelFile)
+                WeightPrecision.detect(modelFile)
             } else {
                 null
             }
@@ -200,15 +199,6 @@ object ModelStore {
                 ?.forEach { it.deleteRecursively() }
         } catch (_: Exception) {
         }
-    }
-
-    fun importOnnxFiles(context: Context, uris: List<Uri>): ModelImportResult {
-        val result = ModelPackage.importOnnxFiles(context, uris)
-        if (result is ModelImportResult.Success) {
-            readPackage(result.dir)?.models?.firstOrNull()?.let { setSelectedId(context, it.id) }
-            revision++
-        }
-        return result
     }
 
     fun deleteModel(context: Context, modelPackage: UpscalePackage): Boolean {

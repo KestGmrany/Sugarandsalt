@@ -19,56 +19,6 @@ package westgerani.kestgmrany.sugarandsalt.upscale
 import westgerani.kestgmrany.sugarandsalt.data.State
 import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnOptions
 
-fun State.toUpscaleConfig(): UpscaleConfig = UpscaleConfig(
-    backend = UpscaleBackend.entries.getOrElse(upscaleBackend) { UpscaleBackend.Xnnpack },
-    xnnpackThreads = UpscalePresets.intAt(UpscalePresets.XnnpackThreads, upscaleXnnpackThreads, 2),
-    nnapiFp16 = upscaleNnapiFp16,
-    nnapiNchw = upscaleNnapiNchw,
-    nnapiCpuDisabled = upscaleNnapiCpuDisabled,
-    nnapiCpuOnly = upscaleNnapiCpuOnly,
-    intraOpThreads = UpscalePresets.intAt(UpscalePresets.IntraOpThreads, upscaleIntraOpThreads, 2),
-    interOpThreads = UpscalePresets.intAt(UpscalePresets.InterOpThreads, upscaleInterOpThreads, 1),
-    graphOptLevel = UpscaleGraphOptLevel.entries.getOrElse(upscaleGraphOptLevel) {
-        UpscaleGraphOptLevel.All
-    },
-    executionMode = UpscaleExecutionMode.entries.getOrElse(upscaleExecutionMode) {
-        UpscaleExecutionMode.Sequential
-    },
-    cpuMemArena = upscaleCpuMemArena,
-    memoryPattern = upscaleMemoryPattern,
-    deterministicCompute = upscaleDeterministic,
-    disablePerSessionThreads = upscaleDisablePerSessionThreads,
-    denormalAsZero = upscaleDenormalAsZero,
-    intraOpAllowSpinning = upscaleIntraOpSpinning,
-    interOpAllowSpinning = upscaleInterOpSpinning,
-    mlasBf16Gemm = upscaleMlasBf16Gemm,
-    logLevel = UpscaleLogLevel.entries.getOrElse(upscaleLogLevel) { UpscaleLogLevel.Warning },
-    logVerbosity = UpscalePresets.intAt(UpscalePresets.LogVerbosity, upscaleLogVerbosity, 0),
-    optimizedModelCopy = upscaleOptimizedModel,
-    profiling = upscaleProfiling,
-    disableCpuEpFallback = upscaleDisableCpuEpFallback,
-    disablePrepacking = upscaleDisablePrepacking,
-    useEnvAllocators = upscaleUseEnvAllocators,
-    useModelBytesDirectly = upscaleModelBytesDirectly,
-    useModelBytesForInitializers = upscaleModelBytesForInitializers,
-    intraOpSpinDurationUs = upscaleIntraSpinDuration,
-    interOpSpinDurationUs = upscaleInterSpinDuration,
-    intraOpSpinBackoffMax = upscaleIntraSpinBackoff,
-    interOpSpinBackoffMax = upscaleInterSpinBackoff,
-    forceSpinningStop = upscaleForceSpinningStop,
-    dynamicBlockBase = upscaleDynamicBlockBase,
-    geluApproximation = upscaleGeluApproximation,
-    castChainElimination = upscaleCastChainElimination,
-    prepackParallel = upscalePrepackParallel,
-    deviceAllocatorForInitializers = upscaleDeviceAllocatorInitializers,
-    quantQdqCleanup = upscaleQuantQdqCleanup,
-    disableQuantQdq = upscaleDisableQuantQdq,
-    disableDoubleQdqRemover = upscaleDisableDoubleQdq,
-    disableQdqConstantFolding = upscaleDisableQdqConstantFolding,
-    tileSize = upscaleTileSize,
-    tileOverlap = upscaleTileOverlap,
-)
-
 fun State.toNcnnOptions(): NcnnOptions = NcnnOptions(
     threads = UpscalePresets.intAt(UpscalePresets.IntraOpThreads, upscaleNcnnThreads, 2),
     vulkan = upscaleVulkan,

@@ -25,7 +25,7 @@ data class ModelManifest(
     val schema: Int = 1,
     val id: String,
     val name: String,
-    val engine: String = "onnx",
+    val engine: String = "ncnn",
     val task: String = "upscale",
     val scale: Int = 4,
     val tags: List<String> = emptyList(),

@@ -16,8 +16,6 @@
 
 package westgerani.kestgmrany.sugarandsalt.data
 
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -107,24 +105,16 @@ object ModelPackage {
                         )
                     }
                 } else {
-                    files.external.forEach { name ->
-                        if (!File(root, name).isFile) {
-                            return ModelPrepareResult.Failure(context.getString(R.string.model_err_external_missing, name))
-                        }
-                    }
-                    val sessionError = verify(modelFile)
-                    if (sessionError != null) {
-                        return ModelPrepareResult.Failure(
-                            context.getString(R.string.model_err_onnx_load, files.model, sessionError),
-                        )
-                    }
+                    return ModelPrepareResult.Failure(
+                        context.getString(R.string.model_err_engine_unsupported),
+                    )
                 }
             }
             keepRoot = true
             val declared = WeightPrecision.normalize(manifest.weightPrecision)
                 ?: variants.firstNotNullOfOrNull { WeightPrecision.normalize(it.weightPrecision) }
             val detected = if (declared == null) {
-                primaryModelFile?.let { WeightPrecision.detect(manifest.engine, it) }
+                primaryModelFile?.let { WeightPrecision.detect(it) }
             } else {
                 null
             }
@@ -233,15 +223,9 @@ object ModelPackage {
                         )
                     }
                 } else {
-                    files.external.forEach { name ->
-                        if (!File(root, name).isFile) {
-                            return ModelImportResult.Failure(context.getString(R.string.model_err_external_missing, name))
-                        }
-                    }
-                    val sessionError = verify(modelFile)
-                    if (sessionError != null) {
-                        return ModelImportResult.Failure(context.getString(R.string.model_err_onnx_load, files.model, sessionError))
-                    }
+                    return ModelImportResult.Failure(
+                        context.getString(R.string.model_err_engine_unsupported),
+                    )
                 }
             }
 
@@ -271,56 +255,6 @@ object ModelPackage {
                 tempDir.deleteRecursively()
             } catch (_: Throwable) {
             }
-        }
-    }
-
-    fun importOnnxFiles(
-        context: Context,
-        uris: List<Uri>,
-        scale: Int = 4,
-    ): ModelImportResult {
-        if (uris.isEmpty()) return ModelImportResult.Failure(context.getString(R.string.model_err_no_files))
-        val files = ArrayList<Pair<Uri, String>>(uris.size)
-        uris.forEach { uri ->
-            val name = displayName(context, uri) ?: return ModelImportResult.Failure(context.getString(R.string.model_err_no_name))
-            files.add(uri to name)
-        }
-        val onnx = files.filter { it.second.endsWith(".onnx", ignoreCase = true) }
-        if (onnx.size != 1) return ModelImportResult.Failure(context.getString(R.string.model_err_single_onnx))
-        val modelFileName = onnx.first().second
-        val externalNames = files.map { it.second }.filter { it != modelFileName }
-        val baseName = modelFileName.substringBeforeLast('.').ifEmpty { "onnx" }
-        val root = ModelStore.modelsRoot(context)
-        var target = File(root, sanitizeId(baseName))
-        var suffix = 1
-        while (target.exists()) {
-            target = File(root, "${sanitizeId(baseName)}-$suffix")
-            suffix++
-        }
-        return try {
-            if (!target.mkdirs()) return ModelImportResult.Failure(context.getString(R.string.model_err_mkdir))
-            files.forEach { entry ->
-                val input = context.contentResolver.openInputStream(entry.first)
-                    ?: return ModelImportResult.Failure(context.getString(R.string.model_err_read_file, entry.second))
-                input.use { source ->
-                    File(target, entry.second).outputStream().use { sink -> source.copyTo(sink) }
-                }
-            }
-            val manifest = ModelManifest(
-                id = target.name,
-                name = baseName,
-                engine = "onnx",
-                scale = scale,
-                files = ModelFiles(model = modelFileName, external = externalNames),
-            )
-            File(target, "info.json").writeText(ModelManifestCodec.encode(manifest))
-            ModelImportResult.Success(manifest, target)
-        } catch (t: Throwable) {
-            try {
-                target.deleteRecursively()
-            } catch (_: Throwable) {
-            }
-            ModelImportResult.Failure(t.message ?: t::class.java.simpleName)
         }
     }
 
@@ -413,15 +347,25 @@ object ModelPackage {
             ModelManifestCodec.decode(infoFile.readText())?.let { return it }
         }
         val files = root.listFiles().orEmpty()
-        val onnx = files.firstOrNull { it.isFile && it.name.endsWith(".onnx", true) }
-        if (onnx != null) {
-            val base = onnx.name.substringBeforeLast('.')
+        val param = files.firstOrNull { it.isFile && it.name.endsWith(".param", true) }
+        val bin = files.firstOrNull { it.isFile && it.name.endsWith(".bin", true) }
+        if (param != null && bin != null) {
             return ModelManifest(
-                id = base,
-                name = base,
-                files = ModelFiles(model = onnx.name),
+                id = param.name.substringBeforeLast('.'),
+                name = param.name.substringBeforeLast('.'),
+                engine = "ncnn",
+                files = ModelFiles(model = param.name, weights = bin.name),
             )
         }
+        return null
+    }
+
+    private fun readManifest(root: File): ModelManifest? {
+        val infoFile = File(root, "info.json")
+        if (infoFile.isFile) {
+            ModelManifestCodec.decode(infoFile.readText())?.let { return it }
+        }
+        val files = root.listFiles().orEmpty()
         val param = files.firstOrNull { it.isFile && it.name.endsWith(".param", true) }
         val bin = files.firstOrNull { it.isFile && it.name.endsWith(".bin", true) }
         if (param != null && bin != null) {

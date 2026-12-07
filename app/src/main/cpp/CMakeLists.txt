@@ -15,7 +15,7 @@ set_target_properties(
     INTERFACE_INCLUDE_DIRECTORIES "${NCNN_ABI_DIR}/include/ncnn"
 )
 
-add_library(sugarandsalt SHARED NcnnUpscaler.cpp NnapiProbe.cpp LogRedirect.cpp)
+add_library(sugarandsalt SHARED NcnnUpscaler.cpp)
 
 target_link_libraries(
     sugarandsalt

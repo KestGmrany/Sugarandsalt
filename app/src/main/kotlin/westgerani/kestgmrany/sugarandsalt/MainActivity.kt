@@ -27,13 +27,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
-import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        DiagLog.init(applicationContext)
 
         setContent {
             var colorMode by remember { mutableIntStateOf(0) }

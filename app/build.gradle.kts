@@ -57,10 +57,6 @@ android {
         buildConfig = true
     }
 
-    androidResources {
-        noCompress.add("onnx")
-    }
-
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
@@ -100,8 +96,6 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.datastore)
-
-    implementation(libs.onnxruntime.android)
 
     implementation(libs.kotlinx.serialization.json)
     

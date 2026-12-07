@@ -16,52 +16,41 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.segment
 
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
-import ai.onnxruntime.TensorInfo
 import android.graphics.Bitmap
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
-import westgerani.kestgmrany.sugarandsalt.upscale.onnx.buildOnnxSessionOptions
+import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnBridge
+import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnOptions
 import java.io.File
-import java.nio.FloatBuffer
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 class SegmentModel(
-    modelPath: String,
+    paramFile: File,
+    weightsFile: File,
     private val spec: MattingSpec = MattingSpec(),
-    private val config: UpscaleConfig = UpscaleConfig(),
-    workDir: File? = null,
+    private val options: NcnnOptions = NcnnOptions(),
 ) : AutoCloseable {
 
-    private val environment: OrtEnvironment = OrtEnvironment.getEnvironment()
-    private val sessionOptions: OrtSession.SessionOptions = buildOnnxSessionOptions(
-        config = config,
-        modelPath = modelPath,
-        workDir = workDir,
-        backend = if (config.backend == UpscaleBackend.Nnapi) config.backend else UpscaleBackend.Cpu,
-    )
-    private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
-    private val inputName: String = session.inputNames.firstOrNull() ?: error("Model has no input node")
-    private val outputNames: List<String> = session.outputNames.toList()
-    private val outputName: String = outputNames.getOrNull(spec.output.coerceAtLeast(0)) ?: outputNames.firstOrNull()
-        ?: error("Model has no output node")
+    init {
+        NcnnBridge.setCpuPowersave(options.cpuPowersave)
+    }
 
-    private val fixedSide: Int? = runCatching {
-        val info = session.inputInfo[inputName]?.info as? TensorInfo ?: return@runCatching null
-        val shape = info.shape ?: return@runCatching null
-        val height = shape.getOrNull(2) ?: 0L
-        val width = shape.getOrNull(3) ?: 0L
-        if (height in 1..8192 && width in 1..8192 && height == width) height.toInt() else null
-    }.getOrNull()
+    private val handle: Long = NcnnBridge.create(
+        paramFile.absolutePath,
+        weightsFile.absolutePath,
+        options.encode(),
+    )
+
+    init {
+        if (handle == 0L) {
+            error("NCNN matting model failed to load (param/bin mismatch or unsupported version)")
+        }
+    }
 
     suspend fun segment(source: Bitmap, onProgress: (Float) -> Unit = {}): SegmentSubject? =
         withContext(Dispatchers.Default) {
@@ -73,11 +62,8 @@ class SegmentModel(
             val width = bitmap.width
             val height = bitmap.height
             if (width <= 1 || height <= 1) return@withContext null
-            val side = spec.size.takeIf { it > 0 } ?: fixedSide ?: max(width, height).coerceIn(64, 1024)
-            Log.d(
-                "SegmentGl",
-                "segment ${width}x$height side=$side input=$inputName outputs=$outputNames",
-            )
+            val side = spec.size.takeIf { it > 0 } ?: max(width, height).coerceIn(64, 1024)
+            Log.d("SegmentGl", "segment ${width}x$height side=$side")
             val scaled = if (width == side && height == side) {
                 bitmap
             } else {
@@ -102,51 +88,24 @@ class SegmentModel(
             }
             onProgress(0.25f)
 
-            var flat = FloatArray(0)
+            val flat = NcnnBridge.upscale(handle, data, side, side) ?: FloatArray(0)
+            var channels = 1
             var maskWidth = 0
             var maskHeight = 0
-            var channels = 1
-            OnnxTensor.createTensor(
-                environment,
-                FloatBuffer.wrap(data),
-                longArrayOf(1, 3, side.toLong(), side.toLong()),
-            ).use { tensor ->
-                session.run(mapOf(inputName to tensor)).use { result ->
-                    val named = runCatching { result.get(outputName).orElse(null) }.getOrNull()
-                    val value = named?.value ?: runCatching { result.get(0).value }.getOrNull()
-                    val size = maskSize(value)
-                    if (size > 0) {
-                        flat = FloatArray(size)
-                        fillMask(value, flat, 0)
-                        val info = runCatching { named?.info as? TensorInfo }.getOrNull()
-                        val shape = info?.shape
-                        if (shape != null && shape.size >= 2) {
-                            val dims = shape.map { if (it > 0) it.toInt() else 0 }
-                            when (dims.size) {
-                                4 -> {
-                                    if (dims[1] in 1..8 && dims[2] >= 8 && dims[3] >= 8) {
-                                        channels = dims[1]
-                                        maskHeight = dims[2]
-                                        maskWidth = dims[3]
-                                    } else if (dims[3] in 1..8 && dims[1] >= 8 && dims[2] >= 8) {
-                                        channels = dims[3]
-                                        maskHeight = dims[1]
-                                        maskWidth = dims[2]
-                                    }
-                                }
-                                3 -> {
-                                    channels = 1
-                                    maskHeight = dims[1]
-                                    maskWidth = dims[2]
-                                }
-                            }
-                        }
-                    }
+            for (candidate in 1..4) {
+                if (flat.size % candidate != 0) continue
+                val perChannel = flat.size / candidate
+                val detected = sqrt(perChannel.toFloat()).roundToInt()
+                if (detected > 0 && detected * detected == perChannel) {
+                    channels = candidate
+                    maskWidth = detected
+                    maskHeight = detected
+                    break
                 }
             }
             onProgress(0.65f)
             if (flat.isEmpty()) {
-                Log.w("SegmentGl", "empty mask, output=$outputName")
+                Log.w("SegmentGl", "empty mask")
                 return@withContext null
             }
 
@@ -265,50 +224,11 @@ class SegmentModel(
         }
 
     override fun close() {
-        try {
-            session.close()
-        } catch (_: Throwable) {
-        }
-        try {
-            sessionOptions.close()
-        } catch (_: Throwable) {
-        }
+        NcnnBridge.release(handle)
     }
 
     private fun triple(values: List<Float>, fallback: Float): FloatArray = FloatArray(3) { index ->
         val value = values.getOrNull(index) ?: fallback
         if (fallback == 1f && value == 0f) 1f else value
-    }
-
-    private fun maskSize(value: Any?): Int = when (value) {
-        is FloatArray -> value.size
-        is java.nio.FloatBuffer -> value.remaining()
-        is Array<*> -> {
-            var total = 0
-            value.forEach { total += maskSize(it) }
-            total
-        }
-        else -> 0
-    }
-
-    private fun fillMask(value: Any?, target: FloatArray, offset: Int): Int = when (value) {
-        is FloatArray -> {
-            value.copyInto(target, offset)
-            value.size
-        }
-        is java.nio.FloatBuffer -> {
-            val count = value.remaining()
-            val base = value.position()
-            for (index in 0 until count) {
-                target[offset + index] = value.get(base + index)
-            }
-            count
-        }
-        is Array<*> -> {
-            var written = 0
-            value.forEach { written += fillMask(it, target, offset + written) }
-            written
-        }
-        else -> 0
     }
 }

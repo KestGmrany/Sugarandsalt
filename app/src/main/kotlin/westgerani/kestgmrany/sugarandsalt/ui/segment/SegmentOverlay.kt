@@ -31,14 +31,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
+import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnOptions
 import westgerani.kestgmrany.sugarandsalt.data.UpscaleModel
 
 @Composable
 fun SegmentOverlay(
     source: Bitmap,
     model: UpscaleModel?,
-    config: UpscaleConfig,
+    options: NcnnOptions,
     closing: Boolean,
     modifier: Modifier = Modifier,
     onResult: (Bitmap) -> Unit,
@@ -73,13 +73,21 @@ fun SegmentOverlay(
             onDismiss()
             return@LaunchedEffect
         }
+        val weights = model.weightsFile
+        if (weights == null) {
+            Toast.makeText(context, context.getString(R.string.segment_no_model), Toast.LENGTH_SHORT).show()
+            delay(600L)
+            effect.hideParticles()
+            onDismiss()
+            return@LaunchedEffect
+        }
         val result = withContext(Dispatchers.Default) {
             runCatching {
                 SegmentModel(
-                    modelPath = model.modelFile.absolutePath,
+                    paramFile = model.modelFile,
+                    weightsFile = weights,
                     spec = model.manifest.matting ?: MattingSpec(),
-                    config = config,
-                    workDir = context.cacheDir,
+                    options = options,
                 ).use { it.segment(source) }
             }.onFailure { Log.e("SegmentGl", "segment failed", it) }.getOrNull()
         }

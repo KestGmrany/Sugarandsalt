@@ -25,14 +25,10 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.DiagnosticsLogPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.LogViewPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.models.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.about.AboutPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ncnn.NcnnSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxModelSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.processing.ProcessingSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.SettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.storage.StorageUsagePage
@@ -104,12 +100,6 @@ internal fun AppNavHost(
         entry<Route.NcnnSettings>(swipeDismiss = swipeBackDirection) {
             NcnnSettingsPage(padding = padding)
         }
-        entry<Route.OnnxSettings>(swipeDismiss = swipeBackDirection) {
-            OnnxSettingsPage(padding = padding)
-        }
-        entry<Route.OnnxModelSettings>(swipeDismiss = swipeBackDirection) {
-            OnnxModelSettingsPage(padding = padding)
-        }
         entry<Route.About>(swipeDismiss = swipeBackDirection) {
             AboutPage(padding = padding)
         }
@@ -124,12 +114,6 @@ internal fun AppNavHost(
         }
         entry<Route.ThirdPartyLicenses>(swipeDismiss = swipeBackDirection) {
             ThirdPartyLicensesPage(padding = padding)
-        }
-        entry<Route.DiagnosticsLog>(swipeDismiss = swipeBackDirection) {
-            DiagnosticsLogPage(padding = padding)
-        }
-        entry<Route.LogView>(swipeDismiss = swipeBackDirection) { route ->
-            LogViewPage(name = route.name, padding = padding)
         }
     }
 }

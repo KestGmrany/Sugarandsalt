@@ -166,11 +166,6 @@ private fun SettingsContent(
                         summary = stringResource(R.string.settings_ncnn_desc),
                         onClick = { navigator.push(Route.NcnnSettings) },
                     )
-                    ArrowPreference(
-                        title = "ONNX Runtime",
-                        summary = stringResource(R.string.settings_onnx_desc),
-                        onClick = { navigator.push(Route.OnnxSettings) },
-                    )
                 }
             }
             item(key = "settingsOther") {

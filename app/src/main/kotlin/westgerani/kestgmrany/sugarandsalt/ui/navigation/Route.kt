@@ -34,12 +34,6 @@ sealed interface Route : NavKey {
     data object NcnnSettings : Route
 
     @Serializable
-    data object OnnxSettings : Route
-
-    @Serializable
-    data object OnnxModelSettings : Route
-
-    @Serializable
     data object About : Route
 
     @Serializable
@@ -53,10 +47,4 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object ThirdPartyLicenses : Route
-
-    @Serializable
-    data object DiagnosticsLog : Route
-
-    @Serializable
-    data class LogView(val name: String) : Route
 }
