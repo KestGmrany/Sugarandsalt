@@ -138,7 +138,7 @@ void ensureGpuInstance() {
 extern "C" {
 
 JNIEXPORT jint JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuCount(JNIEnv* /*env*/, jobject /*thiz*/) {
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_gpuCount(JNIEnv* /*env*/, jobject /*thiz*/) {
 #ifdef NCNN_VULKAN
     ensureGpuInstance();
     return ncnn::get_gpu_count();
@@ -148,7 +148,7 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuCount(JNIEnv* /*en
 }
 
 JNIEXPORT jstring JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuName(
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_gpuName(
         JNIEnv* env, jobject /*thiz*/, jint index) {
 #ifdef NCNN_VULKAN
     ensureGpuInstance();
@@ -163,7 +163,7 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuName(
 }
 
 JNIEXPORT jbooleanArray JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuFeatures(
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_gpuFeatures(
         JNIEnv* env, jobject /*thiz*/, jint index) {
     jboolean values[GPU_FEATURE_COUNT];
     for (int i = 0; i < GPU_FEATURE_COUNT; i++) {
@@ -198,7 +198,7 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuFeatures(
 }
 
 JNIEXPORT jintArray JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts(
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_cpuCoreCounts(
         JNIEnv* env, jobject /*thiz*/) {
     jint values[3] = {
             ncnn::get_cpu_count(),
@@ -212,7 +212,7 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts(
 }
 
 JNIEXPORT jint JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_setCpuPowersave(
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_setCpuPowersave(
         JNIEnv* /*env*/, jobject /*thiz*/, jint mode) {
     if (mode < 0 || mode > 2) return -1;
     if (ncnn::get_cpu_powersave() == mode) return 0;
@@ -220,7 +220,7 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_setCpuPowersave(
 }
 
 JNIEXPORT jlong JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_create(
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_create(
         JNIEnv* env, jobject /*thiz*/, jstring paramPath, jstring binPath, jintArray options) {
     jint values[OPT_COUNT] = {0};
     if (options != nullptr) {
@@ -283,7 +283,7 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_create(
 }
 
 JNIEXPORT jfloatArray JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_upscale(
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_upscale(
         JNIEnv* env, jobject /*thiz*/, jlong handle, jfloatArray input, jint width, jint height) {
     ncnn::Net* net = toNet(handle);
     if (net == nullptr || width <= 0 || height <= 0) return nullptr;
@@ -340,7 +340,7 @@ Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_upscale(
 }
 
 JNIEXPORT void JNICALL
-Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_release(
+Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_release(
         JNIEnv* /*env*/, jobject /*thiz*/, jlong handle) {
     delete toNet(handle);
 }
@@ -361,28 +361,28 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /*reserved*/) {
     JNINativeMethod methods[] = {
             {const_cast<char*>("create"),
              const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;[I)J"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_create)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_create)},
             {const_cast<char*>("upscale"),
              const_cast<char*>("(J[FII)[F"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_upscale)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_upscale)},
             {const_cast<char*>("release"),
              const_cast<char*>("(J)V"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_release)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_release)},
             {const_cast<char*>("gpuCount"),
              const_cast<char*>("()I"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuCount)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_gpuCount)},
             {const_cast<char*>("gpuName"),
              const_cast<char*>("(I)Ljava/lang/String;"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuName)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_gpuName)},
             {const_cast<char*>("gpuFeatures"),
              const_cast<char*>("(I)[Z"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_gpuFeatures)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_gpuFeatures)},
             {const_cast<char*>("cpuCoreCounts"),
              const_cast<char*>("()[I"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_cpuCoreCounts)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_cpuCoreCounts)},
             {const_cast<char*>("setCpuPowersave"),
              const_cast<char*>("(I)I"),
-             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_NcnnBridge_setCpuPowersave)},
+             reinterpret_cast<void*>(Java_westgerani_kestgmrany_sugarandsalt_upscale_ncnn_NcnnBridge_setCpuPowersave)},
     };
     if (env->RegisterNatives(clazz, methods, 8) != 0) {
         env->ExceptionClear();
