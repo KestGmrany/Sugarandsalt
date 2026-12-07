@@ -360,38 +360,6 @@ object ModelPackage {
         return null
     }
 
-    private fun readManifest(root: File): ModelManifest? {
-        val infoFile = File(root, "info.json")
-        if (infoFile.isFile) {
-            ModelManifestCodec.decode(infoFile.readText())?.let { return it }
-        }
-        val files = root.listFiles().orEmpty()
-        val param = files.firstOrNull { it.isFile && it.name.endsWith(".param", true) }
-        val bin = files.firstOrNull { it.isFile && it.name.endsWith(".bin", true) }
-        if (param != null && bin != null) {
-            return ModelManifest(
-                id = param.name.substringBeforeLast('.'),
-                name = param.name.substringBeforeLast('.'),
-                engine = "ncnn",
-                files = ModelFiles(model = param.name, weights = bin.name),
-            )
-        }
-        return null
-    }
-
-    private fun verify(modelFile: File): String? = runCatching {
-        val environment = OrtEnvironment.getEnvironment()
-        val options = OrtSession.SessionOptions()
-        try {
-            environment.createSession(modelFile.absolutePath, options).close()
-        } finally {
-            try {
-                options.close()
-            } catch (_: Throwable) {
-            }
-        }
-        null
-    }.getOrElse { it.message ?: it::class.java.simpleName }
 
     private fun commonPrefix(names: List<String>): String {
         if (names.isEmpty()) return ""

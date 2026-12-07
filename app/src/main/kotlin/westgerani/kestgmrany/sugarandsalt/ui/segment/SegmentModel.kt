@@ -212,7 +212,7 @@ class SegmentModel(
             }
             Log.d(
                 "SegmentGl",
-                "mask=${maskWidth}x$maskHeight ch=$channels output=$outputName rings=${rings.size}",
+                "mask=${maskWidth}x$maskHeight ch=$channels rings=${rings.size}",
             )
             onProgress(1f)
             if (rings.isEmpty()) {
