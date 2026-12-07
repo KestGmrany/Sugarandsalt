@@ -352,7 +352,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /*reserved*/) {
         LOGE("JNI_OnLoad: GetEnv failed (%s)", kBuildMarker);
         return JNI_ERR;
     }
-    jclass clazz = env->FindClass("westgerani/kestgmrany/sugarandsalt/upscale/NcnnBridge");
+    jclass clazz = env->FindClass("westgerani/kestgmrany/sugarandsalt/upscale/ncnn/NcnnBridge");
     if (clazz == nullptr) {
         env->ExceptionClear();
         LOGE("JNI_OnLoad: NcnnBridge class not found (%s)", kBuildMarker);
