@@ -163,20 +163,20 @@ class NcnnUpscaler(
         fun gpuCapabilities(index: Int): GpuCapabilities = runCatching {
             val flags = NcnnBridge.gpuFeatures(index)
             GpuCapabilities(
-                fp16Packed = flags.getOrElse(0) { true },
-                fp16Storage = flags.getOrElse(1) { true },
-                fp16Arithmetic = flags.getOrElse(2) { true },
-                fp16Uniform = flags.getOrElse(3) { true },
-                int8Packed = flags.getOrElse(4) { true },
-                int8Storage = flags.getOrElse(5) { true },
-                int8Arithmetic = flags.getOrElse(6) { true },
-                int8Uniform = flags.getOrElse(7) { true },
-                int16Packed = flags.getOrElse(8) { true },
-                int16Storage = flags.getOrElse(9) { true },
-                bf16Packed = flags.getOrElse(10) { true },
-                bf16Storage = flags.getOrElse(11) { true },
-                cooperativeMatrix = flags.getOrElse(12) { true },
-                subgroupOps = flags.getOrElse(13) { true },
+                fp16Packed = flags.getOrElse(0) { false },
+                fp16Storage = flags.getOrElse(1) { false },
+                fp16Arithmetic = flags.getOrElse(2) { false },
+                fp16Uniform = flags.getOrElse(3) { false },
+                int8Packed = flags.getOrElse(4) { false },
+                int8Storage = flags.getOrElse(5) { false },
+                int8Arithmetic = flags.getOrElse(6) { false },
+                int8Uniform = flags.getOrElse(7) { false },
+                int16Packed = flags.getOrElse(8) { false },
+                int16Storage = flags.getOrElse(9) { false },
+                bf16Packed = flags.getOrElse(10) { false },
+                bf16Storage = flags.getOrElse(11) { false },
+                cooperativeMatrix = flags.getOrElse(12) { false },
+                subgroupOps = flags.getOrElse(13) { false },
             )
         }.getOrDefault(GpuCapabilities())
 
@@ -191,20 +191,20 @@ class NcnnUpscaler(
     }
 
     data class GpuCapabilities(
-        val fp16Packed: Boolean = true,
-        val fp16Storage: Boolean = true,
-        val fp16Arithmetic: Boolean = true,
-        val fp16Uniform: Boolean = true,
-        val int8Packed: Boolean = true,
-        val int8Storage: Boolean = true,
-        val int8Arithmetic: Boolean = true,
-        val int8Uniform: Boolean = true,
-        val int16Packed: Boolean = true,
-        val int16Storage: Boolean = true,
-        val bf16Packed: Boolean = true,
-        val bf16Storage: Boolean = true,
-        val cooperativeMatrix: Boolean = true,
-        val subgroupOps: Boolean = true,
+        val fp16Packed: Boolean = false,
+        val fp16Storage: Boolean = false,
+        val fp16Arithmetic: Boolean = false,
+        val fp16Uniform: Boolean = false,
+        val int8Packed: Boolean = false,
+        val int8Storage: Boolean = false,
+        val int8Arithmetic: Boolean = false,
+        val int8Uniform: Boolean = false,
+        val int16Packed: Boolean = false,
+        val int16Storage: Boolean = false,
+        val bf16Packed: Boolean = false,
+        val bf16Storage: Boolean = false,
+        val cooperativeMatrix: Boolean = false,
+        val subgroupOps: Boolean = false,
     )
 
     data class CpuCores(

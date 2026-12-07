@@ -298,12 +298,14 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_fp16_storage_desc),
                             checked = appState.upscaleNcnnFp16Storage,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Storage = it) } },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.fp16Storage,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_fp16_arithmetic),
                             summary = stringResource(R.string.ncnn_fp16_arithmetic_desc),
                             checked = appState.upscaleNcnnFp16Arithmetic,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnFp16Arithmetic = it) } },
+                            enabled = appState.upscaleVulkan && gpuCapabilities.fp16Arithmetic,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_fp16_uniform),
@@ -503,7 +505,18 @@ fun NcnnSettingsPage(
                             title = stringResource(R.string.ncnn_lightmode),
                             summary = stringResource(R.string.ncnn_lightmode_desc),
                             checked = appState.upscaleNcnnLightmode,
-                            onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnLightmode = it) } },
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    risk.request(
+                                        R.string.risk_lightmode_title,
+                                        R.string.risk_lightmode_desc,
+                                    ) {
+                                        updateAppState { state -> state.copy(upscaleNcnnLightmode = true) }
+                                    }
+                                } else {
+                                    updateAppState { state -> state.copy(upscaleNcnnLightmode = false) }
+                                }
+                            },
                         )
                     }
                 }

@@ -202,6 +202,8 @@
     <string name="risk_int16_storage_title">激活改为 int16 存储？</string>
     <string name="risk_int16_storage_desc">激活张量改为 int16 存储，内存约为 fp32 的一半但精度更低，渐变丰富的超分模型可能出现断层。</string>
     <string name="risk_tile_1024_title">使用 1024 px 分块？</string>
+    <string name="risk_lightmode_title">开启 light mode？</string>
+    <string name="risk_lightmode_desc">light mode 会在每次推理后立刻释放中间 blob；分块超分对一张图要跑几十到上百次推理，相当于反复重建中间层，整轮处理可能慢好几倍。</string>
     <string name="risk_tile_1024_desc">单块面积是 256 px 的 16 倍，4 倍超分时单边输出达 4096 px，内存较小的设备极可能 OOM 崩溃。</string>
     <string name="risk_cluster_little_title">只在小核上运行？</string>
     <string name="risk_cluster_little_desc">小核吞吐远低于大核，超分耗时可能增加到数倍，只有在刻意压功耗、控发热时才有意义。</string>

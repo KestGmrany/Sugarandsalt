@@ -202,6 +202,8 @@
     <string name="risk_int16_storage_title">Switch activations to int16?</string>
     <string name="risk_int16_storage_desc">Activations are stored as int16, about half the memory of fp32 but with lower precision, upscale models with smooth gradients may show banding.</string>
     <string name="risk_tile_1024_title">Use 1024 px tiles?</string>
+    <string name="risk_lightmode_title">Enable light mode?</string>
+    <string name="risk_lightmode_desc">Light mode frees intermediate blobs right after every inference. Tiled upscaling runs dozens to hundreds of inferences for a single image, so the graph is rebuilt each time and the whole pass can become several times slower.</string>
     <string name="risk_tile_1024_desc">One tile covers sixteen times the area of 256 px, a 4x upscale emits 4096 px per side, low memory devices are very likely to run out of memory.</string>
     <string name="risk_cluster_little_title">Run on little cores only?</string>
     <string name="risk_cluster_little_desc">Little cores have far lower throughput, upscale time can grow several times over, this only pays off when capping power or heat.</string>
