@@ -500,6 +500,7 @@ fun NcnnSettingsPage(
                             summary = stringResource(R.string.ncnn_mapped_model_loading_desc),
                             checked = appState.upscaleNcnnMappedModelLoading,
                             onCheckedChange = { updateAppState { state -> state.copy(upscaleNcnnMappedModelLoading = it) } },
+                            enabled = false,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.ncnn_lightmode),
