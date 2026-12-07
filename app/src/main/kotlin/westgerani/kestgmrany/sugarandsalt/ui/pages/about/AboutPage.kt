@@ -295,11 +295,12 @@ private fun AboutContent(
                         scaleY = (1 - (iconProgress * 0.05f)) * heroScale
                     }
                     .background(Color.White, RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    painter = painterResource(R.drawable.ncnn),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize(0.8f),
                     contentScale = ContentScale.Fit,
                 )
             }
