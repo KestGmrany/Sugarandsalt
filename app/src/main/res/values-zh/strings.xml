@@ -77,6 +77,8 @@
     <string name="about_source">查看源代码</string>
     <string name="about_license">开源许可证</string>
     <string name="about_third_party">第三方许可</string>
+    <string name="third_party_component">组件</string>
+    <string name="third_party_license">许可协议</string>
     <string name="about_community">社区交流</string>
     <string name="about_join">点击加入</string>
     <string name="about_no_feature">暂无功能</string>

@@ -19,14 +19,23 @@
 package westgerani.kestgmrany.sugarandsalt.ui.pages.about
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -36,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -45,14 +55,13 @@ import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
@@ -118,20 +127,72 @@ fun ThirdPartyLicensesPage(
                 ),
             ) {
                 item {
-                    Card(
+                    Column(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .padding(top = 12.dp)
-                            .padding(bottom = 12.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MiuixTheme.colorScheme.surfaceContainer)
+                            .border(1.dp, MiuixTheme.colorScheme.dividerLine, RoundedCornerShape(12.dp)),
                     ) {
-                        libraries.forEach { library ->
-                            ArrowPreference(
-                                title = library.name,
-                                summary = librarySummary(library),
-                                onClick = {
-                                    library.website?.let { url -> uriHandler.openUri(url) }
-                                },
+                        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                            Text(
+                                modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 14.dp),
+                                text = stringResource(R.string.third_party_component),
+                                color = MiuixTheme.colorScheme.onSurface,
+                                fontSize = MiuixTheme.textStyles.body1.fontSize,
                             )
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .fillMaxHeight()
+                                    .background(MiuixTheme.colorScheme.dividerLine),
+                            )
+                            Text(
+                                modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 14.dp),
+                                text = stringResource(R.string.third_party_license),
+                                color = MiuixTheme.colorScheme.onSurface,
+                                fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(MiuixTheme.colorScheme.dividerLine),
+                        )
+                        libraries.forEachIndexed { index, library ->
+                            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                                Text(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { library.website?.let { url -> uriHandler.openUri(url) } }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    text = library.componentName(),
+                                    color = MiuixTheme.colorScheme.primary,
+                                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .fillMaxHeight()
+                                        .background(MiuixTheme.colorScheme.dividerLine),
+                                )
+                                Text(
+                                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 14.dp),
+                                    text = library.licenseName(),
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                                )
+                            }
+                            if (index != libraries.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(MiuixTheme.colorScheme.dividerLine),
+                                )
+                            }
                         }
                     }
                 }
@@ -156,7 +217,7 @@ private fun readLibraries(context: Context): List<Library> = runCatching {
 
 private const val AboutLibrariesAsset = "aboutlibraries.json"
 
-private fun librarySummary(library: Library): String = listOfNotNull(
-    library.artifactVersion,
-    library.licenses.firstOrNull()?.name,
-).joinToString(" · ")
+private fun Library.componentName(): String = uniqueId.substringAfterLast(':')
+
+private fun Library.licenseName(): String =
+    licenses.map { it.name }.distinct().joinToString(", ").ifEmpty { "" }
