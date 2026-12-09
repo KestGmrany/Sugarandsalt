@@ -32,9 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -44,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
@@ -84,7 +81,6 @@ val LocalUpdateState = staticCompositionLocalOf<((State) -> State) -> Unit> {
 @Composable
 fun App(
     padding: PaddingValues = PaddingValues(0.dp),
-    onColorModeChange: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val baseConfiguration = LocalConfiguration.current
@@ -116,13 +112,6 @@ fun App(
 
     LaunchedEffect(state) {
         StateStore.save(context, state)
-    }
-
-    val currentOnColorModeChange by rememberUpdatedState(onColorModeChange)
-    LaunchedEffect(Unit) {
-        snapshotFlow { state.colorMode }
-            .drop(1)
-            .collect { currentOnColorModeChange?.invoke(it) }
     }
 
     AppTheme(

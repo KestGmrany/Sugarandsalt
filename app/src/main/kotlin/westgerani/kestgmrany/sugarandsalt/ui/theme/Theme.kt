@@ -18,11 +18,17 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -41,6 +47,18 @@ fun AppTheme(
             else -> ThemeController(ColorSchemeMode.System)
         }
     }
+    val dark = when (colorMode) {
+        1 -> false
+        2 -> true
+        else -> isSystemInDarkTheme()
+    }
+    val view = LocalView.current
+    SideEffect {
+        val window = view.context.findActivity()?.window ?: return@SideEffect
+        val insetsController = WindowCompat.getInsetsController(window, view)
+        insetsController.isAppearanceLightStatusBars = !dark
+        insetsController.isAppearanceLightNavigationBars = !dark
+    }
     CompositionLocalProvider(
         LocalColorMode provides colorMode,
     ) {
@@ -48,6 +66,14 @@ fun AppTheme(
             controller = controller,
             content = content,
         )
+    }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (true) {
+        if (current is Activity) return current
+        current = (current as? ContextWrapper)?.baseContext ?: return null
     }
 }
 
