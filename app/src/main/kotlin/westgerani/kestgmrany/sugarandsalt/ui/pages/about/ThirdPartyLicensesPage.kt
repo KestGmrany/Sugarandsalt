@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.License
@@ -171,11 +170,9 @@ fun ThirdPartyLicensesPage(
                                         .fillMaxHeight()
                                         .clickable { library.website?.let { url -> uriHandler.openUri(url) } }
                                         .padding(horizontal = 16.dp, vertical = 14.dp),
-                                    text = library.componentName(),
+                                    text = library.name,
                                     color = MiuixTheme.colorScheme.primary,
                                     fontSize = MiuixTheme.textStyles.body1.fontSize,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Box(
                                     modifier = Modifier
@@ -188,8 +185,6 @@ fun ThirdPartyLicensesPage(
                                     text = library.licenseName(),
                                     color = MiuixTheme.colorScheme.onSurface,
                                     fontSize = MiuixTheme.textStyles.body1.fontSize,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             if (index != libraries.lastIndex) {
@@ -223,8 +218,6 @@ private fun readLibraries(context: Context): List<Library> = runCatching {
 }.getOrDefault(emptyList())
 
 private const val AboutLibrariesAsset = "aboutlibraries.json"
-
-private fun Library.componentName(): String = uniqueId.substringAfterLast(':')
 
 private fun Library.licenseName(): String =
     licenses.map { it.shortName() }.distinct().joinToString(", ").ifEmpty { "" }
