@@ -34,10 +34,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,7 +53,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -83,56 +80,26 @@ fun AboutPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
 
-    val scrollProgress by remember {
-        derivedStateOf {
-            when {
-                lazyListState.firstVisibleItemIndex > 0 -> 1f
-
-                else -> {
-                    val first = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
-                    if (first != null && first.size > 0) {
-                        (lazyListState.firstVisibleItemScrollOffset.toFloat() / first.size).coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
-                }
-            }
-        }
-    }
-
     val backdrop = rememberBlurBackdrop()
-    val barBackdrop = if (backdrop != null) rememberLayerBackdrop() else null
-    val collapsed by remember { derivedStateOf { scrollProgress == 1f } }
-    val blurActive by remember(backdrop) { derivedStateOf { backdrop != null && scrollProgress == 1f } }
+    val blurActive = backdrop != null
+    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
 
     Scaffold(
         topBar = {
-            val barColor = if (blurActive) {
-                Color.Transparent
-            } else {
-                if (collapsed) MiuixTheme.colorScheme.surface else Color.Transparent
-            }
-            val titleAlpha = { ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) }
-            val titleColor = MiuixTheme.colorScheme.onSurface
-            Box(modifier = if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier) {
-                BlurredBar(backdrop, blurActive) {
-                    AdaptiveTopAppBar(
-                        title = stringResource(R.string.settings_about),
-                        showTopAppBar = true,
-                        isWideScreen = LocalIsWideScreen.current,
-                        expandable = false,
-                        scrollBehavior = topAppBarScrollBehavior,
-                        isContentScrolled = contentUnderTopBar,
-                        color = barColor,
-                        titleColor = titleColor,
-                        titleAlpha = titleAlpha,
-                        navigationIcon = {
-                            BackNavigationIcon(
-                                onClick = { navigator.pop() },
-                            )
-                        },
-                    )
-                }
+            BlurredBar(backdrop, blurActive) {
+                AdaptiveTopAppBar(
+                    title = stringResource(R.string.settings_about),
+                    showTopAppBar = true,
+                    isWideScreen = LocalIsWideScreen.current,
+                    scrollBehavior = topAppBarScrollBehavior,
+                    isContentScrolled = contentUnderTopBar,
+                    color = barColor,
+                    navigationIcon = {
+                        BackNavigationIcon(
+                            onClick = { navigator.pop() },
+                        )
+                    },
+                )
             }
         },
     ) { innerPadding ->
