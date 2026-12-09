@@ -50,8 +50,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
+import com.mikepenz.aboutlibraries.entity.License
 import com.mikepenz.aboutlibraries.entity.Library
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -166,11 +168,14 @@ fun ThirdPartyLicensesPage(
                                 Text(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
                                         .clickable { library.website?.let { url -> uriHandler.openUri(url) } }
                                         .padding(horizontal = 16.dp, vertical = 14.dp),
                                     text = library.componentName(),
                                     color = MiuixTheme.colorScheme.primary,
                                     fontSize = MiuixTheme.textStyles.body1.fontSize,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Box(
                                     modifier = Modifier
@@ -183,6 +188,8 @@ fun ThirdPartyLicensesPage(
                                     text = library.licenseName(),
                                     color = MiuixTheme.colorScheme.onSurface,
                                     fontSize = MiuixTheme.textStyles.body1.fontSize,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             if (index != libraries.lastIndex) {
@@ -220,4 +227,8 @@ private const val AboutLibrariesAsset = "aboutlibraries.json"
 private fun Library.componentName(): String = uniqueId.substringAfterLast(':')
 
 private fun Library.licenseName(): String =
-    licenses.map { it.name }.distinct().joinToString(", ").ifEmpty { "" }
+    licenses.map { it.shortName() }.distinct().joinToString(", ").ifEmpty { "" }
+
+private fun License.shortName(): String = spdxId?.takeIf { it.isNotBlank() }
+    ?: url?.substringAfterLast('/')?.removeSuffix(".html")?.takeIf { it.isNotBlank() }
+    ?: name
