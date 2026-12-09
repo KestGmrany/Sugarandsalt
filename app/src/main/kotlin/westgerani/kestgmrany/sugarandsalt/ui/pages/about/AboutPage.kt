@@ -298,7 +298,7 @@ private fun AboutContent(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ncnn),
+                    painter = painterResource(R.drawable.app_mark),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(0.8f),
                     contentScale = ContentScale.Fit,
