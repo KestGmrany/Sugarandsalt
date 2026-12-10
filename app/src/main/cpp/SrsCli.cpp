@@ -155,6 +155,9 @@ void report(int done, int total) {
 } // namespace
 
 int main(int argc, char** argv) {
+    fprintf(stderr, "srscli start\n");
+    fflush(stderr);
+
     Settings settings;
     if (!parse(argc, argv, settings)) {
         fprintf(stderr, "usage: -i input -o output -m param -w bin [-s scale] [-t tile] [-v overlap] [-j threads]\n");
@@ -165,11 +168,14 @@ int main(int argc, char** argv) {
     int width = 0;
     int height = 0;
     int channels = 0;
-    unsigned char* source = stbi_load(settings.input.c_str(), &width, &height, &channels, 4);
+    unsigned char* source = stbi_load(settings.input.c_str(), &width, &height, &channels, 3);
     if (source == nullptr) {
         fprintf(stderr, "failed to load input %s\n", settings.input.c_str());
         return 3;
     }
+
+    fprintf(stderr, "input %d x %d\n", width, height);
+    fflush(stderr);
 
     ncnn::Net net;
     if (static_cast<int>(settings.options.size()) >= OPT_COUNT) {
@@ -194,12 +200,15 @@ int main(int argc, char** argv) {
         return 5;
     }
 
+    fprintf(stderr, "model loaded\n");
+    fflush(stderr);
+
     const std::string inputName = firstName(net.input_names(), "input");
     const std::string outputName = firstName(net.output_names(), "output");
 
     const int outWidth = width * settings.scale;
     const int outHeight = height * settings.scale;
-    const size_t outBytes = static_cast<size_t>(outWidth) * outHeight * 4;
+    const size_t outBytes = static_cast<size_t>(outWidth) * outHeight * 3;
     unsigned char* target = static_cast<unsigned char*>(malloc(outBytes));
     if (target == nullptr) {
         fprintf(stderr, "out of memory for %zu bytes\n", outBytes);
@@ -217,8 +226,7 @@ int main(int argc, char** argv) {
     const int columns = (width + step - 1) / step;
     const int rows = (height + step - 1) / step;
     const int total = columns * rows > 0 ? columns * rows : 1;
-    const int stride = outWidth * 4;
-    const float norm[3] = {1.f / 255.f, 1.f / 255.f, 1.f / 255.f};
+    const int stride = outWidth * 3;
 
     int done = 0;
     int code = 0;
@@ -235,8 +243,7 @@ int main(int argc, char** argv) {
             if (tileWidth <= 0 || tileHeight <= 0) continue;
 
             ncnn::Mat input = ncnn::Mat::from_pixels_roi(
-                    source, ncnn::Mat::PIXEL_RGBA, width, height, left, top, tileWidth, tileHeight);
-            input.substract_mean_normalize(nullptr, norm);
+                    source, ncnn::Mat::PIXEL_RGB, width, height, left, top, tileWidth, tileHeight);
 
             ncnn::Extractor extractor = net.create_extractor();
             if (extractor.input(inputName.c_str(), input) != 0) {
@@ -250,11 +257,17 @@ int main(int argc, char** argv) {
                 code = 8;
                 break;
             }
+            if (output.c != 3 || output.w != tileWidth * settings.scale || output.h != tileHeight * settings.scale) {
+                fprintf(stderr, "unexpected output %d x %d x %d for tile %d x %d\n",
+                        output.w, output.h, output.c, tileWidth, tileHeight);
+                code = 10;
+                break;
+            }
 
             unsigned char* destination = target +
                     static_cast<size_t>(top * settings.scale) * stride +
-                    static_cast<size_t>(left * settings.scale) * 4;
-            output.to_pixels(destination, ncnn::Mat::PIXEL_RGBA, stride);
+                    static_cast<size_t>(left * settings.scale) * 3;
+            output.to_pixels(destination, ncnn::Mat::PIXEL_RGB, stride);
 
             done++;
             report(done, total);
@@ -263,9 +276,9 @@ int main(int argc, char** argv) {
 
     if (code == 0) {
         if (endsWith(settings.output, ".jpg") || endsWith(settings.output, ".jpeg")) {
-            code = stbi_write_jpg(settings.output.c_str(), outWidth, outHeight, 4, target, 95) == 0 ? 9 : 0;
+            code = stbi_write_jpg(settings.output.c_str(), outWidth, outHeight, 3, target, 95) == 0 ? 9 : 0;
         } else {
-            code = stbi_write_png(settings.output.c_str(), outWidth, outHeight, 4, target, stride) == 0 ? 9 : 0;
+            code = stbi_write_png(settings.output.c_str(), outWidth, outHeight, 3, target, stride) == 0 ? 9 : 0;
         }
         if (code != 0) fprintf(stderr, "failed to write output %s\n", settings.output.c_str());
     }
