@@ -26,7 +26,7 @@ target_link_libraries(
     log
 )
 
-add_library(srscli SHARED SrsCli.cpp)
+add_executable(srscli SrsCli.cpp)
 
 target_link_libraries(
     srscli
@@ -41,11 +41,12 @@ set_target_properties(
     srscli
     PROPERTIES
     OUTPUT_NAME "srscli"
+    SUFFIX ".so"
+    POSITION_INDEPENDENT_CODE ON
 )
 
 target_link_options(
     srscli
     PRIVATE
-    "-Wl,-e,main"
     "-Wl,-rpath,$ORIGIN"
 )

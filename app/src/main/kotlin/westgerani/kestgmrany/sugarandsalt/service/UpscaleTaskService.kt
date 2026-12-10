@@ -131,6 +131,7 @@ class UpscaleTaskService : Service() {
                     "-x", request.options,
                 )
                 builder.redirectErrorStream(true)
+                builder.environment()["LD_LIBRARY_PATH"] = applicationInfo.nativeLibraryDir
                 val process = builder.start()
                 current = process
                 var last = ""
