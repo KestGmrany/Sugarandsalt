@@ -78,8 +78,42 @@ class UpscaleTaskService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
 
-    private val cliBinary: File
-        get() = File(applicationInfo.nativeLibraryDir, CLI_NAME)
+    private fun cliBinary(): File? {
+        val native = File(applicationInfo.nativeLibraryDir, CLI_NAME)
+        if (native.isFile) return native
+        val fallback = File(cacheDir, CLI_NAME)
+        if (!fallback.isFile || fallback.length() == 0L) {
+            val copied = try {
+                assets.open(CLI_NAME).use { input ->
+                    fallback.outputStream().use { output -> input.copyTo(output) }
+                }
+                true
+            } catch (_: Throwable) {
+                false
+            }
+            if (!copied) return null
+            fallback.setExecutable(true, false)
+        }
+        return fallback.takeIf { it.isFile }
+    }
+
+    private fun command(binary: File, request: UpscaleRequest): String = buildString {
+        append("export LD_LIBRARY_PATH=").append(applicationInfo.nativeLibraryDir).append(';')
+        append("exec ").append(quote(binary.absolutePath))
+        listOf(
+            "-i", request.input,
+            "-o", request.output,
+            "-m", request.param,
+            "-w", request.weights,
+            "-s", request.scale.toString(),
+            "-t", request.tile.toString(),
+            "-v", request.overlap.toString(),
+            "-j", request.threads.toString(),
+            "-x", request.options,
+        ).forEach { part -> append(' ').append(quote(part)) }
+    }
+
+    private fun quote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -114,24 +148,12 @@ class UpscaleTaskService : Service() {
         var code = -1
         var detail: String? = null
         try {
-            val binary = cliBinary
-            if (!binary.isFile) {
+            val binary = cliBinary()
+            if (binary == null) {
                 detail = "missing $CLI_NAME"
             } else {
-                val builder = ProcessBuilder(
-                    binary.absolutePath,
-                    "-i", request.input,
-                    "-o", request.output,
-                    "-m", request.param,
-                    "-w", request.weights,
-                    "-s", request.scale.toString(),
-                    "-t", request.tile.toString(),
-                    "-v", request.overlap.toString(),
-                    "-j", request.threads.toString(),
-                    "-x", request.options,
-                )
+                val builder = ProcessBuilder("/system/bin/sh", "-c", command(binary, request))
                 builder.redirectErrorStream(true)
-                builder.environment()["LD_LIBRARY_PATH"] = applicationInfo.nativeLibraryDir
                 val process = builder.start()
                 current = process
                 var last = ""

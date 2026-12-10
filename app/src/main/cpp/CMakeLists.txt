@@ -51,3 +51,9 @@ target_link_options(
     PRIVATE
     "-Wl,-rpath,$ORIGIN"
 )
+
+add_custom_command(
+    TARGET srscli
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:srscli> "${CMAKE_CURRENT_SOURCE_DIR}/../assets/srscli"
+)
