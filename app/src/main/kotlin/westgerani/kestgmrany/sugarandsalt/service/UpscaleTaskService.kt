@@ -27,29 +27,149 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 import westgerani.kestgmrany.sugarandsalt.MainActivity
 import westgerani.kestgmrany.sugarandsalt.R
+import java.io.File
+
+object UpscaleTask {
+
+    val running = MutableStateFlow(false)
+
+    val progress = MutableStateFlow(0f)
+
+    val finished = MutableStateFlow(false)
+
+    val outputPath = MutableStateFlow<String?>(null)
+
+    val error = MutableStateFlow<String?>(null)
+
+    fun reset() {
+        progress.value = 0f
+        finished.value = false
+        outputPath.value = null
+        error.value = null
+    }
+}
+
+data class UpscaleRequest(
+    val input: String,
+    val output: String,
+    val param: String,
+    val weights: String,
+    val scale: Int,
+    val tile: Int,
+    val overlap: Int,
+    val threads: Int,
+)
 
 class UpscaleTaskService : Service() {
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private var current: Process? = null
+
     private var wakeLock: PowerManager.WakeLock? = null
+
+    private val cliBinary: File
+        get() = File(applicationInfo.nativeLibraryDir, CLI_NAME)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_UPDATE) {
-            post(intent.getIntExtra(EXTRA_PROGRESS, 0))
+        if (intent?.action == ACTION_CANCEL) {
+            current?.destroy()
+            return START_NOT_STICKY
+        }
+        val request = intent?.toRequest()
+        if (request == null) {
+            stopSelf()
             return START_NOT_STICKY
         }
         createChannel()
         startForeground(NOTIFICATION_ID, build(0))
         acquireWakeLock()
+        UpscaleTask.reset()
+        UpscaleTask.running.value = true
+        scope.launch { run(request) }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        current?.destroy()
+        current = null
         releaseWakeLock()
         super.onDestroy()
+    }
+
+    private suspend fun run(request: UpscaleRequest) {
+        var code = -1
+        var detail: String? = null
+        try {
+            val binary = cliBinary
+            if (!binary.isFile) {
+                detail = "missing $CLI_NAME"
+            } else {
+                val builder = ProcessBuilder(
+                    binary.absolutePath,
+                    "-i", request.input,
+                    "-o", request.output,
+                    "-m", request.param,
+                    "-w", request.weights,
+                    "-s", request.scale.toString(),
+                    "-t", request.tile.toString(),
+                    "-v", request.overlap.toString(),
+                    "-j", request.threads.toString(),
+                )
+                builder.redirectErrorStream(true)
+                val process = builder.start()
+                current = process
+                var last = ""
+                process.inputStream.bufferedReader().useLines { lines ->
+                    lines.forEach { line ->
+                        val percent = parseProgress(line)
+                        if (percent != null) {
+                            UpscaleTask.progress.value = percent
+                            post((percent * 100f).toInt())
+                        } else if (line.isNotBlank()) {
+                            last = line
+                        }
+                    }
+                }
+                code = process.waitFor()
+                if (code != 0) detail = last.ifBlank { "exit $code" }
+            }
+        } catch (t: Throwable) {
+            detail = t.message ?: t::class.java.simpleName
+        } finally {
+            current = null
+            UpscaleTask.running.value = false
+            if (code == 0) {
+                UpscaleTask.outputPath.value = request.output
+            } else {
+                UpscaleTask.error.value = detail ?: "exit $code"
+            }
+            UpscaleTask.finished.value = true
+            releaseWakeLock()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+    }
+
+    private fun parseProgress(line: String): Float? {
+        if (!line.startsWith(PROGRESS_PREFIX)) return null
+        val parts = line.trim().split(' ')
+        if (parts.size < 3) return null
+        val done = parts[1].toFloatOrNull() ?: return null
+        val total = parts[2].toFloatOrNull() ?: return null
+        if (total <= 0f) return null
+        return (done / total).coerceIn(0f, 1f)
     }
 
     private fun acquireWakeLock() {
@@ -103,28 +223,58 @@ class UpscaleTaskService : Service() {
 
     companion object {
 
+        private const val CLI_NAME = "libsrscli.so"
         private const val CHANNEL_ID = "upscale_task"
         private const val NOTIFICATION_ID = 1001
-        private const val ACTION_UPDATE = "westgerani.kestgmrany.sugarandsalt.action.UPSCALE_PROGRESS"
-        private const val EXTRA_PROGRESS = "progress"
+        private const val ACTION_START = "westgerani.kestgmrany.sugarandsalt.action.UPSCALE_START"
+        private const val ACTION_CANCEL = "westgerani.kestgmrany.sugarandsalt.action.UPSCALE_CANCEL"
+        private const val PROGRESS_PREFIX = "PROGRESS"
+        private const val EXTRA_INPUT = "input"
+        private const val EXTRA_OUTPUT = "output"
+        private const val EXTRA_PARAM = "param"
+        private const val EXTRA_WEIGHTS = "weights"
+        private const val EXTRA_SCALE = "scale"
+        private const val EXTRA_TILE = "tile"
+        private const val EXTRA_OVERLAP = "overlap"
+        private const val EXTRA_THREADS = "threads"
         private const val WAKE_LOCK_TAG = "sugarandsalt:upscale"
         private const val WAKE_LOCK_TIMEOUT_MILLIS = 30L * 60L * 1000L
 
-        fun start(context: Context) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, UpscaleTaskService::class.java),
-            )
+        fun start(context: Context, request: UpscaleRequest) {
+            val intent = Intent(context, UpscaleTaskService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_INPUT, request.input)
+                putExtra(EXTRA_OUTPUT, request.output)
+                putExtra(EXTRA_PARAM, request.param)
+                putExtra(EXTRA_WEIGHTS, request.weights)
+                putExtra(EXTRA_SCALE, request.scale)
+                putExtra(EXTRA_TILE, request.tile)
+                putExtra(EXTRA_OVERLAP, request.overlap)
+                putExtra(EXTRA_THREADS, request.threads)
+            }
+            ContextCompat.startForegroundService(context, intent)
         }
 
-        fun progress(context: Context, percent: Int) {
-            val intent = Intent(context, UpscaleTaskService::class.java).setAction(ACTION_UPDATE)
-            intent.putExtra(EXTRA_PROGRESS, percent)
+        fun cancel(context: Context) {
+            val intent = Intent(context, UpscaleTaskService::class.java).setAction(ACTION_CANCEL)
             runCatching { context.startService(intent) }
         }
 
-        fun stop(context: Context) {
-            runCatching { context.stopService(Intent(context, UpscaleTaskService::class.java)) }
+        private fun Intent.toRequest(): UpscaleRequest? {
+            val input = getStringExtra(EXTRA_INPUT) ?: return null
+            val output = getStringExtra(EXTRA_OUTPUT) ?: return null
+            val param = getStringExtra(EXTRA_PARAM) ?: return null
+            val weights = getStringExtra(EXTRA_WEIGHTS) ?: return null
+            return UpscaleRequest(
+                input = input,
+                output = output,
+                param = param,
+                weights = weights,
+                scale = getIntExtra(EXTRA_SCALE, 4),
+                tile = getIntExtra(EXTRA_TILE, 256),
+                overlap = getIntExtra(EXTRA_OVERLAP, 16),
+                threads = getIntExtra(EXTRA_THREADS, 2),
+            )
         }
     }
 }

@@ -158,7 +158,6 @@ import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toNcnnOptions
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
@@ -170,6 +169,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.service.UpscaleTaskService
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleTaskRunner
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
 
 private val ToolbarBottomInset = 56.dp
@@ -568,36 +568,22 @@ fun HomePage(
         imageState.mattingBase = null
         mattingDim.snapTo(0f)
         mattingBright.snapTo(0f)
-        UpscaleTaskService.start(context)
-        var reportedPercent = -1
         delay(ProcessingSceneEnterMillis)
-        val output = try {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val upscaler = UpscalerFactory.create(
-                        model = model,
-                        ncnnOptions = appState.toNcnnOptions(),
-                    )
-                    upscaler.use {
-                        it.upscale(source) { value ->
-                            val now = System.nanoTime()
-                            if (processingReportAt != 0L) {
-                                processingInterval = (now - processingReportAt).coerceAtLeast(0L)
-                            }
-                            processingReportAt = now
-                            processingProgress = value.coerceIn(0f, 1f)
-                            val percent = (processingProgress * 100f).toInt()
-                            if (percent != reportedPercent) {
-                                reportedPercent = percent
-                                UpscaleTaskService.progress(context, percent)
-                            }
-                        }
-                    }
-                }.getOrNull()
+        val output = runCatching {
+            UpscaleTaskRunner.run(
+                context = context,
+                source = source,
+                model = model,
+                options = appState.toNcnnOptions(),
+            ) { value ->
+                val now = System.nanoTime()
+                if (processingReportAt != 0L) {
+                    processingInterval = (now - processingReportAt).coerceAtLeast(0L)
+                }
+                processingReportAt = now
+                processingProgress = value.coerceIn(0f, 1f)
             }
-        } finally {
-            UpscaleTaskService.stop(context)
-        }
+        }.getOrNull()
         if (output != null) {
             processingSwap = true
             imageState.mattingBase = if (model.isMatting) source else null
@@ -1116,6 +1102,7 @@ fun HomePage(
                                             runToken = 0
                                             running = false
                                             segmentRunning = false
+                                            UpscaleTaskService.cancel(context)
                                             if (segmentSource != null) {
                                                 segmentClosing = true
                                             }

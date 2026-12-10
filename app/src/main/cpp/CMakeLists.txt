@@ -25,3 +25,27 @@ target_link_libraries(
     dl
     log
 )
+
+add_library(srscli SHARED SrsCli.cpp)
+
+target_link_libraries(
+    srscli
+    PRIVATE
+    ncnn
+    android
+    dl
+    log
+)
+
+set_target_properties(
+    srscli
+    PROPERTIES
+    OUTPUT_NAME "srscli"
+)
+
+target_link_options(
+    srscli
+    PRIVATE
+    "-Wl,-e,main"
+    "-Wl,-rpath,$ORIGIN"
+)

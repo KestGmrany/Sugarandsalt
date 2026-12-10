@@ -63,6 +63,12 @@ android {
             version = "4.5.1"
         }
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 aboutLibraries {
