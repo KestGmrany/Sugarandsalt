@@ -43,6 +43,7 @@ set_target_properties(
     OUTPUT_NAME "srscli"
     SUFFIX ".so"
     POSITION_INDEPENDENT_CODE ON
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}"
 )
 
 target_link_options(
