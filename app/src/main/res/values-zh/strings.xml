@@ -99,6 +99,7 @@
     <string name="upscale_task_channel">图像处理</string>
     <string name="upscale_task_title">正在处理图像</string>
     <string name="upscale_task_text">处理完成前请保持应用运行</string>
+    <string name="upscale_failed">处理失败：%1$s</string>
     <string name="upscale_too_large">输出尺寸过大，无法处理</string>
     <string name="home_stop_running">停止运行</string>
     <string name="home_delete_image">删除图片</string>

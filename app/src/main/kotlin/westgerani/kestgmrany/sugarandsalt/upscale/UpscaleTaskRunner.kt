@@ -79,6 +79,7 @@ object UpscaleTaskRunner {
                 tile = options.tileSize,
                 overlap = options.tileOverlap,
                 threads = options.threads,
+                options = options.encode().joinToString(","),
             ),
         )
         val watcher = launch { UpscaleTask.progress.collect { value -> onProgress(value) } }

@@ -168,6 +168,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.service.UpscaleTask
 import westgerani.kestgmrany.sugarandsalt.service.UpscaleTaskService
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleTaskRunner
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
@@ -584,6 +585,14 @@ fun HomePage(
                 processingProgress = value.coerceIn(0f, 1f)
             }
         }.getOrNull()
+        if (output == null) {
+            val detail = UpscaleTask.error.value.orEmpty()
+            Toast.makeText(
+                context,
+                context.getString(R.string.upscale_failed, detail),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
         if (output != null) {
             processingSwap = true
             imageState.mattingBase = if (model.isMatting) source else null

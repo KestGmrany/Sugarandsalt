@@ -15,6 +15,43 @@
 
 namespace {
 
+enum OptionIndex {
+    OPT_THREADS = 0,
+    OPT_VULKAN = 1,
+    OPT_GPU_DEVICE = 2,
+    OPT_FP16_PACKED = 3,
+    OPT_FP16_STORAGE = 4,
+    OPT_FP16_ARITHMETIC = 5,
+    OPT_PACKING_LAYOUT = 6,
+    OPT_BF16_STORAGE = 7,
+    OPT_BF16_PACKED = 8,
+    OPT_INT8_INFERENCE = 9,
+    OPT_INT8_STORAGE = 10,
+    OPT_INT8_PACKED = 11,
+    OPT_INT8_ARITHMETIC = 12,
+    OPT_WINOGRAD_CONVOLUTION = 13,
+    OPT_SGEMM_CONVOLUTION = 14,
+    OPT_WINOGRAD23 = 15,
+    OPT_WINOGRAD43 = 16,
+    OPT_WINOGRAD63 = 17,
+    OPT_OPENMP_BLOCKTIME = 18,
+    OPT_LOCAL_POOL_ALLOCATOR = 19,
+    OPT_LIGHTMODE = 20,
+    OPT_SHADER_LOCAL_MEMORY = 21,
+    OPT_COOPERATIVE_MATRIX = 22,
+    OPT_SUBGROUP_OPS = 23,
+    OPT_WEIGHTS_IN_HOST_MEMORY = 24,
+    OPT_MAPPED_MODEL_LOADING = 25,
+    OPT_A53A55_KERNEL = 26,
+    OPT_TENSOR_STORAGE = 27,
+    OPT_FP16_UNIFORM = 28,
+    OPT_INT8_UNIFORM = 29,
+    OPT_INT16_PACKED = 30,
+    OPT_INT16_STORAGE = 31,
+    OPT_FLUSH_DENORMALS = 32,
+    OPT_COUNT = 33
+};
+
 struct Settings {
     std::string input;
     std::string output;
@@ -24,7 +61,62 @@ struct Settings {
     int tile = 256;
     int overlap = 16;
     int threads = 2;
+    std::vector<int> options;
 };
+
+std::vector<int> parseInts(const std::string& value) {
+    std::vector<int> values;
+    size_t start = 0;
+    while (start <= value.size()) {
+        const size_t end = value.find(',', start);
+        const std::string part = value.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        values.push_back(atoi(part.c_str()));
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    return values;
+}
+
+bool flag(const std::vector<int>& data, int index) {
+    return data[index] != 0;
+}
+
+void applyOptions(ncnn::Option& opt, const std::vector<int>& data) {
+    if (static_cast<int>(data.size()) < OPT_COUNT) return;
+    opt.num_threads = data[OPT_THREADS] > 0 ? data[OPT_THREADS] : 1;
+    opt.use_packing_layout = flag(data, OPT_PACKING_LAYOUT);
+    opt.use_bf16_storage = flag(data, OPT_BF16_STORAGE);
+    opt.use_bf16_packed = flag(data, OPT_BF16_PACKED);
+    opt.use_fp16_packed = flag(data, OPT_FP16_PACKED);
+    opt.use_fp16_storage = flag(data, OPT_FP16_STORAGE);
+    opt.use_fp16_arithmetic = flag(data, OPT_FP16_ARITHMETIC);
+    opt.use_int8_inference = flag(data, OPT_INT8_INFERENCE);
+    opt.use_int8_storage = flag(data, OPT_INT8_STORAGE);
+    opt.use_int8_packed = flag(data, OPT_INT8_PACKED);
+    opt.use_int8_arithmetic = flag(data, OPT_INT8_ARITHMETIC);
+    opt.use_winograd_convolution = flag(data, OPT_WINOGRAD_CONVOLUTION);
+    opt.use_sgemm_convolution = flag(data, OPT_SGEMM_CONVOLUTION);
+    opt.use_winograd23_convolution = flag(data, OPT_WINOGRAD23);
+    opt.use_winograd43_convolution = flag(data, OPT_WINOGRAD43);
+    opt.use_winograd63_convolution = flag(data, OPT_WINOGRAD63);
+    opt.openmp_blocktime = data[OPT_OPENMP_BLOCKTIME];
+    opt.use_local_pool_allocator = flag(data, OPT_LOCAL_POOL_ALLOCATOR);
+    opt.lightmode = flag(data, OPT_LIGHTMODE);
+    opt.use_shader_local_memory = flag(data, OPT_SHADER_LOCAL_MEMORY);
+    opt.use_cooperative_matrix = flag(data, OPT_COOPERATIVE_MATRIX);
+    opt.use_subgroup_ops = flag(data, OPT_SUBGROUP_OPS);
+    opt.use_weights_in_host_memory = flag(data, OPT_WEIGHTS_IN_HOST_MEMORY);
+    opt.use_mapped_model_loading = flag(data, OPT_MAPPED_MODEL_LOADING);
+    opt.use_a53_a55_optimized_kernel = flag(data, OPT_A53A55_KERNEL);
+    opt.use_tensor_storage = flag(data, OPT_TENSOR_STORAGE);
+    opt.use_fp16_uniform = flag(data, OPT_FP16_UNIFORM);
+    opt.use_int8_uniform = flag(data, OPT_INT8_UNIFORM);
+    opt.use_int16_packed = flag(data, OPT_INT16_PACKED);
+    opt.use_int16_storage = flag(data, OPT_INT16_STORAGE);
+    const int flushDenormals = data[OPT_FLUSH_DENORMALS];
+    opt.flush_denormals = static_cast<unsigned char>(
+            flushDenormals < 0 ? 0 : (flushDenormals > 3 ? 3 : flushDenormals));
+}
 
 bool parse(int argc, char** argv, Settings& settings) {
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -38,6 +130,7 @@ bool parse(int argc, char** argv, Settings& settings) {
         else if (key == "-t") settings.tile = atoi(value.c_str());
         else if (key == "-v") settings.overlap = atoi(value.c_str());
         else if (key == "-j") settings.threads = atoi(value.c_str());
+        else if (key == "-x") settings.options = parseInts(value);
     }
     return !settings.input.empty() && !settings.output.empty() &&
            !settings.param.empty() && !settings.weights.empty();
@@ -79,12 +172,16 @@ int main(int argc, char** argv) {
     }
 
     ncnn::Net net;
-    net.opt.num_threads = settings.threads > 0 ? settings.threads : 1;
-    net.opt.use_packing_layout = true;
-    net.opt.use_fp16_packed = true;
-    net.opt.use_fp16_storage = true;
-    net.opt.use_fp16_arithmetic = false;
-    net.opt.lightmode = true;
+    if (static_cast<int>(settings.options.size()) >= OPT_COUNT) {
+        applyOptions(net.opt, settings.options);
+    } else {
+        net.opt.use_packing_layout = true;
+        net.opt.use_fp16_packed = true;
+        net.opt.use_fp16_storage = true;
+        net.opt.use_fp16_arithmetic = false;
+        net.opt.lightmode = true;
+    }
+    if (settings.threads > 0) net.opt.num_threads = settings.threads;
 
     if (net.load_param(settings.param.c_str()) != 0) {
         fprintf(stderr, "failed to load param %s\n", settings.param.c_str());

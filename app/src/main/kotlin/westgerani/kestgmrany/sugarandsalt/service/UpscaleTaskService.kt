@@ -25,6 +25,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +67,7 @@ data class UpscaleRequest(
     val tile: Int,
     val overlap: Int,
     val threads: Int,
+    val options: String,
 )
 
 class UpscaleTaskService : Service() {
@@ -126,6 +128,7 @@ class UpscaleTaskService : Service() {
                     "-t", request.tile.toString(),
                     "-v", request.overlap.toString(),
                     "-j", request.threads.toString(),
+                    "-x", request.options,
                 )
                 builder.redirectErrorStream(true)
                 val process = builder.start()
@@ -139,6 +142,7 @@ class UpscaleTaskService : Service() {
                             post((percent * 100f).toInt())
                         } else if (line.isNotBlank()) {
                             last = line
+                            Log.d(LOG_TAG, line)
                         }
                     }
                 }
@@ -148,6 +152,7 @@ class UpscaleTaskService : Service() {
         } catch (t: Throwable) {
             detail = t.message ?: t::class.java.simpleName
         } finally {
+            Log.d(LOG_TAG, "exit " + code + " " + detail.orEmpty())
             current = null
             UpscaleTask.running.value = false
             if (code == 0) {
@@ -223,6 +228,7 @@ class UpscaleTaskService : Service() {
 
     companion object {
 
+        private const val LOG_TAG = "SrsCli"
         private const val CLI_NAME = "libsrscli.so"
         private const val CHANNEL_ID = "upscale_task"
         private const val NOTIFICATION_ID = 1001
@@ -237,6 +243,7 @@ class UpscaleTaskService : Service() {
         private const val EXTRA_TILE = "tile"
         private const val EXTRA_OVERLAP = "overlap"
         private const val EXTRA_THREADS = "threads"
+        private const val EXTRA_OPTIONS = "options"
         private const val WAKE_LOCK_TAG = "sugarandsalt:upscale"
         private const val WAKE_LOCK_TIMEOUT_MILLIS = 30L * 60L * 1000L
 
@@ -251,13 +258,17 @@ class UpscaleTaskService : Service() {
                 putExtra(EXTRA_TILE, request.tile)
                 putExtra(EXTRA_OVERLAP, request.overlap)
                 putExtra(EXTRA_THREADS, request.threads)
+                putExtra(EXTRA_OPTIONS, request.options)
             }
             ContextCompat.startForegroundService(context, intent)
         }
 
         fun cancel(context: Context) {
             val intent = Intent(context, UpscaleTaskService::class.java).setAction(ACTION_CANCEL)
-            runCatching { context.startService(intent) }
+            try {
+                context.startService(intent)
+            } catch (_: Throwable) {
+            }
         }
 
         private fun Intent.toRequest(): UpscaleRequest? {
@@ -274,6 +285,7 @@ class UpscaleTaskService : Service() {
                 tile = getIntExtra(EXTRA_TILE, 256),
                 overlap = getIntExtra(EXTRA_OVERLAP, 16),
                 threads = getIntExtra(EXTRA_THREADS, 2),
+                options = getStringExtra(EXTRA_OPTIONS).orEmpty(),
             )
         }
     }
