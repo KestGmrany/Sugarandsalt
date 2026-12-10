@@ -1,5 +1,5 @@
--keep class westgerani.kestgmrany.sugarandsalt.upscale.NcnnBridge { *; }
--keepclasseswithmembernames class westgerani.kestgmrany.sugarandsalt.upscale.** { native <methods>; }
+-keep class westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnBridge { *; }
+-keepclasseswithmembernames class * { native <methods>; }
 
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
