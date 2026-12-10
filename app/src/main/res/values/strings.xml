@@ -96,6 +96,10 @@
     <string name="home_save_desc">The image will be saved to the Sugarandsalt folder in your gallery.</string>
     <string name="home_saved">Saved to gallery</string>
     <string name="home_stop_processing">Stop processing</string>
+    <string name="upscale_task_channel">Image processing</string>
+    <string name="upscale_task_title">Processing image</string>
+    <string name="upscale_task_text">Keep the app open until it finishes</string>
+    <string name="upscale_too_large">The output would be too large to process</string>
     <string name="home_stop_running">Stop</string>
     <string name="home_delete_image">Delete image</string>
     <string name="home_delete_image_title">Delete image?</string>

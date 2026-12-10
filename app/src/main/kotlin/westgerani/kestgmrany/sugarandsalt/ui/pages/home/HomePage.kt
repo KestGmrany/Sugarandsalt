@@ -169,6 +169,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.service.UpscaleTaskService
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
 
 private val ToolbarBottomInset = 56.dp
@@ -557,29 +558,45 @@ fun HomePage(
         if (runToken == 0) return@LaunchedEffect
         val source = imageState.bitmap ?: return@LaunchedEffect
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
+        val outputPixels = source.width.toLong() * model.scale * source.height.toLong() * model.scale
+        if (outputPixels * 4L > upscaleMemoryBudget()) {
+            Toast.makeText(context, context.getString(R.string.upscale_too_large), Toast.LENGTH_LONG).show()
+            return@LaunchedEffect
+        }
         running = true
         processingProgress = 0f
         imageState.mattingBase = null
         mattingDim.snapTo(0f)
         mattingBright.snapTo(0f)
+        UpscaleTaskService.start(context)
+        var reportedPercent = -1
         delay(ProcessingSceneEnterMillis)
-        val output = withContext(Dispatchers.IO) {
-            runCatching {
-                val upscaler = UpscalerFactory.create(
-                    model = model,
-                    ncnnOptions = appState.toNcnnOptions(),
-                )
-                upscaler.use {
-                    it.upscale(source) { value ->
-                        val now = System.nanoTime()
-                        if (processingReportAt != 0L) {
-                            processingInterval = (now - processingReportAt).coerceAtLeast(0L)
+        val output = try {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val upscaler = UpscalerFactory.create(
+                        model = model,
+                        ncnnOptions = appState.toNcnnOptions(),
+                    )
+                    upscaler.use {
+                        it.upscale(source) { value ->
+                            val now = System.nanoTime()
+                            if (processingReportAt != 0L) {
+                                processingInterval = (now - processingReportAt).coerceAtLeast(0L)
+                            }
+                            processingReportAt = now
+                            processingProgress = value.coerceIn(0f, 1f)
+                            val percent = (processingProgress * 100f).toInt()
+                            if (percent != reportedPercent) {
+                                reportedPercent = percent
+                                UpscaleTaskService.progress(context, percent)
+                            }
                         }
-                        processingReportAt = now
-                        processingProgress = value.coerceIn(0f, 1f)
                     }
-                }
-            }.getOrNull()
+                }.getOrNull()
+            }
+        } finally {
+            UpscaleTaskService.stop(context)
         }
         if (output != null) {
             processingSwap = true
@@ -1556,3 +1573,5 @@ private fun cropAlphaBounds(bitmap: Bitmap): Bitmap {
     val bounds = alphaBounds(bitmap) ?: return bitmap
     return Bitmap.createBitmap(bitmap, bounds[0], bounds[1], bounds[2], bounds[3])
 }
+
+private fun upscaleMemoryBudget(): Long = (Runtime.getRuntime().maxMemory() * 0.5).toLong()
