@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -142,7 +141,10 @@ private fun ProcessingSettingsContent(
                             updateAppState { state -> state.copy(mattingAutoCrop = value) }
                         },
                     )
-                    HorizontalDivider()
+                }
+                Card(
+                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                ) {
                     SwitchPreference(
                         title = stringResource(R.string.processing_keep_screen_on),
                         checked = appState.keepScreenOnWhileRunning,
