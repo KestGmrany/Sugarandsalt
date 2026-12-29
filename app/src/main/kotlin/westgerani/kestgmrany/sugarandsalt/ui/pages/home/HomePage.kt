@@ -183,6 +183,7 @@ private const val ProcessingSceneDimHoldMillis = 140L
 private const val ProcessingSceneBrightUpMillis = 240
 private const val ProcessingSceneBrightDownMillis = 320
 private const val ProcessingSceneBrightGain = 0.15f
+private const val ProcessingUpscaleSceneAlpha = 0.12f
 private const val MattingDimEnterMillis = 360
 private const val MattingCropAlphaThreshold = 8
 private val CardVerticalGap = 12.dp
@@ -437,6 +438,8 @@ fun HomePage(
     val processingBlur = remember { Animatable(0f) }
     val processingDim = remember { Animatable(0f) }
     val processingBright = remember { Animatable(0f) }
+    // Shared processing veil; upscale keeps it thin instead of blacking the picture out.
+    val sceneVeil = { if (mattingRunning) processingScene.value else processingScene.value * ProcessingUpscaleSceneAlpha }
     // Counts how many times a matting run has landed a finished frame.
     var sceneShown by remember { mutableIntStateOf(0) }
 
@@ -445,14 +448,15 @@ fun HomePage(
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
-            // Only cutout dims and flashes its own frame; upscaling keeps the picture on screen.
+            // Cutout dims its frame and flashes it back; upscale gets a faint veil instead so the
+            // picture stays readable while the tiles are worked through.
             if (mattingRunning) {
                 launch {
                     processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
                 }
-                launch {
-                    processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
-                }
+            }
+            launch {
+                processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
             }
         } else {
             if (mattingRunning || processingScene.value > 0.001f || processingBlur.value > 0.001f) {
@@ -970,7 +974,7 @@ fun HomePage(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .graphicsLayer { alpha = processingScene.value }
+                                    .graphicsLayer { alpha = sceneVeil() }
                                     .background(Color.Black),
                             )
                             Box(
