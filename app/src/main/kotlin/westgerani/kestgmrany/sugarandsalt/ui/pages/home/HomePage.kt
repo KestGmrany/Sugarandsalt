@@ -141,7 +141,6 @@ import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
-import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
@@ -149,7 +148,6 @@ import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Photos
-import top.yukonga.miuix.kmp.icon.symbol.Redo
 import top.yukonga.miuix.kmp.icon.symbol.Replace
 import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.Tune
@@ -203,7 +201,7 @@ private val CardVerticalGap = 12.dp
 
 private enum class PendingDialog { Delete, Save }
 
-private enum class ToolbarAction { Add, Play, Pause }
+private enum class ToolbarAction { Add, Play, Pause, Undo }
 
 private data class OutputFormat(
     val label: String,
@@ -493,12 +491,6 @@ fun HomePage(
         processingDrain.animateTo(1f - progress, tween(duration, easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
-    // Result state: the processed frame is on screen and can be undone / redone.
-    var resultState by remember { mutableStateOf(false) }
-    var undoRequest by remember { mutableIntStateOf(0) }
-    var redoRequest by remember { mutableIntStateOf(0) }
-    // The processed frame stays around so redo can bring it back without re-running the model.
-    var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var segmentSource by remember { mutableStateOf<Bitmap?>(null) }
     var segmentResult by remember { mutableStateOf<Bitmap?>(null) }
     var segmentRunning by remember { mutableStateOf(false) }
@@ -509,7 +501,6 @@ fun HomePage(
         segmentResult = null
         segmentRunning = false
         segmentClosing = false
-        resultState = false
     }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
@@ -602,8 +593,6 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            processedBitmap = output
-            resultState = true
         }
         running = false
     }
@@ -645,29 +634,10 @@ fun HomePage(
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
 
+    var undoRequest by remember { mutableIntStateOf(0) }
     var undoSwap by remember { mutableStateOf(false) }
     var undoOverlay by remember { mutableStateOf<Bitmap?>(null) }
     val undoAlpha = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    val closeResult: () -> Unit = {
-        if (!running && !segmentRunning) {
-            segmentResult = null
-            segmentSource = null
-            segmentClosing = false
-            processedBitmap = null
-            resultState = false
-            undoRequest = 0
-            redoRequest = 0
-            imageState.bitmap = imageState.originalBitmap
-            imageState.revealed = false
-            imageState.processed = false
-            imageState.mattingBase = null
-            scope.launch {
-                mattingDim.snapTo(0f)
-                mattingBright.snapTo(0f)
-            }
-        }
-    }
     LaunchedEffect(undoRequest) {
         if (undoRequest == 0) return@LaunchedEffect
         segmentResult = null
@@ -680,28 +650,14 @@ fun HomePage(
         undoAlpha.snapTo(1f)
         undoOverlay = shownBitmap
         undoSwap = true
-        processedBitmap = imageState.bitmap
         imageState.bitmap = original
         imageState.revealed = false
         imageState.processed = false
-        resultState = false
         undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
         undoOverlay = null
         imageState.mattingBase = null
     }
-    LaunchedEffect(redoRequest) {
-        if (redoRequest == 0) return@LaunchedEffect
-        val processed = processedBitmap ?: return@LaunchedEffect
-        undoAlpha.snapTo(1f)
-        undoOverlay = shownBitmap
-        undoSwap = true
-        imageState.bitmap = processed
-        imageState.revealed = true
-        imageState.processed = true
-        resultState = true
-        undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
-        undoOverlay = null
-    }
+    val scope = rememberCoroutineScope()
     var shownPick by remember { mutableIntStateOf(0) }
     LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
         val target = sceneBitmap
@@ -838,34 +794,7 @@ fun HomePage(
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
-                        AnimatedContent(
-                            targetState = resultState,
-                            transitionSpec = {
-                                (fadeIn(tween(ToolbarShiftMillis)) + scaleIn(initialScale = 0.9f, animationSpec = tween(ToolbarShiftMillis))) togetherWith
-                                    (fadeOut(tween(ToolbarShiftMillis)) + scaleOut(targetScale = 0.9f, animationSpec = tween(ToolbarShiftMillis)))
-                            },
-                            label = "topBarNav",
-                        ) { inResult ->
-                        if (inResult) {
-                            Row(
-                                modifier = Modifier
-                                    .padding(start = 16.dp)
-                                    .height(GlassTopAppBarDefaults.ButtonSize),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                GlassTipIconButton(
-                                    onClick = { closeResult() },
-                                    tooltip = stringResource(R.string.common_close),
-                                    size = GlassTopAppBarDefaults.ButtonSize,
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-                                        contentDescription = stringResource(R.string.common_close),
-                                        modifier = Modifier.size(28.dp),
-                                    )
-                                }
-                            }
-                        } else Row(
+                        Row(
                             modifier = Modifier
                                 .padding(start = 16.dp)
                                 .height(GlassTopAppBarDefaults.ButtonSize)
@@ -901,48 +830,8 @@ fun HomePage(
                                 )
                             }
                         }
-                        }
                     },
                     actions = {
-                        AnimatedContent(
-                            targetState = resultState,
-                            transitionSpec = {
-                                (fadeIn(tween(ToolbarShiftMillis)) + scaleIn(initialScale = 0.9f, animationSpec = tween(ToolbarShiftMillis))) togetherWith
-                                    (fadeOut(tween(ToolbarShiftMillis)) + scaleOut(targetScale = 0.9f, animationSpec = tween(ToolbarShiftMillis)))
-                            },
-                            label = "topBarActions",
-                        ) { inResult ->
-                        if (inResult) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                GlassTipIconButton(
-                                    onClick = { if (!running && !segmentRunning) undoRequest += 1 },
-                                    tooltip = stringResource(R.string.home_undo),
-                                    size = GlassTopAppBarDefaults.ButtonSize,
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Symbol.Undo.toImageVector(),
-                                        contentDescription = stringResource(R.string.home_undo),
-                                        modifier = Modifier.size(28.dp).alpha(
-                                            if (imageState.processed && !running) 1f else 0.38f,
-                                        ),
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                GlassTipIconButton(
-                                    onClick = { if (!running && !segmentRunning) redoRequest += 1 },
-                                    tooltip = stringResource(R.string.home_redo),
-                                    size = GlassTopAppBarDefaults.ButtonSize,
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Symbol.Redo.toImageVector(),
-                                        contentDescription = stringResource(R.string.home_redo),
-                                        modifier = Modifier.size(28.dp).alpha(
-                                            if (!imageState.processed && processedBitmap != null && !running) 1f else 0.38f,
-                                        ),
-                                    )
-                                }
-                            }
-                        } else {
                         GlassTipIconButton(
                             onClick = { if (!mattingModel) showTunePopup = !showTunePopup },
                             tooltip = stringResource(R.string.home_output_settings),
@@ -980,8 +869,6 @@ fun HomePage(
                                     .size(28.dp)
                                     .glassPopupAnchorContent(moreMenuAnchor),
                             )
-                        }
-                        }
                         }
                     },
                 )
@@ -1127,8 +1014,6 @@ fun HomePage(
                                     onResult = { result ->
                                         segmentResult = result
                                         segmentRunning = false
-                                        processedBitmap = result
-                                        resultState = true
                                     },
                                     onClosed = {
                                         segmentSource = null
@@ -1222,6 +1107,9 @@ fun HomePage(
                             }
                             TooltipIconButton(
                                 tooltip = when {
+                                    segmentResult != null && !running && !segmentRunning ->
+                                        stringResource(R.string.home_undo)
+                                    imageState.processed && !running -> stringResource(R.string.home_undo)
                                     imageState.uri == null -> stringResource(R.string.home_add_image)
                                     running || segmentRunning -> stringResource(R.string.home_stop_processing)
                                     mattingModel -> stringResource(R.string.home_cutout)
@@ -1229,6 +1117,11 @@ fun HomePage(
                                 },
                                 onClick = {
                                     when {
+                                        segmentResult != null && !running && !segmentRunning -> {
+                                            segmentResult = null
+                                            segmentClosing = true
+                                        }
+                                        imageState.processed && !running -> undoRequest += 1
                                         imageState.uri == null -> mediaPicker.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                         )
@@ -1249,7 +1142,14 @@ fun HomePage(
                                         else -> runToken += 1
                                     }
                                 },
-                                enabled = if (running || segmentRunning) true else canRun,
+                                enabled = if (
+                                    (imageState.processed && !running) ||
+                                    (segmentResult != null && !running && !segmentRunning)
+                                ) {
+                                    true
+                                } else {
+                                    canRun
+                                },
                             ) {
                                 Box(
                                     modifier = Modifier.size(28.dp),
@@ -1257,6 +1157,9 @@ fun HomePage(
                                 ) {
                                     AnimatedContent(
                                         targetState = when {
+                                            segmentResult != null && !running && !segmentRunning ->
+                                                ToolbarAction.Undo
+                                            imageState.processed && !running -> ToolbarAction.Undo
                                             imageState.uri == null -> ToolbarAction.Add
                                             running || segmentRunning -> ToolbarAction.Pause
                                             else -> ToolbarAction.Play
@@ -1277,11 +1180,13 @@ fun HomePage(
                                                 ToolbarAction.Add -> MiuixIcons.Symbol.Add.toImageVector()
                                                 ToolbarAction.Play -> MiuixIcons.Symbol.Play.toImageVector()
                                                 ToolbarAction.Pause -> MiuixIcons.Symbol.Pause.toImageVector()
+                                                ToolbarAction.Undo -> MiuixIcons.Symbol.Undo.toImageVector()
                                             },
                                             contentDescription = when (action) {
                                                 ToolbarAction.Add -> stringResource(R.string.home_upload_image)
                                                 ToolbarAction.Play -> stringResource(R.string.home_run)
                                                 ToolbarAction.Pause -> stringResource(R.string.home_stop_running)
+                                                ToolbarAction.Undo -> stringResource(R.string.home_undo)
                                             },
                                             tint = MiuixTheme.colorScheme.onSurface,
                                             modifier = Modifier

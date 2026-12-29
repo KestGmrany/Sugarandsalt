@@ -54,6 +54,8 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_blur">Enable blur effects</string>
+    <string name="theme_navigation">Navigation</string>
+    <string name="theme_nav_style">Page transition style</string>
     <string name="model_task_upscale">Upscale</string>
     <string name="processing_matting">Matting</string>
     <string name="processing_auto_crop">Auto crop</string>
@@ -82,7 +84,6 @@
     <string name="common_save">Save</string>
     <string name="common_delete">Delete</string>
     <string name="common_more">More</string>
-    <string name="common_close">Close</string>
     <string name="home_upload_image">Upload image</string>
     <string name="home_save_image">Save image</string>
     <string name="home_save_image_title">Save image?</string>
@@ -98,7 +99,6 @@
     <string name="home_start">Start</string>
     <string name="home_cutout">Cut out</string>
     <string name="home_undo">Undo</string>
-    <string name="home_redo">Redo</string>
     <string name="segment_no_subject">No subject found</string>
     <string name="segment_no_model">Install a matting model first</string>
     <string name="home_no_image">No image uploaded</string>
