@@ -177,14 +177,12 @@ private const val ProcessingExitMillis = 120
 private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
 private const val ProcessingBlurRadius = 42f
-private const val ProcessingSceneDimAlpha = 0.15f
-private const val ProcessingSceneDimMillis = 320
-private const val ProcessingSceneDimHoldMillis = 140L
-private const val ProcessingSceneBrightUpMillis = 240
-private const val ProcessingSceneBrightDownMillis = 320
-private const val ProcessingSceneBrightGain = 0.15f
-private const val ProcessingUpscaleSceneAlpha = 0.12f
-private const val MattingDimEnterMillis = 360
+private const val ProcessingUpscaleVeil = 0.42f
+private const val ProcessingRevealDimMillis = 360
+private const val ProcessingRevealDimHoldMillis = 120L
+private const val ProcessingRevealBrightUpMillis = 240
+private const val ProcessingRevealBrightDownMillis = 320
+private const val ProcessingRevealBrightGain = 0.15f
 private const val MattingCropAlphaThreshold = 8
 private val CardVerticalGap = 12.dp
 
@@ -438,8 +436,8 @@ fun HomePage(
     val processingBlur = remember { Animatable(0f) }
     val processingDim = remember { Animatable(0f) }
     val processingBright = remember { Animatable(0f) }
-    // Shared processing veil; upscale keeps it thin instead of blacking the picture out.
-    val sceneVeil = { if (mattingRunning) processingScene.value else processingScene.value * ProcessingUpscaleSceneAlpha }
+    // Shared processing veil; both flows dim their frame the same way while the model runs.
+    val sceneVeil = { processingScene.value * ProcessingUpscaleVeil }
     // Counts how many times a matting run has landed a finished frame.
     var sceneShown by remember { mutableIntStateOf(0) }
 
@@ -448,12 +446,8 @@ fun HomePage(
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
-            // Cutout dims its frame and flashes it back; upscale gets a faint veil instead so the
-            // picture stays readable while the tiles are worked through.
-            if (mattingRunning) {
-                launch {
-                    processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
-                }
+            launch {
+                processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
             }
             launch {
                 processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
@@ -467,11 +461,17 @@ fun HomePage(
     }
     LaunchedEffect(sceneShown) {
         if (sceneShown == 0) return@LaunchedEffect
-        processingDim.animateTo(ProcessingSceneDimAlpha, tween(ProcessingSceneDimMillis, easing = LinearEasing))
-        delay(ProcessingSceneDimHoldMillis)
-        processingBright.animateTo(1f, tween(ProcessingSceneBrightUpMillis, easing = LinearEasing))
-        processingBright.animateTo(0f, tween(ProcessingSceneBrightDownMillis, easing = LinearEasing))
-        processingDim.animateTo(0f, tween(ProcessingSceneBrightDownMillis, easing = LinearEasing))
+        // Wait for the veil to clear, then dim the new frame and flash it back, same rhythm
+        // as the cutout reveal.
+        while (processingScene.value > 0.001f || processingBlur.value > 0.001f) {
+            delay(16)
+        }
+        delay(60)
+        processingDim.animateTo(1f, tween(ProcessingRevealDimMillis, easing = LinearEasing))
+        delay(ProcessingRevealDimHoldMillis)
+        processingBright.animateTo(1f, tween(ProcessingRevealBrightUpMillis, easing = LinearEasing))
+        processingBright.animateTo(0f, tween(ProcessingRevealBrightDownMillis, easing = LinearEasing))
+        processingDim.animateTo(0f, tween(ProcessingRevealBrightDownMillis, easing = LinearEasing))
     }
     LaunchedEffect(processingProgress, running) {
         if (!running) return@LaunchedEffect
@@ -584,11 +584,11 @@ fun HomePage(
         }
         if (output != null) {
             processingSwap = true
-            imageState.mattingBase = if (model.isMatting) source else null
+            imageState.mattingBase = source
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            if (model.isMatting) sceneShown += 1
+            sceneShown += 1
         }
         running = false
     }
@@ -640,7 +640,7 @@ fun HomePage(
         segmentSource = null
         val original = imageState.originalBitmap ?: return@LaunchedEffect
         if (processingDim.value > 0.001f) {
-            processingDim.animateTo(0f, tween(MattingDimEnterMillis, easing = LinearEasing))
+            processingDim.animateTo(0f, tween(ProcessingRevealDimMillis, easing = LinearEasing))
         }
         processingBright.snapTo(0f)
         undoAlpha.snapTo(1f)
@@ -938,7 +938,7 @@ fun HomePage(
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 colorFilter = if (processingBright.value > 0.001f) {
-                                    val scale = 1f + ProcessingSceneBrightGain * processingBright.value
+                                    val scale = 1f + ProcessingRevealBrightGain * processingBright.value
                                     ColorFilter.colorMatrix(
                                         ColorMatrix().apply { setToScale(scale, scale, scale, 1f) },
                                     )
