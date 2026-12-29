@@ -46,6 +46,7 @@ class SegmentRenderer(private val context: Context) {
     private var quadBuffer = 0
     private var pathBuffer = 0
     private var pathVertexCount = 0
+    private var frameOnly = false
     private var pathRanges = IntArray(0)
 
     private var cropTexture = 0
@@ -176,7 +177,25 @@ class SegmentRenderer(private val context: Context) {
         GLES30.glUniformMatrix4fv(location(locations, program, "uMatrix"), 1, false, matrix, 0)
     }
 
+    // Frame-only mode: the glow pass is driven by a full-frame quad instead of a subject path,
+    // so the reveal animation can be reused without a matte.
+    fun setFrame(bitmap: Bitmap) {
+        if (cropTexture != 0) {
+            GLES30.glDeleteTextures(1, intArrayOf(cropTexture), 0)
+            cropTexture = 0
+        }
+        cropTexture = loadTexture(bitmap, false)
+        frameOnly = true
+        maxLength = 0f
+        lineLength = 0f
+        highlightWidth = 4f
+        pathVertexCount = 0
+        udfDirty = true
+        Log.d("SegmentGl", "frame ${bitmap.width}x${bitmap.height}")
+    }
+
     fun setSubject(bitmap: Bitmap, geometry: SegmentPath.Geometry) {
+        frameOnly = false
         if (cropTexture != 0) {
             GLES30.glDeleteTextures(1, intArrayOf(cropTexture), 0)
             cropTexture = 0
@@ -217,7 +236,7 @@ class SegmentRenderer(private val context: Context) {
         val vBlur = vBlurTarget ?: return
         val udfA = udfTargetA ?: return
         val udfB = udfTargetB ?: return
-        if (cropTexture == 0 || pathVertexCount == 0) {
+        if (cropTexture == 0 || (pathVertexCount == 0 && !frameOnly)) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glViewport(0, 0, viewWidth, viewHeight)
             GLES30.glClearColor(0f, 0f, 0f, 0f)
@@ -253,6 +272,9 @@ class SegmentRenderer(private val context: Context) {
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glClearColor(0f, 0f, 0f, 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        if (frameOnly) {
+            // No subject outline to draw, the glow pass below is already driven by the full frame.
+        } else {
         GLES30.glUseProgram(pathProgram)
         GLES30.glUniform1f(location(pathLocations, pathProgram, "uProgress"), pathProgress)
         GLES30.glUniform1f(location(pathLocations, pathProgram, "uLineAlpha"), value)
@@ -274,6 +296,7 @@ class SegmentRenderer(private val context: Context) {
         GLES30.glCullFace(GLES30.GL_BACK)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, pathVertexCount)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
+        }
 
         hBlur.bind()
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)

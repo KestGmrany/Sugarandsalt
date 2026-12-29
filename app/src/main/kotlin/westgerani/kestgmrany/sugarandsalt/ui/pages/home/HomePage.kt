@@ -173,7 +173,9 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.viewinterop.AndroidView
 import westgerani.kestgmrany.sugarandsalt.R
+import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentEffectView
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
 
 private val ToolbarBottomInset = 56.dp
@@ -186,16 +188,6 @@ private const val ProcessingExitMillis = 120
 private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
 private const val ProcessingBlurRadius = 42f
-private const val ProcessingParticleEnterMillis = 220
-private const val ProcessingParticleDelayMillis = 260
-private const val ProcessingParticleMillis = 9000
-private const val ProcessingParticleDefault = 36
-private const val ProcessingUpscaleVeil = 0.42f
-private const val ProcessingRevealDimMillis = 360
-private const val ProcessingRevealDimHoldMillis = 120L
-private const val ProcessingRevealBrightUpMillis = 240
-private const val ProcessingRevealBrightDownMillis = 320
-private const val ProcessingRevealBrightGain = 0.15f
 private const val MattingCropAlphaThreshold = 8
 private val CardVerticalGap = 12.dp
 
@@ -447,59 +439,19 @@ fun HomePage(
     val processingDrain = remember { Animatable(1f) }
     val processingScene = remember { Animatable(0f) }
     val processingBlur = remember { Animatable(0f) }
-    val processingDim = remember { Animatable(0f) }
-    val processingBright = remember { Animatable(0f) }
-    val processingParticles = remember { Animatable(0f) }
-    // Shared processing veil; both flows dim their frame the same way while the model runs.
-    val sceneVeil = { processingScene.value * ProcessingUpscaleVeil }
-    // Counts how many times a matting run has landed a finished frame.
-    var sceneShown by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
-            // Cutout also blurs the frame it sits on; upscaling keeps sharp tiles underneath.
-            if (mattingRunning) {
-                launch {
-                    processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
-                }
-            }
-            launch {
-                processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
-            }
-            launch {
-                processingParticles.animateTo(
-                    1f,
-                    tween(
-                        ProcessingParticleEnterMillis,
-                        delayMillis = ProcessingParticleDelayMillis,
-                        easing = LinearEasing,
-                    ),
-                )
-            }
+            // Both flows run the same native effect, driven by SegmentEffectView.
         } else {
             if (mattingRunning || processingScene.value > 0.001f || processingBlur.value > 0.001f) {
                 processingBlur.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
                 processingScene.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
             }
-            processingParticles.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
         }
-    }
-    LaunchedEffect(sceneShown) {
-        if (sceneShown == 0) return@LaunchedEffect
-        // Upscale has no subject, so the reveal is done in Compose: wait for the veil to clear,
-        // then dim the finished frame and flash it back, same rhythm as the cutout reveal.
-        while (processingScene.value > 0.001f || processingBlur.value > 0.001f) {
-            delay(16)
-        }
-        delay(60)
-        processingDim.animateTo(1f, tween(ProcessingRevealDimMillis, easing = LinearEasing))
-        delay(ProcessingRevealDimHoldMillis)
-        processingBright.animateTo(1f, tween(ProcessingRevealBrightUpMillis, easing = LinearEasing))
-        processingBright.animateTo(0f, tween(ProcessingRevealBrightDownMillis, easing = LinearEasing))
-        processingDim.animateTo(0f, tween(ProcessingRevealBrightDownMillis, easing = LinearEasing))
     }
     LaunchedEffect(processingProgress, running) {
         if (!running) return@LaunchedEffect
@@ -513,6 +465,7 @@ fun HomePage(
         processingDrain.animateTo(1f - progress, tween(duration, easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
+    var upscaleEffect by remember { mutableStateOf<SegmentEffectView?>(null) }
     var segmentSource by remember { mutableStateOf<Bitmap?>(null) }
     var segmentResult by remember { mutableStateOf<Bitmap?>(null) }
     var segmentRunning by remember { mutableStateOf(false) }
@@ -588,6 +541,7 @@ fun HomePage(
         running = true
         processingProgress = 0f
         imageState.mattingBase = null
+        upscaleEffect?.showParticles()
         delay(ProcessingSceneEnterMillis)
         val output = withContext(Dispatchers.IO) {
             runCatching {
@@ -616,7 +570,12 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            if (!mattingRunning) sceneShown += 1
+            if (!mattingRunning) {
+                upscaleEffect?.hideParticles()
+                upscaleEffect?.showFrame(output)
+            }
+        } else {
+            upscaleEffect?.fadeOutParticles()
         }
         running = false
     }
@@ -667,10 +626,6 @@ fun HomePage(
         segmentResult = null
         segmentSource = null
         val original = imageState.originalBitmap ?: return@LaunchedEffect
-        if (processingDim.value > 0.001f) {
-            processingDim.animateTo(0f, tween(ProcessingRevealDimMillis, easing = LinearEasing))
-        }
-        processingBright.snapTo(0f)
         undoAlpha.snapTo(1f)
         undoOverlay = shownBitmap
         undoSwap = true
@@ -693,8 +648,6 @@ fun HomePage(
             shownSource = null
             imageState.originalBitmap = null
             imageState.mattingBase = null
-            processingDim.snapTo(0f)
-            processingBright.snapTo(0f)
             shownPick = pickToken
             return@LaunchedEffect
         }
@@ -743,8 +696,6 @@ fun HomePage(
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (repick || sceneSource != shownSource) {
             imageState.mattingBase = null
-            processingDim.snapTo(0f)
-            processingBright.snapTo(0f)
             scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
             shownBitmap = target
             shownSource = sceneSource
@@ -965,14 +916,6 @@ fun HomePage(
                                 bitmap = bitmap.asImageBitmap(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
-                                colorFilter = if (processingBright.value > 0.001f) {
-                                    val scale = 1f + ProcessingRevealBrightGain * processingBright.value
-                                    ColorFilter.colorMatrix(
-                                        ColorMatrix().apply { setToScale(scale, scale, scale, 1f) },
-                                    )
-                                } else {
-                                    null
-                                },
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
@@ -999,23 +942,13 @@ fun HomePage(
                                         },
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = sceneVeil() }
-                                    .background(Color.Black),
-                            )
-                            ProcessingParticles(
-                                progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
-                                presence = { processingParticles.value },
-                                active = running,
-                                count = ProcessingParticleDefault,
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = processingDim.value }
-                                    .background(Color.Black),
+                            // The processing effect (particles + dim + reveal) is the same native
+                            // SegmentEffectView the cutout path uses; upscale just has no subject.
+                            AndroidView(
+                                factory = { ctx ->
+                                    SegmentEffectView(ctx).also { upscaleEffect = it }
+                                },
+                                modifier = Modifier.fillMaxSize(),
                             )
                             segmentSource?.let { source ->
                                 SegmentOverlay(
@@ -1479,68 +1412,6 @@ fun HomePage(
                 }
             }
         }
-        }
-    }
-}
-
-// Cheap deterministic hash: the same seed always yields the same value between 0 and 1, which keeps
-// the particle field stable across recompositions without allocating random state.
-private fun particleHash(seed: Int): Float {
-    var value = seed * 1103515245 + 12345
-    value = value xor (value shr 13)
-    value *= 1274126177
-    return ((value and 0x7FFFFFFF) % 10000) / 10000f
-}
-
-private class ProcessingTimeHolder(var value: Float = 0f)
-
-@Composable
-private fun ProcessingParticles(
-    progress: () -> Float,
-    presence: () -> Float,
-    active: Boolean,
-    count: Int,
-) {
-    val transition = rememberInfiniteTransition(label = "processingParticles")
-    val frame = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(ProcessingParticleMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "processingParticleFrame",
-    )
-    val baseNanos = remember { System.nanoTime() }
-    val held = remember { ProcessingTimeHolder() }
-    Canvas(modifier = Modifier.fillMaxSize().clipToBounds()) {
-        frame.value
-        val elapsedSeconds = if (active) {
-            ((System.nanoTime() - baseNanos) / 1_000_000_000f).also { held.value = it }
-        } else {
-            held.value
-        }
-        val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
-        repeat(count) { index ->
-            val rate = 0.40f + particleHash(index * 13 + 5) * 0.20f
-            val offset = particleHash(index * 29 + 11)
-            val clock = elapsedSeconds * rate + offset
-            val cycle = clock.toInt()
-            val phase = clock - cycle
-            val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f).pow(0.7f) * fade * 0.85f
-            if (alpha > 0.02f) {
-                val seed = cycle * 97 + index * 31
-                val x = size.width * particleHash(seed)
-                val y = size.height * particleHash(seed + 17)
-                val sizeRatio = particleHash(seed + 41)
-                val baseRadius = (0.5f + sizeRatio * sizeRatio * 2.2f) * density
-                val radius = baseRadius * (0.35f + 0.85f * sin(phase * PI.toFloat()))
-                drawCircle(
-                    color = Color.White.copy(alpha = alpha),
-                    radius = radius,
-                    center = Offset(x, y),
-                )
-            }
         }
     }
 }
