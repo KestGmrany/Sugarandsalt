@@ -64,15 +64,12 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "4.5.1"
+            version = "4.5.2"
         }
     }
 }
 
 aboutLibraries {
-    collect {
-        configPath = file("config")
-    }
     export {
         outputFile = file("src/main/assets/aboutlibraries.json")
         prettyPrint = true

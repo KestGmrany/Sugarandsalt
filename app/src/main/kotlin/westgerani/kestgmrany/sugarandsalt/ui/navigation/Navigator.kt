@@ -30,12 +30,10 @@ import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.Log
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.models.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.about.AboutPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.ncnn.NcnnSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxModelSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.processing.ProcessingSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.SettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.storage.StorageUsagePage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.theme.ThemeSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.about.ThirdPartyLicensesPage
 
@@ -101,9 +99,6 @@ internal fun AppNavHost(
         entry<Route.Settings>(swipeDismiss = swipeBackDirection) {
             SettingsPage(padding = padding)
         }
-        entry<Route.NcnnSettings>(swipeDismiss = swipeBackDirection) {
-            NcnnSettingsPage(padding = padding)
-        }
         entry<Route.OnnxSettings>(swipeDismiss = swipeBackDirection) {
             OnnxSettingsPage(padding = padding)
         }
@@ -118,9 +113,6 @@ internal fun AppNavHost(
         }
         entry<Route.ProcessingSettings>(swipeDismiss = swipeBackDirection) {
             ProcessingSettingsPage(padding = padding)
-        }
-        entry<Route.StorageUsage>(swipeDismiss = swipeBackDirection) {
-            StorageUsagePage(padding = padding)
         }
         entry<Route.ThirdPartyLicenses>(swipeDismiss = swipeBackDirection) {
             ThirdPartyLicensesPage(padding = padding)

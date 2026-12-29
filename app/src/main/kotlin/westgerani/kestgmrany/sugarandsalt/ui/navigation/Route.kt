@@ -31,9 +31,6 @@ sealed interface Route : NavKey {
     data object Settings : Route
 
     @Serializable
-    data object NcnnSettings : Route
-
-    @Serializable
     data object OnnxSettings : Route
 
     @Serializable
@@ -47,9 +44,6 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object ProcessingSettings : Route
-
-    @Serializable
-    data object StorageUsage : Route
 
     @Serializable
     data object ThirdPartyLicenses : Route

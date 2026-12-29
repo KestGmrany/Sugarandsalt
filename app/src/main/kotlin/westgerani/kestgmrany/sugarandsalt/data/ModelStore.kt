@@ -44,8 +44,6 @@ data class UpscaleModel(
 
     val scale: Int get() = variant.scale ?: manifest.scale
 
-    val isNcnn: Boolean get() = manifest.engine.equals("ncnn", ignoreCase = true)
-
     val isMatting: Boolean get() = manifest.task.equals("matting", ignoreCase = true)
 
     val sizeBytes: Long get() = modelFile.length() + (weightsFile?.length() ?: 0L)
@@ -117,7 +115,7 @@ object ModelStore {
             val declared = WeightPrecision.normalize(variant.weightPrecision)
                 ?: WeightPrecision.normalize(manifest.weightPrecision)
             val detected = if (declared == null) {
-                WeightPrecision.detect(manifest.engine, modelFile)
+                WeightPrecision.detect(modelFile)
             } else {
                 null
             }

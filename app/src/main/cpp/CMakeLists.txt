@@ -4,23 +4,11 @@ project(sugarandsalt C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(NCNN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
-set(NCNN_ABI_DIR "${NCNN_ROOT}/libs/ncnn/${ANDROID_ABI}")
-
-add_library(ncnn SHARED IMPORTED)
-set_target_properties(
-    ncnn
-    PROPERTIES
-    IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libncnn.so"
-    INTERFACE_INCLUDE_DIRECTORIES "${NCNN_ABI_DIR}/include/ncnn"
-)
-
-add_library(sugarandsalt SHARED NcnnUpscaler.cpp NnapiProbe.cpp LogRedirect.cpp)
+add_library(sugarandsalt SHARED NnapiProbe.cpp LogRedirect.cpp)
 
 target_link_libraries(
     sugarandsalt
     PRIVATE
-    ncnn
     android
     dl
     log

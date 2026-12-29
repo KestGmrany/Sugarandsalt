@@ -46,25 +46,17 @@ object WeightPrecision {
 
     private val cache = HashMap<String, String>()
 
-    fun detect(engine: String, modelFile: File): String? {
+    fun detect(modelFile: File): String? {
         val key = modelFile.absolutePath + "|" + modelFile.length() + "|" + modelFile.lastModified()
         synchronized(cache) {
             cache[key]?.let { return it.ifEmpty { null } }
         }
-        val value = if (engine.equals("ncnn", ignoreCase = true)) {
-            detectNcnn(modelFile)
-        } else {
-            detectOnnx(modelFile)
-        }
+        val value = detectOnnx(modelFile)
         synchronized(cache) {
             cache[key] = value.orEmpty()
         }
         return value
     }
-
-    private fun detectNcnn(paramFile: File): String? = runCatching {
-        if (paramFile.readText().contains("int8_scale_term")) Int8 else null
-    }.getOrNull()
 
     private fun detectOnnx(modelFile: File): String? = runCatching {
         val length = modelFile.length()

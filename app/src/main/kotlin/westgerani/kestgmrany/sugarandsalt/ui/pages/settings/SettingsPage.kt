@@ -162,11 +162,6 @@ private fun SettingsContent(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
-                        title = "NCNN",
-                        summary = stringResource(R.string.settings_ncnn_desc),
-                        onClick = { navigator.push(Route.NcnnSettings) },
-                    )
-                    ArrowPreference(
                         title = "ONNX Runtime",
                         summary = stringResource(R.string.settings_onnx_desc),
                         onClick = { navigator.push(Route.OnnxSettings) },
@@ -178,10 +173,6 @@ private fun SettingsContent(
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_storage),
-                        onClick = { navigator.push(Route.StorageUsage) },
-                    )
                     ArrowPreference(
                         title = stringResource(R.string.settings_about),
                         onClick = { navigator.push(Route.About) },

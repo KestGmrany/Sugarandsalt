@@ -40,7 +40,7 @@ object DiagLog {
         if (logPath != null) return
         val file = File(logDir(context), "log_" + nameStamp.format(Date()) + ".log")
         file.parentFile?.mkdirs()
-        // ORT and ncnn log to the process stderr, which Android does not route anywhere, so
+        // ORT logs to the process stderr, which Android does not route anywhere, so
         // a JNI helper reopens fd 2 onto this file once per launch. That is what makes the
         // log level / verbosity settings produce visible output at all.
         logPath = file.absolutePath

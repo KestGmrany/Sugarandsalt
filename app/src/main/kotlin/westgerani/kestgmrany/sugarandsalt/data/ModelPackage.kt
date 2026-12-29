@@ -24,7 +24,6 @@ import android.provider.OpenableColumns
 import westgerani.kestgmrany.sugarandsalt.R
 import java.io.File
 import java.util.zip.ZipFile
-import westgerani.kestgmrany.sugarandsalt.upscale.ncnn.NcnnUpscaler
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 
 sealed interface ModelImportResult {
@@ -80,7 +79,6 @@ object ModelPackage {
             if (variants.size > 16) {
                 return ModelPrepareResult.Failure(context.getString(R.string.model_err_too_many_variants))
             }
-            val isNcnn = manifest.engine.equals("ncnn", ignoreCase = true)
             val names = ArrayList<String>(variants.size)
             var primaryModelFile: File? = null
             variants.forEach { variant ->
@@ -94,37 +92,23 @@ object ModelPackage {
                 if (primaryModelFile == null) {
                     primaryModelFile = modelFile
                 }
-                if (isNcnn) {
-                    val weightsName = files.weights
-                        ?: return ModelPrepareResult.Failure(context.getString(R.string.model_err_ncnn_no_bin, files.model))
-                    val weightsFile = File(root, weightsName)
-                    if (!weightsFile.isFile) {
-                        return ModelPrepareResult.Failure(context.getString(R.string.model_err_weights_missing, weightsName))
+                files.external.forEach { name ->
+                    if (!File(root, name).isFile) {
+                        return ModelPrepareResult.Failure(context.getString(R.string.model_err_external_missing, name))
                     }
-                    if (!NcnnUpscaler.probe(modelFile, weightsFile, 2)) {
-                        return ModelPrepareResult.Failure(
-                            context.getString(R.string.model_err_ncnn_load, files.model),
-                        )
-                    }
-                } else {
-                    files.external.forEach { name ->
-                        if (!File(root, name).isFile) {
-                            return ModelPrepareResult.Failure(context.getString(R.string.model_err_external_missing, name))
-                        }
-                    }
-                    val sessionError = verify(modelFile)
-                    if (sessionError != null) {
-                        return ModelPrepareResult.Failure(
-                            context.getString(R.string.model_err_onnx_load, files.model, sessionError),
-                        )
-                    }
+                }
+                val sessionError = verify(modelFile)
+                if (sessionError != null) {
+                    return ModelPrepareResult.Failure(
+                        context.getString(R.string.model_err_onnx_load, files.model, sessionError),
+                    )
                 }
             }
             keepRoot = true
             val declared = WeightPrecision.normalize(manifest.weightPrecision)
                 ?: variants.firstNotNullOfOrNull { WeightPrecision.normalize(it.weightPrecision) }
             val detected = if (declared == null) {
-                primaryModelFile?.let { WeightPrecision.detect(manifest.engine, it) }
+                primaryModelFile?.let { WeightPrecision.detect(it) }
             } else {
                 null
             }
@@ -212,7 +196,6 @@ object ModelPackage {
             if (variants.size > 16) {
                 return ModelImportResult.Failure(context.getString(R.string.model_err_too_many_variants))
             }
-            val isNcnn = manifest.engine.equals("ncnn", ignoreCase = true)
             variants.forEach { variant ->
                 val files = variant.files ?: manifest.files
                     ?: return ModelImportResult.Failure(context.getString(R.string.model_err_variant_no_files))
@@ -220,28 +203,14 @@ object ModelPackage {
                 if (!modelFile.isFile) {
                     return ModelImportResult.Failure(context.getString(R.string.model_err_model_missing, files.model))
                 }
-                if (isNcnn) {
-                    val weightsName = files.weights
-                        ?: return ModelImportResult.Failure(context.getString(R.string.model_err_ncnn_no_bin, files.model))
-                    val weightsFile = File(root, weightsName)
-                    if (!weightsFile.isFile) {
-                        return ModelImportResult.Failure(context.getString(R.string.model_err_weights_missing, weightsName))
+                files.external.forEach { name ->
+                    if (!File(root, name).isFile) {
+                        return ModelImportResult.Failure(context.getString(R.string.model_err_external_missing, name))
                     }
-                    if (!NcnnUpscaler.probe(modelFile, weightsFile, 2)) {
-                        return ModelImportResult.Failure(
-                            context.getString(R.string.model_err_ncnn_load, files.model),
-                        )
-                    }
-                } else {
-                    files.external.forEach { name ->
-                        if (!File(root, name).isFile) {
-                            return ModelImportResult.Failure(context.getString(R.string.model_err_external_missing, name))
-                        }
-                    }
-                    val sessionError = verify(modelFile)
-                    if (sessionError != null) {
-                        return ModelImportResult.Failure(context.getString(R.string.model_err_onnx_load, files.model, sessionError))
-                    }
+                }
+                val sessionError = verify(modelFile)
+                if (sessionError != null) {
+                    return ModelImportResult.Failure(context.getString(R.string.model_err_onnx_load, files.model, sessionError))
                 }
             }
 
@@ -420,16 +389,6 @@ object ModelPackage {
                 id = base,
                 name = base,
                 files = ModelFiles(model = onnx.name),
-            )
-        }
-        val param = files.firstOrNull { it.isFile && it.name.endsWith(".param", true) }
-        val bin = files.firstOrNull { it.isFile && it.name.endsWith(".bin", true) }
-        if (param != null && bin != null) {
-            return ModelManifest(
-                id = param.name.substringBeforeLast('.'),
-                name = param.name.substringBeforeLast('.'),
-                engine = "ncnn",
-                files = ModelFiles(model = param.name, weights = bin.name),
             )
         }
         return null

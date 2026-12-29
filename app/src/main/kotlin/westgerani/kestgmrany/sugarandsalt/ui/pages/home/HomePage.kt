@@ -159,7 +159,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
-import westgerani.kestgmrany.sugarandsalt.upscale.toNcnnOptions
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
@@ -568,7 +567,6 @@ fun HomePage(
             runCatching {
                 val upscaler = UpscalerFactory.create(
                     model = model,
-                    ncnnOptions = appState.toNcnnOptions(),
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
