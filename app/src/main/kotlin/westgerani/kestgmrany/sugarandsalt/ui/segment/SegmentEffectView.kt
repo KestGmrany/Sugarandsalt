@@ -66,39 +66,6 @@ class SegmentEffectView @JvmOverloads constructor(
         particleView.fadeOut()
     }
 
-    // Fade the field out without leaving the dim layer behind, for failed runs.
-    fun fadeOutParticles() {
-        particleView.fadeOut()
-        dimView.animate().cancel()
-        dimView.animate().alpha(0f).setDuration(320L).start()
-    }
-
-    // Reveal without a subject outline: dim the frame and flash it back, but never run the
-    // glow / scan pass that belongs to the cutout outline animation.
-    fun showFrameOnly(bitmap: Bitmap) {
-        dismissAnimator?.cancel()
-        dismissAnimator = null
-        post {
-            glView.visibility = VISIBLE
-            glView.submitPlainFrame(bitmap)
-            glView.startRendering()
-            startOutline()
-        }
-    }
-
-    // Same run and reveal rhythm as showSubject(), for frames that have no subject outline:
-    // the renderer draws the full frame and runs the glow pass without a path.
-    fun showFrame(bitmap: Bitmap) {
-        dismissAnimator?.cancel()
-        dismissAnimator = null
-        post {
-            glView.visibility = VISIBLE
-            glView.submitFrame(bitmap)
-            glView.startRendering()
-            startOutline()
-        }
-    }
-
     fun showSubject(bitmap: Bitmap, contours: List<FloatArray>) {
         dismissAnimator?.cancel()
         dismissAnimator = null
