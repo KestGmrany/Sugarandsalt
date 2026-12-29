@@ -108,9 +108,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.rememberCoroutineScope
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -466,6 +468,8 @@ fun HomePage(
     }
     var runToken by remember { mutableIntStateOf(0) }
     var upscaleEffect by remember { mutableStateOf<SegmentEffectView?>(null) }
+    val scope = rememberCoroutineScope()
+    var activeRun by remember { mutableStateOf<Job?>(null) }
     var segmentSource by remember { mutableStateOf<Bitmap?>(null) }
     var segmentResult by remember { mutableStateOf<Bitmap?>(null) }
     var segmentRunning by remember { mutableStateOf(false) }
@@ -543,7 +547,12 @@ fun HomePage(
         imageState.mattingBase = null
         upscaleEffect?.showParticles()
         delay(ProcessingSceneEnterMillis)
-        val output = withContext(Dispatchers.IO) {
+        // Run the model on the component scope: a recomposition must not cancel the work
+        // half way, and only an explicit stop may interrupt it.
+        var output: Bitmap? = null
+        var failure: String? = null
+        var finished: Bitmap? = null
+        val job = scope.launch(Dispatchers.IO) {
             runCatching {
                 val upscaler = UpscalerFactory.create(
                     model = model,
@@ -561,8 +570,18 @@ fun HomePage(
                     }
                 }
             }.onFailure {
-                DiagLog.event("upscale", "failed: ${it::class.java.simpleName}: ${it.message}")
-            }.getOrNull()
+                failure = "${it::class.java.simpleName}: ${it.message}"
+            }.getOrNull()?.let { finished = it }
+        }
+        activeRun = job
+        // Wait for the job without letting the run be cancelled by a composition change.
+        while (job.isActive) {
+            delay(16)
+        }
+        activeRun = null
+        output = finished
+        if (failure != null) {
+            DiagLog.event("upscale", "failed: $failure")
         }
         if (output != null) {
             processingSwap = true
@@ -1078,6 +1097,8 @@ fun HomePage(
                                                 segmentClosing = true
                                             }
                                             // Stopping a run has to stop what the run started.
+                                            activeRun?.cancel()
+                                            activeRun = null
                                             upscaleEffect?.release()
                                         }
                                         mattingModel -> {
