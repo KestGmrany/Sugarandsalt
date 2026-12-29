@@ -62,7 +62,6 @@ import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 
 private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)
-private val NavTransitionStyleOptions = listOf("Miuix", "AOSP")
 
 @Composable
 fun ThemeSettingsPage(
@@ -149,20 +148,6 @@ private fun ThemeSettingsContent(
                         title = stringResource(R.string.theme_blur),
                         checked = appState.blurEnabled,
                         onCheckedChange = { updateAppState { state -> state.copy(blurEnabled = it) } },
-                    )
-                }
-            }
-            item(key = "themeNavigation") {
-                SmallTitle(stringResource(R.string.theme_navigation))
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                ) {
-                    AdaptiveDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.theme_nav_style),
-                        items = NavTransitionStyleOptions,
-                        selectedIndex = appState.navTransitionStyle,
-                        onSelectedIndexChange = { updateAppState { state -> state.copy(navTransitionStyle = it) } },
                     )
                 }
             }

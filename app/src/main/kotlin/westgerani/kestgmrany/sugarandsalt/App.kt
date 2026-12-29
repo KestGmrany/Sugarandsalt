@@ -56,14 +56,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.data.State
 import westgerani.kestgmrany.sugarandsalt.data.StateStore
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.AppNavHost
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.CrossActivityTransition
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
-import westgerani.kestgmrany.sugarandsalt.ui.theme.isInDarkTheme
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalTopLayer
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayerHost
@@ -166,41 +164,23 @@ private fun AppShell(padding: PaddingValues) {
         LocalHomeImageState provides homeImageState,
     ) {
         val navCornerRadius = if (isWideScreen) 0.dp else rememberNavSystemCornerRadius()
-        val isCrossActivityStyle = state.navTransitionStyle == 1
         val backdropColor = MiuixTheme.colorScheme.surface
-        val isDarkTheme = isInDarkTheme()
-        // The "cross activity" style fakes an activity-to-activity switch: a wide corner clip,
-        // a stronger dim and a different transition. Plain styles keep a leading-only clip.
-        val effects = remember(
-            navCornerRadius,
-            isCrossActivityStyle,
-            backdropColor,
-            isDarkTheme,
-        ) {
+        val effects = remember(navCornerRadius, backdropColor) {
             NavDisplayEffects(
                 enableCornerClip = true,
-
-                cornerClipRadius = if (isCrossActivityStyle && navCornerRadius <= 0.dp) 32.dp else navCornerRadius,
-
-                cornerClipMode = if (isCrossActivityStyle) NavCornerClipMode.All else NavCornerClipMode.Leading,
-
-                dimAmount = when {
-                    isCrossActivityStyle -> if (isDarkTheme) 0.8f else 0.2f
-                    else -> 0.5f
-                },
+                cornerClipRadius = navCornerRadius,
+                cornerClipMode = NavCornerClipMode.Leading,
+                dimAmount = 0.5f,
                 blockInputDuringTransition = false,
-
                 backdropColor = backdropColor,
             )
         }
-
+        val navTransition = NavTransitions.MiuixDefault
         val swipeBackDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
             NavSwipeDirection.RightToLeft
         } else {
             NavSwipeDirection.LeftToRight
         }
-
-        val navTransition = if (isCrossActivityStyle) CrossActivityTransition else NavTransitions.MiuixDefault
 
         Box(
             modifier = Modifier

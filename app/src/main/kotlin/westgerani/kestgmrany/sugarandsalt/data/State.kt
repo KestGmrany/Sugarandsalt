@@ -71,7 +71,6 @@ data class State(
     val upscaleDisableQuantQdq: Boolean = false,
     val upscaleDisableDoubleQdq: Boolean = false,
     val upscaleDisableQdqConstantFolding: Boolean = false,
-    val navTransitionStyle: Int = 0,
 
     val outputFormat: Int = 0,
     val outputQuality: Int = 95,

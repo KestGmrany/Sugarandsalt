@@ -838,7 +838,15 @@ fun HomePage(
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
-                        if (resultState) {
+                        AnimatedContent(
+                            targetState = resultState,
+                            transitionSpec = {
+                                (fadeIn(tween(ToolbarShiftMillis)) + scaleIn(initialScale = 0.9f, animationSpec = tween(ToolbarShiftMillis))) togetherWith
+                                    (fadeOut(tween(ToolbarShiftMillis)) + scaleOut(targetScale = 0.9f, animationSpec = tween(ToolbarShiftMillis)))
+                            },
+                            label = "topBarNav",
+                        ) { inResult ->
+                        if (inResult) {
                             Row(
                                 modifier = Modifier
                                     .padding(start = 16.dp)
@@ -893,9 +901,18 @@ fun HomePage(
                                 )
                             }
                         }
+                        }
                     },
                     actions = {
-                        if (resultState) {
+                        AnimatedContent(
+                            targetState = resultState,
+                            transitionSpec = {
+                                (fadeIn(tween(ToolbarShiftMillis)) + scaleIn(initialScale = 0.9f, animationSpec = tween(ToolbarShiftMillis))) togetherWith
+                                    (fadeOut(tween(ToolbarShiftMillis)) + scaleOut(targetScale = 0.9f, animationSpec = tween(ToolbarShiftMillis)))
+                            },
+                            label = "topBarActions",
+                        ) { inResult ->
+                        if (inResult) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 GlassTipIconButton(
                                     onClick = { if (!running && !segmentRunning) undoRequest += 1 },
@@ -963,6 +980,7 @@ fun HomePage(
                                     .size(28.dp)
                                     .glassPopupAnchorContent(moreMenuAnchor),
                             )
+                        }
                         }
                         }
                     },

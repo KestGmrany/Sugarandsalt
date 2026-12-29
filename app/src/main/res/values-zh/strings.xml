@@ -54,8 +54,6 @@
     <string name="theme_light">浅色主题</string>
     <string name="theme_dark">深色主题</string>
     <string name="theme_blur">启用模糊效果</string>
-    <string name="theme_navigation">导航</string>
-    <string name="theme_nav_style">页面转场样式</string>
     <string name="model_task_upscale">超分</string>
     <string name="processing_matting">抠图</string>
     <string name="processing_auto_crop">自动裁剪</string>
