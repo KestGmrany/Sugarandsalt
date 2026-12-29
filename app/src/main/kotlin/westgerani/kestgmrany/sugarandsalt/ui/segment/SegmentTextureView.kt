@@ -34,6 +34,7 @@ class SegmentTextureView @JvmOverloads constructor(
     private var pendingBitmap: Bitmap? = null
     private var pendingGeometry: SegmentPath.Geometry? = null
     private var pendingFrameOnly: Boolean = false
+    private var pendingPlain: Boolean = false
     private val pendingLock = Any()
 
     init {
@@ -41,18 +42,30 @@ class SegmentTextureView @JvmOverloads constructor(
         surfaceTextureListener = this
     }
 
+    fun submitPlainFrame(bitmap: Bitmap) {
+        synchronized(pendingLock) {
+            pendingBitmap = bitmap
+            pendingGeometry = null
+            pendingFrameOnly = true
+            pendingPlain = true
+        }
+        thread?.wake()
+    }
+
     fun submitFrame(bitmap: Bitmap) {
         synchronized(pendingLock) {
             pendingBitmap = bitmap
             pendingGeometry = null
             pendingFrameOnly = true
+            pendingPlain = false
         }
         thread?.wake()
     }
 
     fun submit(bitmap: Bitmap, geometry: SegmentPath.Geometry) {
-        pendingFrameOnly = false
         synchronized(pendingLock) {
+            pendingFrameOnly = false
+            pendingPlain = false
             pendingBitmap = bitmap
             pendingGeometry = geometry
         }
@@ -148,19 +161,25 @@ class SegmentTextureView @JvmOverloads constructor(
                 var bitmap: Bitmap? = null
                 var geometry: SegmentPath.Geometry? = null
                 var frameOnly = false
+                var plain = false
                 synchronized(pendingLock) {
                     if (pendingBitmap != null) {
                         bitmap = pendingBitmap
                         geometry = pendingGeometry
                         frameOnly = pendingFrameOnly
+                        plain = pendingPlain
                         pendingBitmap = null
                         pendingGeometry = null
                         pendingFrameOnly = false
+                        pendingPlain = false
                     }
                 }
                 val readyBitmap = bitmap
                 val readyGeometry = geometry
-                if (readyBitmap != null && frameOnly) {
+                if (readyBitmap != null && plain) {
+                    runCatching { renderer.setPlainFrame(readyBitmap) }
+                        .onFailure { Log.e("SegmentGl", "setPlainFrame failed", it) }
+                } else if (readyBitmap != null && frameOnly) {
                     runCatching { renderer.setFrame(readyBitmap) }
                         .onFailure { Log.e("SegmentGl", "setFrame failed", it) }
                 } else if (readyBitmap != null && readyGeometry != null) {

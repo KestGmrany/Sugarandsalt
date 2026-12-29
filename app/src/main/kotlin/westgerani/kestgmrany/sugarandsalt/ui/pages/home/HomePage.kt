@@ -571,8 +571,7 @@ fun HomePage(
             imageState.revealed = true
             imageState.processed = true
             if (!mattingRunning) {
-                upscaleEffect?.hideParticles()
-                upscaleEffect?.showFrame(output)
+                upscaleEffect?.showFrameOnly(output)
             }
         } else {
             upscaleEffect?.fadeOutParticles()
@@ -1078,6 +1077,8 @@ fun HomePage(
                                             if (segmentSource != null) {
                                                 segmentClosing = true
                                             }
+                                            // Stopping a run has to stop what the run started.
+                                            upscaleEffect?.release()
                                         }
                                         mattingModel -> {
                                             segmentResult = null
