@@ -175,28 +175,21 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
+import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentProcessingOverlay
 
 private val ToolbarBottomInset = 56.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
-private const val ProcessingFinishMillis = 500
 private const val ProcessingExitMillis = 120
-private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
-private const val ProcessingParticleEnterMillis = 220
-private const val ProcessingParticleDelayMillis = 260
-private const val ProcessingBlurRadius = 42f
-private const val ProcessingDimAlpha = 0.42f
-private const val ProcessingParticleMillis = 9000
 private const val MattingDimEnterMillis = 360
 private const val MattingDimHoldMillis = 120L
 private const val MattingBrightUpMillis = 240
 private const val MattingBrightDownMillis = 320
 private const val MattingBrightGain = 0.15f
 private const val MattingCropAlphaThreshold = 8
-private const val ProcessingParticleDefault = 36
 private val CardVerticalGap = 12.dp
 
 private enum class PendingDialog { Delete, Save }
@@ -439,56 +432,21 @@ fun HomePage(
 
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
-    var processingProgress by remember { mutableFloatStateOf(0f) }
     var processingSwap by remember { mutableStateOf(false) }
-    var processingReportAt by remember { mutableLongStateOf(0L) }
-    var processingInterval by remember { mutableLongStateOf(0L) }
-    val processingDrain = remember { Animatable(1f) }
-    val processingScene = remember { Animatable(0f) }
-    val processingBlur = remember { Animatable(0f) }
-    val processingParticles = remember { Animatable(0f) }
+    var processingAlive by remember { mutableStateOf(false) }
+    var processingSession by remember { mutableIntStateOf(0) }
+    val processingPresence = remember { Animatable(0f) }
     val mattingDim = remember { Animatable(0f) }
     val mattingBright = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         mattingDim.snapTo(if (imageState.mattingBase != null) 1f else 0f)
     }
-    LaunchedEffect(running) {
-        if (running) {
-            processingDrain.snapTo(1f)
-            processingReportAt = 0L
-            processingInterval = 0L
-            launch {
-                processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
-            }
-            launch {
-                processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
-            }
-            launch {
-                processingParticles.animateTo(
-                    1f,
-                    tween(
-                        ProcessingParticleEnterMillis,
-                        delayMillis = ProcessingParticleDelayMillis,
-                        easing = LinearEasing,
-                    ),
-                )
-            }
+    LaunchedEffect(processingSession, running, processingAlive) {
+        if (running || processingAlive) {
+            processingPresence.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
         } else {
-            processingBlur.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
-            processingScene.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
-            processingParticles.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
+            processingPresence.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
         }
-    }
-    LaunchedEffect(processingProgress, running) {
-        if (!running) return@LaunchedEffect
-        val progress = processingProgress
-        if (progress <= 0f) return@LaunchedEffect
-        val duration = if (processingInterval > 0L) {
-            (processingInterval / 1_000_000L).toInt().coerceIn(300, 4000)
-        } else {
-            ProcessingFinishMillis * 2
-        }
-        processingDrain.animateTo(1f - progress, tween(duration, easing = LinearEasing))
     }
     var runToken by remember { mutableIntStateOf(0) }
     var segmentSource by remember { mutableStateOf<Bitmap?>(null) }
@@ -562,12 +520,13 @@ fun HomePage(
         if (runToken == 0) return@LaunchedEffect
         val source = imageState.bitmap ?: return@LaunchedEffect
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
+        processingAlive = true
+        processingSession += 1
         running = true
-        processingProgress = 0f
+        processingSwap = false
         imageState.mattingBase = null
         mattingDim.snapTo(0f)
         mattingBright.snapTo(0f)
-        delay(ProcessingSceneEnterMillis)
         val output = withContext(Dispatchers.IO) {
             runCatching {
                 val upscaler = UpscalerFactory.create(
@@ -575,16 +534,7 @@ fun HomePage(
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
-                upscaler.use {
-                    it.upscale(source) { value ->
-                        val now = System.nanoTime()
-                        if (processingReportAt != 0L) {
-                            processingInterval = (now - processingReportAt).coerceAtLeast(0L)
-                        }
-                        processingReportAt = now
-                        processingProgress = value.coerceIn(0f, 1f)
-                    }
-                }
+                upscaler.use { it.upscale(source) }
             }.getOrNull()
         }
         if (output != null) {
@@ -595,6 +545,24 @@ fun HomePage(
             imageState.processed = true
         }
         running = false
+    }
+
+    // The release indicator stays on while the cutout reveal plays so the overlay does not flash off
+    // between the particle fade out and the subject reveal.
+    LaunchedEffect(processingSwap, processingAlive, processingPresence.value) {
+        if (!processingSwap || !processingAlive) return@LaunchedEffect
+        if (processingPresence.value < 1f) return@LaunchedEffect
+        processingSwap = false
+        // Let the particles fade with the same fade out length as the cutout overlay before the
+        // subject reveal starts, otherwise both animations overlap and the result flashes.
+        delay(ProcessingExitMillis.toLong())
+        if (imageState.mattingBase != null) {
+            mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
+            delay(MattingDimHoldMillis)
+            mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
+            mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
+        }
+        processingAlive = false
     }
 
     LaunchedEffect(saveToken) {
@@ -695,20 +663,7 @@ fun HomePage(
             sceneAlpha.snapTo(1f)
             mattingBright.snapTo(0f)
             mattingDim.snapTo(0f)
-            if (imageState.mattingBase != null) {
-                while (
-                    processingScene.value > 0.001f ||
-                    processingParticles.value > 0.001f ||
-                    processingBlur.value > 0.001f
-                ) {
-                    delay(16)
-                }
-                delay(60)
-                mattingDim.animateTo(1f, tween(MattingDimEnterMillis, easing = LinearEasing))
-                delay(MattingDimHoldMillis)
-                mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
-                mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
-            }
+            processingSwap = true
             return@LaunchedEffect
         }
         if (shown == null) {
@@ -936,15 +891,7 @@ fun HomePage(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .graphicsLayer {
-                                                clip = true
-                                                val radius = processingBlur.value * ProcessingBlurRadius
-                                                renderEffect = if (blurEnabled && radius > 0.5f) {
-                                                    BlurEffect(radius, radius, TileMode.Clamp)
-                                                } else {
-                                                    null
-                                                }
-                                            },
+                                            .graphicsLayer { clip = true },
                                     )
                                     Box(
                                         modifier = Modifier
@@ -971,12 +918,6 @@ fun HomePage(
                                     .graphicsLayer {
                                         alpha = sceneAlpha.value
                                         clip = true
-                                        val radius = processingBlur.value * ProcessingBlurRadius
-                                        renderEffect = if (blurEnabled && radius > 0.5f) {
-                                            BlurEffect(radius, radius, TileMode.Clamp)
-                                        } else {
-                                            null
-                                        }
                                     },
                             )
                             undoOverlay?.let { overlay ->
@@ -992,17 +933,9 @@ fun HomePage(
                                         },
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = processingScene.value * ProcessingDimAlpha }
-                                    .background(Color.Black),
-                            )
-                            ProcessingParticles(
-                                progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
-                                presence = { processingParticles.value },
-                                active = running,
-                                count = ProcessingParticleDefault,
+                            SegmentProcessingOverlay(
+                                active = running || processingPresence.value > 0.001f,
+                                modifier = Modifier.fillMaxSize(),
                             )
                             segmentSource?.let { source ->
                                 SegmentOverlay(
@@ -1466,68 +1399,6 @@ fun HomePage(
                 }
             }
         }
-        }
-    }
-}
-
-// Cheap deterministic hash: the same seed always yields the same value between 0 and 1, which keeps
-// the particle field stable across recompositions without allocating random state.
-private fun particleHash(seed: Int): Float {
-    var value = seed * 1103515245 + 12345
-    value = value xor (value shr 13)
-    value *= 1274126177
-    return ((value and 0x7FFFFFFF) % 10000) / 10000f
-}
-
-private class ProcessingTimeHolder(var value: Float = 0f)
-
-@Composable
-private fun ProcessingParticles(
-    progress: () -> Float,
-    presence: () -> Float,
-    active: Boolean,
-    count: Int,
-) {
-    val transition = rememberInfiniteTransition(label = "processingParticles")
-    val frame = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(ProcessingParticleMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "processingParticleFrame",
-    )
-    val baseNanos = remember { System.nanoTime() }
-    val held = remember { ProcessingTimeHolder() }
-    Canvas(modifier = Modifier.fillMaxSize().clipToBounds()) {
-        frame.value
-        val elapsedSeconds = if (active) {
-            ((System.nanoTime() - baseNanos) / 1_000_000_000f).also { held.value = it }
-        } else {
-            held.value
-        }
-        val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
-        repeat(count) { index ->
-            val rate = 0.40f + particleHash(index * 13 + 5) * 0.20f
-            val offset = particleHash(index * 29 + 11)
-            val clock = elapsedSeconds * rate + offset
-            val cycle = clock.toInt()
-            val phase = clock - cycle
-            val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f).pow(0.7f) * fade * 0.85f
-            if (alpha > 0.02f) {
-                val seed = cycle * 97 + index * 31
-                val x = size.width * particleHash(seed)
-                val y = size.height * particleHash(seed + 17)
-                val sizeRatio = particleHash(seed + 41)
-                val baseRadius = (0.5f + sizeRatio * sizeRatio * 2.2f) * density
-                val radius = baseRadius * (0.35f + 0.85f * sin(phase * PI.toFloat()))
-                drawCircle(
-                    color = Color.White.copy(alpha = alpha),
-                    radius = radius,
-                    center = Offset(x, y),
-                )
-            }
         }
     }
 }
