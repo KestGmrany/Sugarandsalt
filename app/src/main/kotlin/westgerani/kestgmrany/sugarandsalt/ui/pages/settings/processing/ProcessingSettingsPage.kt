@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -139,6 +140,14 @@ private fun ProcessingSettingsContent(
                         checked = appState.mattingAutoCrop,
                         onCheckedChange = { value ->
                             updateAppState { state -> state.copy(mattingAutoCrop = value) }
+                        },
+                    )
+                    HorizontalDivider()
+                    SwitchPreference(
+                        title = stringResource(R.string.processing_keep_screen_on),
+                        checked = appState.keepScreenOnWhileRunning,
+                        onCheckedChange = { value ->
+                            updateAppState { state -> state.copy(keepScreenOnWhileRunning = value) }
                         },
                     )
                 }

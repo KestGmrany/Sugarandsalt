@@ -60,6 +60,7 @@
     <string name="processing_matting">抠图</string>
     <string name="processing_auto_crop">自动裁剪</string>
     <string name="processing_auto_crop_desc">保存时按主体范围裁掉四周的透明区域</string>
+    <string name="processing_keep_screen_on">运行时屏幕常亮</string>
     <string name="about_app_info">应用信息</string>
     <string name="about_source">查看源代码</string>
     <string name="about_license">开源许可证</string>
