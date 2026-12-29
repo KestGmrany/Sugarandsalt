@@ -73,7 +73,12 @@ class OnnxUpscaler(
             val startedAt = System.currentTimeMillis()
             DiagLog.event("onnx", "upscale start ${width}x$height scale=$scale tiles=$total")
 
-            val output = Bitmap.createBitmap(width * scale, height * scale, Bitmap.Config.ARGB_8888)
+            val output = try {
+                Bitmap.createBitmap(width * scale, height * scale, Bitmap.Config.ARGB_8888)
+            } catch (t: Throwable) {
+                DiagLog.event("onnx", "output alloc failed ${width * scale}x${height * scale}: ${t.message}")
+                throw t
+            }
             val canvas = Canvas(output)
             var finished = 0
 

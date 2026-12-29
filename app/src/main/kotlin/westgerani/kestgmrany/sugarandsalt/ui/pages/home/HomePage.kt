@@ -152,6 +152,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
+import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
@@ -573,6 +574,8 @@ fun HomePage(
                         processingProgress = value.coerceIn(0f, 1f)
                     }
                 }
+            }.onFailure {
+                DiagLog.event("upscale", "failed: ${it::class.java.simpleName}: ${it.message}")
             }.getOrNull()
         }
         if (output != null) {
