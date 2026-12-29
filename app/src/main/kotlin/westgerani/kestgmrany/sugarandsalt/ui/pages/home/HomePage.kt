@@ -426,6 +426,7 @@ fun HomePage(
 
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
+    var mattingRunning by remember { mutableStateOf(false) }
     var processingProgress by remember { mutableFloatStateOf(0f) }
     var processingSwap by remember { mutableStateOf(false) }
     var processingReportAt by remember { mutableLongStateOf(0L) }
@@ -435,16 +436,19 @@ fun HomePage(
     val processingBlur = remember { Animatable(0f) }
     val processingDim = remember { Animatable(0f) }
     val processingBright = remember { Animatable(0f) }
-    // How far the finished frame sits on screen: 0 while processing, 1 once shown.
-    var sceneShown by remember { mutableFloatStateOf(0f) }
+    // Counts how many times a matting run has landed a finished frame.
+    var sceneShown by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(running) {
         if (running) {
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
-            processingDim.snapTo(0f)
-            processingBright.snapTo(0f)
+            // The dim-then-flash reveal belongs to cutout only, keep it off for upscale runs.
+            if (!mattingRunning) {
+                processingDim.snapTo(0f)
+                processingBright.snapTo(0f)
+            }
             launch {
                 processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
             }
@@ -457,7 +461,7 @@ fun HomePage(
         }
     }
     LaunchedEffect(sceneShown) {
-        if (sceneShown <= 0f) return@LaunchedEffect
+        if (sceneShown == 0) return@LaunchedEffect
         processingDim.animateTo(ProcessingSceneDimAlpha, tween(ProcessingSceneDimMillis, easing = LinearEasing))
         delay(ProcessingSceneDimHoldMillis)
         processingBright.animateTo(1f, tween(ProcessingSceneBrightUpMillis, easing = LinearEasing))
@@ -547,6 +551,7 @@ fun HomePage(
         if (runToken == 0) return@LaunchedEffect
         val source = imageState.bitmap ?: return@LaunchedEffect
         val model = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) ?: return@LaunchedEffect
+        mattingRunning = model.isMatting
         running = true
         processingProgress = 0f
         imageState.mattingBase = null
@@ -576,7 +581,7 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            sceneShown = 1f
+            if (model.isMatting) sceneShown += 1
         }
         running = false
     }
