@@ -16,9 +16,11 @@
 
 package westgerani.kestgmrany.sugarandsalt.upscale.onnx
 
+import ai.onnxruntime.OnnxJavaType
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
+import ai.onnxruntime.TensorInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,7 @@ import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import java.io.File
 import java.nio.FloatBuffer
+import java.nio.ShortBuffer
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.upscale.Upscaler
 
@@ -40,6 +43,12 @@ class OnnxUpscaler(
     private val sessionOptions: OrtSession.SessionOptions = buildOnnxSessionOptions(config, modelPath, workDir)
     private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
     private val inputName: String = session.inputNames.firstOrNull() ?: error("Model has no input node")
+    // Some exports (fp16 graphs) declare tensor(float16); feeding fp32 raises ORT_INVALID_ARGUMENT.
+    private val inputType: OnnxJavaType =
+        runCatching { (session.inputInfo[inputName]?.info as? TensorInfo)?.type }.getOrNull()
+            ?: OnnxJavaType.FLOAT
+    private val inputIsFp16: Boolean =
+        inputType == OnnxJavaType.FLOAT16 || inputType == OnnxJavaType.BFLOAT16
 
     init {
         DiagLog.event(
@@ -98,12 +107,22 @@ class OnnxUpscaler(
                     val pixels = IntArray(tileWidth * tileHeight)
                     bitmap.getPixels(pixels, 0, tileWidth, left, top, tileWidth, tileHeight)
 
-                    val input = pixelsToFloatBuffer(pixels)
-                    OnnxTensor.createTensor(
-                        environment,
-                        input,
-                        longArrayOf(1, 3, tileHeight.toLong(), tileWidth.toLong()),
-                    ).use { tensor ->
+                    val shape = longArrayOf(1, 3, tileHeight.toLong(), tileWidth.toLong())
+                    val tensor = if (inputIsFp16) {
+                        OnnxTensor.createTensor(
+                            environment,
+                            pixelsToHalfBuffer(pixels),
+                            shape,
+                            inputType,
+                        )
+                    } else {
+                        OnnxTensor.createTensor(
+                            environment,
+                            pixelsToFloatBuffer(pixels),
+                            shape,
+                        )
+                    }
+                    tensor.use { tensor ->
                         session.run(mapOf(inputName to tensor)).use { result ->
                             val value = result.get(0) as OnnxTensor
                             val shape = value.info.shape
@@ -137,6 +156,34 @@ class OnnxUpscaler(
             sessionOptions.close()
         } catch (_: Throwable) {
         }
+    }
+
+    private fun pixelsToHalfBuffer(pixels: IntArray): ShortBuffer {
+        val count = pixels.size
+        val buffer = ShortBuffer.allocate(count * 3)
+        for (index in 0 until count) {
+            val color = pixels[index]
+            buffer.put(index, floatToHalf(((color shr 16) and 0xFF) / 255f))
+            buffer.put(count + index, floatToHalf(((color shr 8) and 0xFF) / 255f))
+            buffer.put(count * 2 + index, floatToHalf((color and 0xFF) / 255f))
+        }
+        buffer.rewind()
+        return buffer
+    }
+
+    // IEEE-754 binary16, round-to-nearest-even; the input range is always 0..1 so subnormals are
+    // the only edge worth handling and they round to zero, matching the reference conversion.
+    private fun floatToHalf(value: Float): Short {
+        val bits = java.lang.Float.floatToRawIntBits(value)
+        val sign = (bits ushr 16) and 0x8000
+        var exponent = ((bits ushr 23) and 0xFF) - 127 + 15
+        val mantissa = bits and 0x7FFFFF
+        if (exponent <= 0) return sign.toShort()
+        if (exponent >= 0x1F) return (sign or 0x7C00).toShort()
+        val round = (mantissa + 0x1000) ushr 13
+        var half = (exponent shl 10) + round
+        if (half >= 0x7C00) half = 0x7C00
+        return (sign or half).toShort()
     }
 
     private fun pixelsToFloatBuffer(pixels: IntArray): FloatBuffer {
