@@ -64,6 +64,8 @@
     <string name="about_source">View source code</string>
     <string name="about_license">Open source licenses</string>
     <string name="about_third_party">Third party licenses</string>
+    <string name="third_party_component">Component</string>
+    <string name="third_party_license">License</string>
     <string name="about_community">Community</string>
     <string name="about_join">Tap to join</string>
     <string name="about_no_feature">Not available yet</string>
