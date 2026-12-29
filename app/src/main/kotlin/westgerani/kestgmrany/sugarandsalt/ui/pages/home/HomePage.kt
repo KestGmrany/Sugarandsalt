@@ -34,6 +34,15 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import kotlin.math.sin
+import kotlin.math.pow
+import kotlin.math.PI
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
@@ -177,6 +186,10 @@ private const val ProcessingExitMillis = 120
 private const val ProcessingSceneEnterMillis = 320L
 private const val ProcessingEnterMillis = 260
 private const val ProcessingBlurRadius = 42f
+private const val ProcessingParticleEnterMillis = 220
+private const val ProcessingParticleDelayMillis = 260
+private const val ProcessingParticleMillis = 9000
+private const val ProcessingParticleDefault = 36
 private const val ProcessingUpscaleVeil = 0.42f
 private const val ProcessingRevealDimMillis = 360
 private const val ProcessingRevealDimHoldMillis = 120L
@@ -436,6 +449,7 @@ fun HomePage(
     val processingBlur = remember { Animatable(0f) }
     val processingDim = remember { Animatable(0f) }
     val processingBright = remember { Animatable(0f) }
+    val processingParticles = remember { Animatable(0f) }
     // Shared processing veil; both flows dim their frame the same way while the model runs.
     val sceneVeil = { processingScene.value * ProcessingUpscaleVeil }
     // Counts how many times a matting run has landed a finished frame.
@@ -455,11 +469,22 @@ fun HomePage(
             launch {
                 processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
             }
+            launch {
+                processingParticles.animateTo(
+                    1f,
+                    tween(
+                        ProcessingParticleEnterMillis,
+                        delayMillis = ProcessingParticleDelayMillis,
+                        easing = LinearEasing,
+                    ),
+                )
+            }
         } else {
             if (mattingRunning || processingScene.value > 0.001f || processingBlur.value > 0.001f) {
                 processingBlur.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
                 processingScene.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
             }
+            processingParticles.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
         }
     }
     LaunchedEffect(sceneShown) {
@@ -980,6 +1005,12 @@ fun HomePage(
                                     .graphicsLayer { alpha = sceneVeil() }
                                     .background(Color.Black),
                             )
+                            ProcessingParticles(
+                                progress = { (1f - processingDrain.value).coerceIn(0f, 1f) },
+                                presence = { processingParticles.value },
+                                active = running,
+                                count = ProcessingParticleDefault,
+                            )
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1448,6 +1479,68 @@ fun HomePage(
                 }
             }
         }
+        }
+    }
+}
+
+// Cheap deterministic hash: the same seed always yields the same value between 0 and 1, which keeps
+// the particle field stable across recompositions without allocating random state.
+private fun particleHash(seed: Int): Float {
+    var value = seed * 1103515245 + 12345
+    value = value xor (value shr 13)
+    value *= 1274126177
+    return ((value and 0x7FFFFFFF) % 10000) / 10000f
+}
+
+private class ProcessingTimeHolder(var value: Float = 0f)
+
+@Composable
+private fun ProcessingParticles(
+    progress: () -> Float,
+    presence: () -> Float,
+    active: Boolean,
+    count: Int,
+) {
+    val transition = rememberInfiniteTransition(label = "processingParticles")
+    val frame = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(ProcessingParticleMillis, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "processingParticleFrame",
+    )
+    val baseNanos = remember { System.nanoTime() }
+    val held = remember { ProcessingTimeHolder() }
+    Canvas(modifier = Modifier.fillMaxSize().clipToBounds()) {
+        frame.value
+        val elapsedSeconds = if (active) {
+            ((System.nanoTime() - baseNanos) / 1_000_000_000f).also { held.value = it }
+        } else {
+            held.value
+        }
+        val fade = (1f - progress() * 0.45f).coerceIn(0.35f, 1f) * presence()
+        repeat(count) { index ->
+            val rate = 0.40f + particleHash(index * 13 + 5) * 0.20f
+            val offset = particleHash(index * 29 + 11)
+            val clock = elapsedSeconds * rate + offset
+            val cycle = clock.toInt()
+            val phase = clock - cycle
+            val alpha = sin(phase * PI.toFloat()).coerceAtLeast(0f).pow(0.7f) * fade * 0.85f
+            if (alpha > 0.02f) {
+                val seed = cycle * 97 + index * 31
+                val x = size.width * particleHash(seed)
+                val y = size.height * particleHash(seed + 17)
+                val sizeRatio = particleHash(seed + 41)
+                val baseRadius = (0.5f + sizeRatio * sizeRatio * 2.2f) * density
+                val radius = baseRadius * (0.35f + 0.85f * sin(phase * PI.toFloat()))
+                drawCircle(
+                    color = Color.White.copy(alpha = alpha),
+                    radius = radius,
+                    center = Offset(x, y),
+                )
+            }
         }
     }
 }
