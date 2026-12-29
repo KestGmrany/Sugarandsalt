@@ -446,8 +446,11 @@ fun HomePage(
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
-            launch {
-                processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
+            // Cutout also blurs the frame it sits on; upscaling keeps sharp tiles underneath.
+            if (mattingRunning) {
+                launch {
+                    processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
+                }
             }
             launch {
                 processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
