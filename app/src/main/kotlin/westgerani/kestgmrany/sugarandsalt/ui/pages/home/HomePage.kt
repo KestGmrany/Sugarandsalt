@@ -663,7 +663,6 @@ fun HomePage(
             sceneAlpha.snapTo(1f)
             mattingBright.snapTo(0f)
             mattingDim.snapTo(0f)
-            processingSwap = true
             return@LaunchedEffect
         }
         if (shown == null) {
