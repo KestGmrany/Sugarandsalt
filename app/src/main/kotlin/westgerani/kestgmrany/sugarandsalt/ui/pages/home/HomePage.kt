@@ -489,8 +489,8 @@ fun HomePage(
     }
     LaunchedEffect(sceneShown) {
         if (sceneShown == 0) return@LaunchedEffect
-        // Wait for the veil to clear, then dim the new frame and flash it back, same rhythm
-        // as the cutout reveal.
+        // Upscale has no subject, so the reveal is done in Compose: wait for the veil to clear,
+        // then dim the finished frame and flash it back, same rhythm as the cutout reveal.
         while (processingScene.value > 0.001f || processingBlur.value > 0.001f) {
             delay(16)
         }
@@ -616,7 +616,7 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
-            sceneShown += 1
+            if (!mattingRunning) sceneShown += 1
         }
         running = false
     }
