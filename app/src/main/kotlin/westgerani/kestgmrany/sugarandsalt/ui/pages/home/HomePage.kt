@@ -445,20 +445,20 @@ fun HomePage(
             processingDrain.snapTo(1f)
             processingReportAt = 0L
             processingInterval = 0L
-            // The dim-then-flash reveal belongs to cutout only, keep it off for upscale runs.
-            if (!mattingRunning) {
-                processingDim.snapTo(0f)
-                processingBright.snapTo(0f)
-            }
-            launch {
-                processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
-            }
-            launch {
-                processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
+            // Only cutout dims and flashes its own frame; upscaling keeps the picture on screen.
+            if (mattingRunning) {
+                launch {
+                    processingBlur.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
+                }
+                launch {
+                    processingScene.animateTo(1f, tween(ProcessingEnterMillis, easing = LinearEasing))
+                }
             }
         } else {
-            processingBlur.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
-            processingScene.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
+            if (mattingRunning || processingScene.value > 0.001f || processingBlur.value > 0.001f) {
+                processingBlur.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
+                processingScene.animateTo(0f, tween(ProcessingExitMillis, easing = LinearEasing))
+            }
         }
     }
     LaunchedEffect(sceneShown) {
