@@ -84,6 +84,7 @@
     <string name="common_save">Save</string>
     <string name="common_delete">Delete</string>
     <string name="common_more">More</string>
+    <string name="common_close">Close</string>
     <string name="home_upload_image">Upload image</string>
     <string name="home_save_image">Save image</string>
     <string name="home_save_image_title">Save image?</string>
@@ -102,7 +103,7 @@
     <string name="segment_no_subject">No subject found</string>
     <string name="segment_no_model">Install a matting model first</string>
     <string name="home_no_image">No image uploaded</string>
-    <string name="home_image_list">Image list</string>
+    <string name="home_image_list">Processing list</string>
     <string name="home_replace_image">Replace image</string>
     <string name="home_no_model">No model selected</string>
     <string name="home_add_image">Add image</string>

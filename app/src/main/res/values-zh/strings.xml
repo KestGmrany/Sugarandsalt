@@ -71,6 +71,7 @@
     <string name="about_join">点击加入</string>
     <string name="about_no_feature">暂无功能</string>
     <string name="common_back">返回</string>
+    <string name="common_close">关闭</string>
     <string name="common_cancel">取消</string>
     <string name="engine_threads_format">%1$d 线程</string>
     <string name="graph_opt_disable">关闭</string>
@@ -102,7 +103,7 @@
     <string name="segment_no_subject">未识别到主体</string>
     <string name="segment_no_model">请先安装抠图模型</string>
     <string name="home_no_image">无图片上传</string>
-    <string name="home_image_list">图片列表</string>
+    <string name="home_image_list">处理列表</string>
     <string name="home_replace_image">更换图片</string>
     <string name="home_no_model">未选择模型</string>
     <string name="home_add_image">添加图片</string>

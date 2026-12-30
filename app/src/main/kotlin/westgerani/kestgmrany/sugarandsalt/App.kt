@@ -142,7 +142,7 @@ fun App(
 private fun AppShell(padding: PaddingValues) {
     val state = LocalState.current
 
-    val backStack = rememberNavBackStack<Route>(Route.Main)
+    val backStack = rememberNavBackStack<Route>(Route.ImageList)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
     val homeImageState = remember { HomeImageState() }

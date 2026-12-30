@@ -143,7 +143,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.AiSummary
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
@@ -155,13 +155,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
@@ -173,6 +171,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
+import westgerani.kestgmrany.sugarandsalt.ui.utils.resolveImageTitle
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
@@ -290,46 +289,9 @@ fun HomePage(
         animationSpec = CascadingPopupDefaults.arrowSpring(modelMenuOpen),
     )
     val modelMenuPrimaryBackdrop = rememberLayerBackdrop()
-    var showMoreMenu by remember { mutableStateOf(false) }
-    val moreMenuAnchor = rememberGlassPopupAnchor()
-    var pendingRoute by remember { mutableStateOf<Route?>(null) }
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
 
-    val modelsLabel = stringResource(R.string.models_title)
-    val settingsLabel = stringResource(R.string.settings_title)
-    val moreEntries = remember(navigator, modelsLabel, settingsLabel) {
-        listOf(
-            DropdownEntry(
-                items = listOf(
-                    DropdownItem(
-                        text = modelsLabel,
-                        selected = false,
-                        onClick = {
-                            showMoreMenu = false
-                            pendingRoute = Route.Models
-                        },
-                    ),
-                    DropdownItem(
-                        text = settingsLabel,
-                        selected = false,
-                        onClick = {
-                            showMoreMenu = false
-                            pendingRoute = Route.Settings
-                        },
-                    ),
-                ),
-            ),
-        )
-    }
-    LaunchedEffect(pendingRoute, showMoreMenu) {
-        val route = pendingRoute ?: return@LaunchedEffect
-        if (!showMoreMenu) {
-            delay(220)
-            navigator.push(route)
-            pendingRoute = null
-        }
-    }
     val mattingModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.isMatting == true
     val selectedFormat = OutputFormats.getOrNull(appState.outputFormat) ?: OutputFormats.first()
     val sourceFormat = if (appState.followSourceFormat) {
@@ -784,19 +746,15 @@ fun HomePage(
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
-                        val listDestination = Route.ImageList
+                        // Back to the image list: the home page collapses into the list item
+                        // it was expanded from.
                         GlassTipIconButton(
-                            onClick = { navigator.push(listDestination) },
+                            onClick = { navigator.pop() },
                             tooltip = stringResource(R.string.home_image_list),
                             size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.navTransitionSource(
-                                route = listDestination,
-                                containerColor = MiuixTheme.colorScheme.surface,
-                                sourceKey = "home-image-list",
-                            ),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.ListView.toImageVector(),
+                                imageVector = MiuixIcons.Symbol.AiSummary.toImageVector(),
                                 contentDescription = stringResource(R.string.home_image_list),
                                 modifier = Modifier.size(28.dp),
                             )
@@ -820,25 +778,6 @@ fun HomePage(
                                     .size(28.dp)
                                     .alpha(if (mattingModel) 0.38f else 1f)
                                     .glassPopupAnchorContent(tunePopupAnchor),
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        GlassTipIconButton(
-                            onClick = { showMoreMenu = !showMoreMenu },
-                            tooltip = stringResource(R.string.common_more),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.glassPopupAnchor(
-                                anchor = moreMenuAnchor,
-                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                floating = true,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                                contentDescription = "More",
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .glassPopupAnchorContent(moreMenuAnchor),
                             )
                         }
                     },
@@ -1181,21 +1120,6 @@ fun HomePage(
                     backdrop = backdrop,
                     collapseOnSelection = false,
                 )
-                GlassIconDropdownMenu(
-                    show = showMoreMenu,
-                    onDismissRequest = { showMoreMenu = false },
-                    anchor = moreMenuAnchor,
-                    anchorContent = {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                            contentDescription = "More",
-                            modifier = Modifier.size(28.dp),
-                        )
-                    },
-                    entries = moreEntries,
-                    backdrop = backdrop,
-                    collapseOnSelection = true,
-                )
                 Box(
                     modifier = if (modelMenuPackage != null) {
                         Modifier.matchParentSize().layerBackdrop(modelMenuPrimaryBackdrop)
@@ -1468,18 +1392,4 @@ private fun Context.findActivity(): Activity? {
         current = current.baseContext
     }
     return current as? Activity
-}
-
-private fun resolveImageTitle(context: Context, uri: android.net.Uri): String? {
-    return runCatching {
-        context.contentResolver.query(
-            uri,
-            arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-    }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment
 }
