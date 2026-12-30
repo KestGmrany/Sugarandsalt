@@ -78,6 +78,7 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
+import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageEntry
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
@@ -101,8 +102,6 @@ fun ProcessingListPage(
         computedStateOf { lazyListState.canScrollBackward }
     }
     val backdrop = rememberBlurBackdrop()
-
-    var imageTitle by remember { mutableStateOf<String?>(null) }
 
     // More menu lives on the processing list page now: models and settings entries.
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -144,13 +143,37 @@ fun ProcessingListPage(
     }
 
     val mediaPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) {
+        contract = ActivityResultContracts.PickMultipleVisualMedia(),
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            uris.forEach { uri ->
+                if (imageState.images.none { it.uri == uri }) {
+                    imageState.images.add(HomeImageEntry(uri))
+                }
+            }
             imageState.revealed = false
             imageState.processed = false
             imageState.decodedUri = null
-            imageState.uri = uri
+            imageState.uri = uris.first()
+        }
+    }
+
+    // Decode every entry that has no bitmap yet.
+    LaunchedEffect(imageState.images.size) {
+        imageState.images.forEach { entry ->
+            if (entry.bitmap == null) {
+                val title = resolveImageTitle(context, entry.uri)
+                val decoded = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(entry.uri)?.use { stream ->
+                            BitmapFactory.decodeStream(stream)
+                        }
+                    }.getOrNull()
+                }
+                entry.title = title
+                entry.mimeType = withContext(Dispatchers.IO) { context.contentResolver.getType(entry.uri) }
+                entry.bitmap = decoded
+            }
         }
     }
 
@@ -161,10 +184,8 @@ fun ProcessingListPage(
             imageState.bitmap = null
             imageState.decodedUri = null
             imageState.mimeType = null
-            imageTitle = null
             return@LaunchedEffect
         }
-        imageTitle = resolveImageTitle(context, uri)
         if (imageState.decodedUri == uri) return@LaunchedEffect
         val decoded = withContext(Dispatchers.IO) {
             runCatching {
@@ -190,8 +211,9 @@ fun ProcessingListPage(
                     isContentScrolled = contentUnderTopBar,
                     color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
                     navigationIcon = {
+                        // Close the list and go back to the home page.
                         GlassTipIconButton(
-                            onClick = { navigator.pop() },
+                            onClick = { navigator.push(Route.Main) },
                             tooltip = stringResource(R.string.common_close),
                             size = GlassTopAppBarDefaults.ButtonSize,
                         ) {
@@ -243,6 +265,12 @@ fun ProcessingListPage(
                 state = lazyListState,
                 modifier = Modifier
                     .fillMaxSize()
+                    // The whole list is the expansion source for the home page.
+                    .navTransitionSource(
+                        route = Route.Main,
+                        containerColor = MiuixTheme.colorScheme.surface,
+                        sourceKey = "processing-list",
+                    )
                     .pageScrollModifiers(
                         enableScrollEndHaptic = true,
                         showTopAppBar = true,
@@ -250,13 +278,16 @@ fun ProcessingListPage(
                     ),
                 contentPadding = contentPadding,
             ) {
-                val bitmap = imageState.bitmap
-                if (bitmap != null) {
-                    item(key = "image_item_0") {
-                        ImageListItem(
-                            bitmap = bitmap,
-                            title = imageTitle ?: stringResource(R.string.home_no_image),
-                        )
+                imageState.images.forEachIndexed { index, entry ->
+                    val bitmap = entry.bitmap
+                    if (bitmap != null) {
+                        item(key = "image_item_$index") {
+                            ImageListItem(
+                                index = index,
+                                bitmap = bitmap,
+                                title = entry.title ?: stringResource(R.string.home_no_image),
+                            )
+                        }
                     }
                 }
                 item(key = "add_image") {
@@ -290,10 +321,12 @@ fun ProcessingListPage(
 
 @Composable
 private fun ImageListItem(
+    index: Int,
     bitmap: android.graphics.Bitmap,
     title: String,
 ) {
     val navigator = LocalNavigator.current
+    val imageState = LocalHomeImageState.current
     val destination = Route.Main
     val containerColor = MiuixTheme.colorScheme.surfaceContainer
     Card(
@@ -305,9 +338,21 @@ private fun ImageListItem(
                 route = destination,
                 containerColor = containerColor,
                 corners = NavTransitionCorners(CardDefaults.CornerRadius),
-                sourceKey = "image-item-0",
+                sourceKey = "image-item-$index",
             ),
-        onClick = { navigator.push(destination) },
+        onClick = {
+            val entry = imageState.images.getOrNull(index)
+            if (entry != null && imageState.uri != entry.uri) {
+                // Reuse the already decoded bitmap so the home page does not reload it.
+                imageState.processed = false
+                imageState.uri = entry.uri
+                imageState.bitmap = entry.bitmap
+                imageState.mimeType = entry.mimeType
+                imageState.decodedUri = entry.uri
+                imageState.revealed = entry.bitmap != null
+            }
+            navigator.push(destination)
+        },
     ) {
         Row(
             modifier = Modifier

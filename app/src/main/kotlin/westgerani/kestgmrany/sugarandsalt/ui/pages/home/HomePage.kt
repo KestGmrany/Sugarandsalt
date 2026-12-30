@@ -680,8 +680,13 @@ fun HomePage(
                 imageState.originalBitmap = target
             }
             sceneRatio.snapTo(ratio)
-            sceneAlpha.snapTo(0f)
-            sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
+            if (pickToken == 0) {
+                // Entered from the processing list with an already decoded bitmap: show it at once.
+                sceneAlpha.snapTo(1f)
+            } else {
+                sceneAlpha.snapTo(0f)
+                sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
+            }
             return@LaunchedEffect
         }
         if (pickToken != shownPick && imageState.decodedUri == null) {

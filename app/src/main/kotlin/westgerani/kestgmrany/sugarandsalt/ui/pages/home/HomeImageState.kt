@@ -20,9 +20,20 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+
+/** One entry in the processing list. */
+@Stable
+class HomeImageEntry(
+    val uri: Uri,
+) {
+    var title by mutableStateOf<String?>(null)
+    var bitmap by mutableStateOf<Bitmap?>(null)
+    var mimeType by mutableStateOf<String?>(null)
+}
 
 @Stable
 class HomeImageState {
@@ -34,6 +45,9 @@ class HomeImageState {
     var mimeType by mutableStateOf<String?>(null)
     var mattingBase by mutableStateOf<Bitmap?>(null)
     var originalBitmap by mutableStateOf<Bitmap?>(null)
+
+    /** Images shown in the processing list; the home page shows the selected one. */
+    val images = mutableStateListOf<HomeImageEntry>()
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }
