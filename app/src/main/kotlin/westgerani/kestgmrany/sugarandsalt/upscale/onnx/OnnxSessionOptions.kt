@@ -48,12 +48,8 @@ internal fun buildOnnxSessionOptions(
             UpscaleExecutionMode.Parallel -> OrtSession.SessionOptions.ExecutionMode.PARALLEL
         },
     )
-    // XNNPACK runs its own pthread thread pool; ORT's intra-op pool spinning on top of it makes
-    // the two fight for the same cores (ORT warns about this at session creation). Keep the ORT
-    // pool at one thread when XNNPACK is the selected provider.
-    val ortxnnpack = backend == UpscaleBackend.Xnnpack
-    setIntraOpNumThreads(if (ortxnnpack) 1 else config.intraOpThreads.coerceAtLeast(1))
-    setInterOpNumThreads(if (ortxnnpack) 1 else config.interOpThreads.coerceAtLeast(1))
+    setIntraOpNumThreads(config.intraOpThreads.coerceAtLeast(1))
+    setInterOpNumThreads(config.interOpThreads.coerceAtLeast(1))
     setMemoryPatternOptimization(config.memoryPattern)
     setCPUArenaAllocator(config.cpuMemArena)
     setDeterministicCompute(config.deterministicCompute)
