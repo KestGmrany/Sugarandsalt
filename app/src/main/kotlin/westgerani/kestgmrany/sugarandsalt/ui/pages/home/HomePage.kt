@@ -750,7 +750,7 @@ fun HomePage(
                         // Back to the image list: the home page collapses into the list item
                         // it was expanded from.
                         GlassTipIconButton(
-                            onClick = { navigator.push(Route.ImageList) },
+                            onClick = { navigator.pop() },
                             tooltip = stringResource(R.string.home_image_list),
                             size = GlassTopAppBarDefaults.ButtonSize,
                         ) {

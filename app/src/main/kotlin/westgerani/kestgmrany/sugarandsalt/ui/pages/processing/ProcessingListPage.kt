@@ -190,16 +190,18 @@ fun ProcessingListPage(
                     isContentScrolled = contentUnderTopBar,
                     color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
                     navigationIcon = {
-                        GlassTipIconButton(
-                            onClick = { navigator.pop() },
-                            tooltip = stringResource(R.string.common_close),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-                                contentDescription = stringResource(R.string.common_close),
-                                modifier = Modifier.size(28.dp),
-                            )
+                        if (navigator.backStackSize() > 1) {
+                            GlassTipIconButton(
+                                onClick = { navigator.pop() },
+                                tooltip = stringResource(R.string.common_close),
+                                size = GlassTopAppBarDefaults.ButtonSize,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                                    contentDescription = stringResource(R.string.common_close),
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
                         }
                     },
                     actions = {
