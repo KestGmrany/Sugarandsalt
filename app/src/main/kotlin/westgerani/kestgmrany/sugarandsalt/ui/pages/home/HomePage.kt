@@ -84,6 +84,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -108,11 +109,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -541,16 +544,19 @@ fun HomePage(
         var output: Bitmap? = null
         var failure: String? = null
         val job = scope.launch(Dispatchers.IO) {
-            output = runCatching {
+            try {
                 val upscaler = UpscalerFactory.create(
                     model = model,
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
-                upscaler.use { it.upscale(source) }
-            }.onFailure {
-                failure = "${it::class.java.simpleName}: ${it.message}"
-            }.getOrNull()
+                output = upscaler.use { it.upscale(source) }
+            } catch (cancel: CancellationException) {
+                // A stop cancels the job: do not publish the result of an aborted run.
+                throw cancel
+            } catch (error: Throwable) {
+                failure = "${error::class.java.simpleName}: ${error.message}"
+            }
         }
         activeRun = job
         // Poll instead of letting the effect own the job, otherwise a composition change cancels it.
@@ -559,6 +565,7 @@ fun HomePage(
         }
         activeRun = null
         failure?.let { DiagLog.event("upscale", "failed: $it") }
+        if (job.isCancelled) return@LaunchedEffect
         if (output != null) {
             processingSwap = true
             imageState.mattingBase = if (model.isMatting) source else null
@@ -570,11 +577,14 @@ fun HomePage(
     }
 
     // The release indicator stays on while the cutout reveal plays so the overlay does not flash off
-    // between the particle fade out and the subject reveal.
-    LaunchedEffect(processingSwap, processingAlive, processingPresence.value) {
+    // between the particle fade out and the subject reveal. Wait for the indicator to reach full
+    // strength with snapshotFlow instead of keying this effect on the animated value: keying it on
+    // the value restarts the effect on every frame and the tail below never runs.
+    LaunchedEffect(processingSwap, processingAlive) {
         if (!processingSwap || !processingAlive) return@LaunchedEffect
-        if (processingPresence.value < 1f) return@LaunchedEffect
-        processingSwap = false
+        if (processingPresence.value < 1f) {
+            snapshotFlow { processingPresence.value }.first { it >= 1f }
+        }
         // Let the particles fade with the same fade out length as the cutout overlay before the
         // subject reveal starts, otherwise both animations overlap and the result flashes.
         delay(ProcessingExitMillis.toLong())
@@ -584,6 +594,9 @@ fun HomePage(
             mattingBright.animateTo(1f, tween(MattingBrightUpMillis, easing = LinearEasing))
             mattingBright.animateTo(0f, tween(MattingBrightDownMillis, easing = LinearEasing))
         }
+        // These two are keys of this effect, so they must be written last: writing them earlier
+        // cancels the effect and the tail below would never run.
+        processingSwap = false
         processingAlive = false
     }
 
@@ -632,7 +645,7 @@ fun HomePage(
         if (undoRequest == 0) return@LaunchedEffect
         segmentResult = null
         segmentSource = null
-        val original = imageState.originalBitmap ?: return@LaunchedEffect
+        val original = imageState.originalBitmap ?: shownBitmap ?: return@LaunchedEffect
         if (mattingDim.value > 0.001f) {
             mattingDim.animateTo(0f, tween(MattingDimEnterMillis, easing = LinearEasing))
         }
@@ -675,7 +688,8 @@ fun HomePage(
             return@LaunchedEffect
         }
         if (processingSwap) {
-            processingSwap = false
+            // Do not clear processingSwap here: the effect that owns it also clears processingAlive
+            // and it has to run, otherwise the particles keep playing after the result lands.
             shownBitmap = target
             shownSource = sceneSource
             shownPick = pickToken
