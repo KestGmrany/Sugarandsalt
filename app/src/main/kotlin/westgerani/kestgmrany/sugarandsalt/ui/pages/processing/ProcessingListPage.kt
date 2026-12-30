@@ -68,7 +68,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -191,16 +190,11 @@ fun ProcessingListPage(
                     isContentScrolled = contentUnderTopBar,
                     color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
                     navigationIcon = {
-                        // Expand the home page from this button: the list stays under it.
+                        // Expand the home page from the list card: the list stays under it.
                         GlassTipIconButton(
                             onClick = { navigator.push(Route.Main) },
                             tooltip = stringResource(R.string.common_close),
                             size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.navTransitionSource(
-                                route = Route.Main,
-                                containerColor = MiuixTheme.colorScheme.surface,
-                                sourceKey = "processing-list-close",
-                            ),
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
@@ -305,19 +299,11 @@ private fun ImageListItem(
 ) {
     val navigator = LocalNavigator.current
     val imageState = LocalHomeImageState.current
-    val destination = Route.Main
-    val containerColor = MiuixTheme.colorScheme.surfaceContainer
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp)
-            .navTransitionSource(
-                route = destination,
-                containerColor = containerColor,
-                corners = NavTransitionCorners(CardDefaults.CornerRadius),
-                sourceKey = "image-item-$index",
-            ),
+            .padding(bottom = 12.dp),
         onClick = {
             val entry = imageState.images.getOrNull(index)
             if (entry != null && imageState.uri != entry.uri) {
@@ -329,7 +315,7 @@ private fun ImageListItem(
                 imageState.decodedUri = entry.uri
                 imageState.revealed = entry.bitmap != null
             }
-            navigator.push(destination)
+            navigator.push(Route.Main)
         },
     ) {
         Row(
