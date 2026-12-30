@@ -97,10 +97,7 @@ internal fun AppNavHost(
         transition = transition,
         effects = effects,
     ) {
-        entry<Route.Main>(
-            transition = expansionTransition,
-            swipeDismiss = NavSwipeDirection.None,
-        ) {
+        entry<Route.Main>(swipeDismiss = NavSwipeDirection.None) {
             HomePage(padding = padding)
         }
         entry<Route.Models>(swipeDismiss = swipeBackDirection) {
