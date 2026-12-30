@@ -16,31 +16,13 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.pages.home
 
-import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-
-/** One entry in the processing list. */
-@Stable
-class HomeImageEntry(
-    val uri: Uri,
-) {
-    var title by mutableStateOf<String?>(null)
-    var bitmap by mutableStateOf<Bitmap?>(null)
-    var mimeType by mutableStateOf<String?>(null)
-
-    companion object {
-        fun fromUriString(value: String): HomeImageEntry? =
-            runCatching { Uri.parse(value) }.getOrNull()?.let { HomeImageEntry(it) }
-    }
-}
 
 @Stable
 class HomeImageState {
@@ -52,25 +34,6 @@ class HomeImageState {
     var mimeType by mutableStateOf<String?>(null)
     var mattingBase by mutableStateOf<Bitmap?>(null)
     var originalBitmap by mutableStateOf<Bitmap?>(null)
-
-    /** Images shown in the processing list; the home page shows the selected one. */
-    val images = mutableStateListOf<HomeImageEntry>()
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }
-
-/**
- * Requests a persistent read grant for a picked content URI so the processing list
- * can still decode it after the process is restarted. Photo picker grants are
- * temporary by default; takePersistableUriPermission keeps the access across reboots.
- */
-fun persistUriPermission(context: Context, uri: Uri) {
-    try {
-        context.contentResolver.takePersistableUriPermission(
-            uri,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION,
-        )
-    } catch (_: SecurityException) {
-        // The provider may not offer persistable grants; the URI still works for this session.
-    }
-}

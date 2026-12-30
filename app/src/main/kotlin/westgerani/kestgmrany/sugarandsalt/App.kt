@@ -53,14 +53,12 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.data.ProcessingListStore
 import westgerani.kestgmrany.sugarandsalt.data.State
 import westgerani.kestgmrany.sugarandsalt.data.StateStore
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.AppNavHost
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
-import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageEntry
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
@@ -143,26 +141,11 @@ fun App(
 @Composable
 private fun AppShell(padding: PaddingValues) {
     val state = LocalState.current
-    val context = LocalContext.current
 
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
-    val homeImageState = remember {
-        HomeImageState().apply {
-            ProcessingListStore.loadUris(context).forEach { uri ->
-                HomeImageEntry.fromUriString(uri)?.let { images.add(it) }
-            }
-        }
-    }
-
-    // Persist the processing list whenever entries are added or removed.
-    LaunchedEffect(homeImageState.images.size) {
-        ProcessingListStore.saveUris(
-            context,
-            homeImageState.images.map { it.uri.toString() },
-        )
-    }
+    val homeImageState = remember { HomeImageState() }
 
     val isWideScreen = shouldShowSplitPane()
 

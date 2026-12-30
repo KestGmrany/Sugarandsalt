@@ -143,7 +143,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.AiSummary
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
@@ -155,12 +154,9 @@ import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
-import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
@@ -220,7 +216,6 @@ fun HomePage(
     padding: PaddingValues,
 ) {
     val context = LocalContext.current
-    val navigator = LocalNavigator.current
     val navScope = LocalNavTransitionScope.current
     val imageState = LocalHomeImageState.current
     val appState = LocalState.current
@@ -458,10 +453,6 @@ fun HomePage(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri != null) {
-            if (imageState.images.none { it.uri == uri }) {
-                imageState.images.add(HomeImageEntry(uri))
-                persistUriPermission(context, uri)
-            }
             imageState.revealed = false
             imageState.processed = false
             imageState.decodedUri = null
@@ -771,26 +762,6 @@ fun HomePage(
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
-                    navigationIcon = {
-                        // Expand the image list from this button.
-                        val listDestination = Route.ImageList
-                        GlassTipIconButton(
-                            onClick = { navigator.push(listDestination) },
-                            tooltip = stringResource(R.string.home_image_list),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.navTransitionSource(
-                                route = listDestination,
-                                containerColor = MiuixTheme.colorScheme.surface,
-                                sourceKey = "home-image-list",
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.AiSummary.toImageVector(),
-                                contentDescription = stringResource(R.string.home_image_list),
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                    },
                     actions = {
                         GlassTipIconButton(
                             onClick = { if (!mattingModel) showTunePopup = !showTunePopup },
