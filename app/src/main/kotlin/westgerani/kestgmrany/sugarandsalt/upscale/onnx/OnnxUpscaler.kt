@@ -22,7 +22,6 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -89,8 +88,10 @@ class OnnxUpscaler(
                 DiagLog.event("onnx", "output alloc failed ${width * scale}x${height * scale}: ${t.message}")
                 throw t
             }
-            val canvas = Canvas(output)
             var finished = 0
+            var runNanos = 0L
+            var bufferNanos = 0L
+            var decodeNanos = 0L
             // Scratch buffers reused across tiles: a 128px tile over 300+ tiles otherwise churns
             // hundreds of megabytes through the allocator for no reason.
             var pixels = IntArray(0)
@@ -115,6 +116,7 @@ class OnnxUpscaler(
                     if (pixels.size < sampleCount) pixels = IntArray(sampleCount)
                     bitmap.getPixels(pixels, 0, tileWidth, left, top, tileWidth, tileHeight)
 
+                    val t0 = System.nanoTime()
                     val shape = longArrayOf(1, 3, tileHeight.toLong(), tileWidth.toLong())
                     val tensor = if (inputIsFp16) {
                         OnnxTensor.createTensor(
@@ -130,8 +132,12 @@ class OnnxUpscaler(
                             shape,
                         )
                     }
+                    val t1 = System.nanoTime()
+                    bufferNanos += t1 - t0
                     tensor.use { tensor ->
                         session.run(mapOf(inputName to tensor)).use { result ->
+                            val t2 = System.nanoTime()
+                            runNanos += t2 - t1
                             val value = result.get(0) as OnnxTensor
                             val outShape = value.info.shape
                             val outWidth = outShape?.getOrNull(3)?.toInt()?.takeIf { it > 0 } ?: (tileWidth * scale)
@@ -139,14 +145,22 @@ class OnnxUpscaler(
                             if (decodePixels.size < outWidth * outHeight) {
                                 decodePixels = IntArray(outWidth * outHeight)
                             }
-                            val tileBitmap = decodeToBitmap(value.floatBuffer, outWidth, outHeight, decodePixels)
-                            canvas.drawBitmap(
-                                tileBitmap,
-                                (left * scale).toFloat(),
-                                (top * scale).toFloat(),
-                                null,
+                            decodeIntoBitmap(
+                                value.floatBuffer,
+                                outWidth,
+                                outHeight,
+                                decodePixels,
                             )
-                            tileBitmap.recycle()
+                            decodeNanos += System.nanoTime() - t2
+                            output.setPixels(
+                                decodePixels,
+                                0,
+                                outWidth,
+                                left * scale,
+                                top * scale,
+                                outWidth,
+                                outHeight,
+                            )
                         }
                     }
 
@@ -154,7 +168,12 @@ class OnnxUpscaler(
                     onProgress(finished.toFloat() / total)
                 }
             }
-            DiagLog.event("onnx", "upscale done in ${System.currentTimeMillis() - startedAt} ms")
+            DiagLog.event(
+                "onnx",
+                "upscale done in ${System.currentTimeMillis() - startedAt} ms " +
+                    "run=${runNanos / 1_000_000} buffer=${bufferNanos / 1_000_000} " +
+                    "decode=${decodeNanos / 1_000_000}",
+            )
             output
         }
 
@@ -224,19 +243,20 @@ class OnnxUpscaler(
         return buffer
     }
 
-    private fun decodeToBitmap(
+    private fun decodeIntoBitmap(
         values: FloatBuffer,
         width: Int,
         height: Int,
         pixels: IntArray,
-    ): Bitmap {
+    ) {
         val count = width * height
         for (index in 0 until count) {
-            val red = (values.get(index) * 255f + 0.5f).toInt().coerceIn(0, 255)
-            val green = (values.get(count + index) * 255f + 0.5f).toInt().coerceIn(0, 255)
-            val blue = (values.get(count * 2 + index) * 255f + 0.5f).toInt().coerceIn(0, 255)
+            // The model output is 0..1, so clamping is a pair of compares rather than a range
+            // check, which matters over the tens of millions of pixels of a 4x upscale.
+            val red = (values.get(index) * 255f + 0.5f).toInt().let { if (it < 0) 0 else if (it > 255) 255 else it }
+            val green = (values.get(count + index) * 255f + 0.5f).toInt().let { if (it < 0) 0 else if (it > 255) 255 else it }
+            val blue = (values.get(count * 2 + index) * 255f + 0.5f).toInt().let { if (it < 0) 0 else if (it > 255) 255 else it }
             pixels[index] = (0xFF shl 24) or (red shl 16) or (green shl 8) or blue
         }
-        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
     }
 }
