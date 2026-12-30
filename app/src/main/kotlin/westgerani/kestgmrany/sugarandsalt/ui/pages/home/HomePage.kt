@@ -457,6 +457,10 @@ fun HomePage(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri != null) {
+            if (imageState.images.none { it.uri == uri }) {
+                imageState.images.add(HomeImageEntry(uri))
+                persistUriPermission(context, uri)
+            }
             imageState.revealed = false
             imageState.processed = false
             imageState.decodedUri = null

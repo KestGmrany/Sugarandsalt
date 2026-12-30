@@ -16,6 +16,8 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.pages.home
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Stable
@@ -33,6 +35,11 @@ class HomeImageEntry(
     var title by mutableStateOf<String?>(null)
     var bitmap by mutableStateOf<Bitmap?>(null)
     var mimeType by mutableStateOf<String?>(null)
+
+    companion object {
+        fun fromUriString(value: String): HomeImageEntry? =
+            runCatching { Uri.parse(value) }.getOrNull()?.let { HomeImageEntry(it) }
+    }
 }
 
 @Stable
@@ -51,3 +58,19 @@ class HomeImageState {
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }
+
+/**
+ * Requests a persistent read grant for a picked content URI so the processing list
+ * can still decode it after the process is restarted. Photo picker grants are
+ * temporary by default; takePersistableUriPermission keeps the access across reboots.
+ */
+fun persistUriPermission(context: Context, uri: Uri) {
+    try {
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+    } catch (_: SecurityException) {
+        // The provider may not offer persistable grants; the URI still works for this session.
+    }
+}

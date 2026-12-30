@@ -80,6 +80,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageEntry
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.pages.home.persistUriPermission
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
@@ -149,6 +150,7 @@ fun ProcessingListPage(
             uris.forEach { uri ->
                 if (imageState.images.none { it.uri == uri }) {
                     imageState.images.add(HomeImageEntry(uri))
+                    persistUriPermission(context, uri)
                 }
             }
             imageState.revealed = false
