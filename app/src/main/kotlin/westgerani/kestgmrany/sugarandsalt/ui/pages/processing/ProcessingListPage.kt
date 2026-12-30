@@ -17,9 +17,6 @@
 package westgerani.kestgmrany.sugarandsalt.ui.pages.processing
 
 import android.graphics.BitmapFactory
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,9 +75,7 @@ import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
-import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageEntry
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.pages.home.persistUriPermission
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
@@ -143,23 +138,6 @@ fun ProcessingListPage(
         }
     }
 
-    val mediaPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(),
-    ) { uris ->
-        if (uris.isNotEmpty()) {
-            uris.forEach { uri ->
-                if (imageState.images.none { it.uri == uri }) {
-                    imageState.images.add(HomeImageEntry(uri))
-                    persistUriPermission(context, uri)
-                }
-            }
-            imageState.revealed = false
-            imageState.processed = false
-            imageState.decodedUri = null
-            imageState.uri = uris.first()
-        }
-    }
-
     // Decode every entry that has no bitmap yet.
     LaunchedEffect(imageState.images.size) {
         imageState.images.forEach { entry ->
@@ -213,7 +191,7 @@ fun ProcessingListPage(
                     isContentScrolled = contentUnderTopBar,
                     color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
                     navigationIcon = {
-                        // Close the list and go back to the home page.
+                        // Expand the home page: the list stays under it in the back stack.
                         GlassTipIconButton(
                             onClick = { navigator.push(Route.Main) },
                             tooltip = stringResource(R.string.common_close),
@@ -291,13 +269,6 @@ fun ProcessingListPage(
                             )
                         }
                     }
-                }
-                item(key = "add_image") {
-                    AddImageItem(onClick = {
-                        mediaPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                        )
-                    })
                 }
             }
             TopLayer {
@@ -384,34 +355,6 @@ private fun ImageListItem(
                     maxLines = 1,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun AddImageItem(
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.home_add_image),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
         }
     }
 }
