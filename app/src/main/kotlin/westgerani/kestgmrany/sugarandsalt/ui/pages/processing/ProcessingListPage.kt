@@ -191,11 +191,16 @@ fun ProcessingListPage(
                     isContentScrolled = contentUnderTopBar,
                     color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
                     navigationIcon = {
-                        // Expand the home page: the list stays under it in the back stack.
+                        // Expand the home page from this button: the list stays under it.
                         GlassTipIconButton(
                             onClick = { navigator.push(Route.Main) },
                             tooltip = stringResource(R.string.common_close),
                             size = GlassTopAppBarDefaults.ButtonSize,
+                            modifier = Modifier.navTransitionSource(
+                                route = Route.Main,
+                                containerColor = MiuixTheme.colorScheme.surface,
+                                sourceKey = "processing-list-close",
+                            ),
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
