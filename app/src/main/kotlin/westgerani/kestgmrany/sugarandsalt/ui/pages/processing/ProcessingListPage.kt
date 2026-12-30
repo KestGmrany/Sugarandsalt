@@ -191,7 +191,7 @@ fun ProcessingListPage(
                     color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
                     navigationIcon = {
                         GlassTipIconButton(
-                            onClick = { navigator.replace(Route.Main) },
+                            onClick = { navigator.pop() },
                             tooltip = stringResource(R.string.common_close),
                             size = GlassTopAppBarDefaults.ButtonSize,
                         ) {
