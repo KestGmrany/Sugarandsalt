@@ -109,6 +109,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -175,6 +176,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 import androidx.compose.ui.res.stringResource
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentOverlay
+import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentProcessingOverlay
 
 private val ToolbarBottomInset = 56.dp
@@ -430,6 +432,7 @@ fun HomePage(
         )
     }
 
+    val scope = rememberCoroutineScope()
     var pickToken by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var processingSwap by remember { mutableStateOf(false) }
@@ -449,6 +452,7 @@ fun HomePage(
         }
     }
     var runToken by remember { mutableIntStateOf(0) }
+    var activeRun by remember { mutableStateOf<Job?>(null) }
     var segmentSource by remember { mutableStateOf<Bitmap?>(null) }
     var segmentResult by remember { mutableStateOf<Bitmap?>(null) }
     var segmentRunning by remember { mutableStateOf(false) }
@@ -459,6 +463,11 @@ fun HomePage(
         segmentResult = null
         segmentRunning = false
         segmentClosing = false
+        processingAlive = false
+        processingSwap = false
+        running = false
+        activeRun?.cancel()
+        activeRun = null
     }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
@@ -527,16 +536,29 @@ fun HomePage(
         imageState.mattingBase = null
         mattingDim.snapTo(0f)
         mattingBright.snapTo(0f)
-        val output = withContext(Dispatchers.IO) {
-            runCatching {
+        // Run the model on the component scope: a recomposition or an explicit stop must not
+        // cancel the work half way, only the stop button may interrupt it.
+        var output: Bitmap? = null
+        var failure: String? = null
+        val job = scope.launch(Dispatchers.IO) {
+            output = runCatching {
                 val upscaler = UpscalerFactory.create(
                     model = model,
                     onnxConfig = appState.toUpscaleConfig(),
                     workDir = context.cacheDir,
                 )
                 upscaler.use { it.upscale(source) }
+            }.onFailure {
+                failure = "${it::class.java.simpleName}: ${it.message}"
             }.getOrNull()
         }
+        activeRun = job
+        // Poll instead of letting the effect own the job, otherwise a composition change cancels it.
+        while (job.isActive) {
+            delay(16)
+        }
+        activeRun = null
+        failure?.let { DiagLog.event("upscale", "failed: $it") }
         if (output != null) {
             processingSwap = true
             imageState.mattingBase = if (model.isMatting) source else null
@@ -625,7 +647,6 @@ fun HomePage(
         undoOverlay = null
         imageState.mattingBase = null
     }
-    val scope = rememberCoroutineScope()
     var shownPick by remember { mutableIntStateOf(0) }
     LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
         val target = sceneBitmap
@@ -1061,6 +1082,10 @@ fun HomePage(
                                             runToken = 0
                                             running = false
                                             segmentRunning = false
+                                            processingAlive = false
+                                            processingSwap = false
+                                            activeRun?.cancel()
+                                            activeRun = null
                                             if (segmentSource != null) {
                                                 segmentClosing = true
                                             }

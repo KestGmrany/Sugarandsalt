@@ -16,72 +16,54 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.segment
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.viewinterop.AndroidView
 
 /*
- * Minimal processing indicator. It is the particle layer of the cutout overlay without the scan
- * line, the glow border, the UDF halo and the subject reveal, so upscaling and cutout share one
- * animation language while only the cutout adds the subject effects.
+ * Minimal processing indicator. It reuses the cutout particle layer (SegmentParticleView) with its
+ * own 15% black dim, without the scan line, glow border, UDF halo and subject reveal, so upscaling
+ * and cutout share one animation language while only the cutout adds the subject effects.
+ *
+ * The overlay is only composed while it is actually visible: the particle view fades its own
+ * background and dots in via start() and out via fadeOut(), so there is no extra black layer here
+ * that could accidentally cover the imported image.
  */
-private const val ProcessingFadeInMillis = 320
-private const val ProcessingFadeOutMillis = 260
-private const val ProcessingDimAlpha = 0.15f
-
 @Composable
 fun SegmentProcessingOverlay(
     active: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val dim = remember { Animatable(0f) }
     var particleView by remember { mutableStateOf<SegmentParticleView?>(null) }
-    val activeState = rememberUpdatedState(active)
 
-    Box(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .graphicsLayer { alpha = dim.value * ProcessingDimAlpha },
-        )
-        AndroidView(
-            factory = { context ->
-                SegmentParticleView(context).also { particle ->
-                    particleView = particle
-                    if (activeState.value) particle.start()
-                }
-            },
-            onRelease = { particle ->
-                particle.stop()
-                if (particleView === particle) particleView = null
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = dim.value },
-        )
-    }
+    AndroidView(
+        factory = { context ->
+            SegmentParticleView(context).also { particle ->
+                particleView = particle
+                if (active) particle.start()
+            }
+        },
+        onRelease = { particle ->
+            particle.stop()
+            if (particleView === particle) particleView = null
+        },
+        modifier = modifier.fillMaxSize(),
+    )
 
     LaunchedEffect(active) {
         if (active) particleView?.start() else particleView?.fadeOut()
-        if (active) {
-            dim.animateTo(1f, tween(ProcessingFadeInMillis, easing = LinearEasing))
-        } else {
-            dim.animateTo(0f, tween(ProcessingFadeOutMillis, easing = LinearEasing))
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            particleView?.stop()
         }
     }
 }
