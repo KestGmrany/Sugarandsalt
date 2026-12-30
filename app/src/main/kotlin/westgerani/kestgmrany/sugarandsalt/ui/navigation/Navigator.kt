@@ -27,7 +27,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import westgerani.kestgmrany.sugarandsalt.ui.pages.imagelist.ImageListPage
+import westgerani.kestgmrany.sugarandsalt.ui.pages.processing.ProcessingListPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.DiagnosticsLogPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.LogViewPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
@@ -137,7 +137,7 @@ internal fun AppNavHost(
             transition = expansionTransition,
             swipeDismiss = NavSwipeDirection.None,
         ) {
-            ImageListPage(padding = padding)
+            ProcessingListPage(padding = padding)
         }
     }
 }

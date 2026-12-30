@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package westgerani.kestgmrany.sugarandsalt.ui.pages.imagelist
+package westgerani.kestgmrany.sugarandsalt.ui.pages.processing
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -89,7 +89,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.ui.utils.resolveImageTitle
 
 @Composable
-fun ImageListPage(
+fun ProcessingListPage(
     padding: PaddingValues,
 ) {
     val context = LocalContext.current
