@@ -634,7 +634,6 @@ fun HomePage(
         ).show()
     }
 
-    val blurEnabled = appState.blurEnabled
     val sceneBitmap = imageState.bitmap
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -770,8 +769,8 @@ fun HomePage(
     val canRun = !hasImage || running || segmentRunning || hasModel
     val canSave = hasImage && !running && !segmentRunning && (imageState.processed || segmentResult != null)
 
-    // Hold the screen on only while a model is actually running, never merely pointing at the toggle.
-    val keepScreenOn = appState.keepScreenOnWhileRunning && (running || segmentRunning)
+    // Hold the screen on while a model is running so a long inference never dims mid-work.
+    val keepScreenOn = running || segmentRunning
     val activity = context.findActivity()
     DisposableEffect(activity, keepScreenOn) {
         if (activity == null) return@DisposableEffect onDispose {}

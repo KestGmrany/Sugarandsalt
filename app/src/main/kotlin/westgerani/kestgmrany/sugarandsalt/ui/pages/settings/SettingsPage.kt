@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -137,13 +138,20 @@ private fun SettingsContent(
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_theme),
-                        onClick = { navigator.push(Route.ThemeSettings) },
+                    AdaptiveDropdownPreference(
+                        backdrop = backdrop,
+                        title = stringResource(R.string.theme_mode),
+                        items = ThemeModeRes.map { stringResource(it) },
+                        selectedIndex = appState.colorMode.coerceIn(0, 2),
+                        onSelectedIndexChange = { updateAppState { state -> state.copy(colorMode = it) } },
                     )
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_processing),
-                        onClick = { navigator.push(Route.ProcessingSettings) },
+                    SwitchPreference(
+                        title = stringResource(R.string.processing_auto_crop),
+                        summary = stringResource(R.string.processing_auto_crop_desc),
+                        checked = appState.mattingAutoCrop,
+                        onCheckedChange = { value ->
+                            updateAppState { state -> state.copy(mattingAutoCrop = value) }
+                        },
                     )
                     AdaptiveDropdownPreference(
                         backdrop = backdrop,
@@ -191,3 +199,5 @@ private fun SettingsContent(
 
 
 private val LanguageOptions = listOf(R.string.language_system, R.string.language_zh, R.string.language_en)
+
+private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)

@@ -32,9 +32,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.pages.models.ModelPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.about.AboutPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxModelSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxSettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.processing.ProcessingSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.SettingsPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.theme.ThemeSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.about.ThirdPartyLicensesPage
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
@@ -109,12 +107,6 @@ internal fun AppNavHost(
         }
         entry<Route.About>(swipeDismiss = swipeBackDirection) {
             AboutPage(padding = padding)
-        }
-        entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
-            ThemeSettingsPage(padding = padding)
-        }
-        entry<Route.ProcessingSettings>(swipeDismiss = swipeBackDirection) {
-            ProcessingSettingsPage(padding = padding)
         }
         entry<Route.ThirdPartyLicenses>(swipeDismiss = swipeBackDirection) {
             ThirdPartyLicensesPage(padding = padding)

@@ -76,9 +76,6 @@ data class State(
     val outputQuality: Int = 95,
     val followSourceFormat: Boolean = false,
     val mattingAutoCrop: Boolean = true,
-    val keepScreenOnWhileRunning: Boolean = false,
-
-    val blurEnabled: Boolean = false,
 
     val language: Int = 0,
 )

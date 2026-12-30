@@ -241,7 +241,7 @@ fun AdaptiveTopAppBar(
         expandable = expandable,
         subtitle = subtitle,
         backdrop = backdrop,
-        progressiveBlur = appState.blurEnabled,
+        progressiveBlur = true,
         scrollBehavior = scrollBehavior,
         titleAlpha = { titleAlpha() * chromeTitleAlpha() },
         backgroundAlpha = backgroundAlpha,
@@ -257,8 +257,7 @@ fun AdaptiveTopAppBar(
 
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
-    val appState = LocalState.current
-    if (!appState.blurEnabled || !isRuntimeShaderSupported()) return null
+    if (!isRuntimeShaderSupported()) return null
     return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 }
 
