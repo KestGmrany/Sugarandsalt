@@ -65,9 +65,9 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -189,20 +189,6 @@ fun ProcessingListPage(
                     scrollBehavior = topAppBarScrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
-                    navigationIcon = {
-                        // Expand the home page from the list card: the list stays under it.
-                        GlassTipIconButton(
-                            onClick = { navigator.push(Route.Main) },
-                            tooltip = stringResource(R.string.common_close),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-                                contentDescription = stringResource(R.string.common_close),
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                    },
                     actions = {
                         GlassTipIconButton(
                             onClick = { showMoreMenu = !showMoreMenu },
@@ -244,12 +230,6 @@ fun ProcessingListPage(
                 state = lazyListState,
                 modifier = Modifier
                     .fillMaxSize()
-                    // The whole list is the expansion source for the home page.
-                    .navTransitionSource(
-                        route = Route.Main,
-                        containerColor = MiuixTheme.colorScheme.surface,
-                        sourceKey = "processing-list",
-                    )
                     .pageScrollModifiers(
                         enableScrollEndHaptic = true,
                         showTopAppBar = true,
@@ -299,11 +279,19 @@ private fun ImageListItem(
 ) {
     val navigator = LocalNavigator.current
     val imageState = LocalHomeImageState.current
+    val destination = Route.Main
+    val containerColor = MiuixTheme.colorScheme.surfaceContainer
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp)
+            .navTransitionSource(
+                route = destination,
+                containerColor = containerColor,
+                corners = NavTransitionCorners(CardDefaults.CornerRadius),
+                sourceKey = "image-item-$index",
+            ),
         onClick = {
             val entry = imageState.images.getOrNull(index)
             if (entry != null && imageState.uri != entry.uri) {
@@ -315,7 +303,7 @@ private fun ImageListItem(
                 imageState.decodedUri = entry.uri
                 imageState.revealed = entry.bitmap != null
             }
-            navigator.push(Route.Main)
+            navigator.push(destination)
         },
     ) {
         Row(
