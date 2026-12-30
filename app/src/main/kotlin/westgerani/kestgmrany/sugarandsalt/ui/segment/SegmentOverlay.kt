@@ -26,8 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.R
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
@@ -74,15 +76,23 @@ fun SegmentOverlay(
             return@LaunchedEffect
         }
         val result = withContext(Dispatchers.Default) {
-            runCatching {
+            try {
                 SegmentModel(
                     modelPath = model.modelFile.absolutePath,
                     spec = model.manifest.matting ?: MattingSpec(),
                     config = config,
                     workDir = context.cacheDir,
                 ).use { it.segment(source) }
-            }.onFailure { Log.e("SegmentGl", "segment failed", it) }.getOrNull()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Throwable) {
+                Log.e("SegmentGl", "segment failed", error)
+                null
+            }
         }
+        // A stop cancels this effect while the model is still running; never publish a result for
+        // a run the user already aborted.
+        if (!isActive) return@LaunchedEffect
         if (result != null) {
             effect.hideParticles()
             effect.showSubject(result.bitmap, result.contours)

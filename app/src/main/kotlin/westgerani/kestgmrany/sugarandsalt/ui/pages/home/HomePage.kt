@@ -1072,7 +1072,12 @@ fun HomePage(
                                     when {
                                         segmentResult != null && !running && !segmentRunning -> {
                                             segmentResult = null
-                                            segmentClosing = true
+                                            if (segmentSource != null) {
+                                                segmentClosing = true
+                                            } else {
+                                                // The overlay is gone, restore the original directly.
+                                                undoRequest += 1
+                                            }
                                         }
                                         imageState.processed && !running -> undoRequest += 1
                                         imageState.uri == null -> mediaPicker.launch(
@@ -1086,9 +1091,12 @@ fun HomePage(
                                             processingSwap = false
                                             activeRun?.cancel()
                                             activeRun = null
-                                            if (segmentSource != null) {
-                                                segmentClosing = true
-                                            }
+                                            // Drop the cutout overlay at once: leaving it composed keeps
+                                            // the inference effect alive, so the result would still
+                                            // arrive after the stop and overwrite the image.
+                                            segmentResult = null
+                                            segmentClosing = false
+                                            segmentSource = null
                                         }
                                         mattingModel -> {
                                             segmentResult = null
