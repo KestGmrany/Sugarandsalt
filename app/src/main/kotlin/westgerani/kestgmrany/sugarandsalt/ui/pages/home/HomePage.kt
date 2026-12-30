@@ -159,6 +159,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
@@ -749,7 +750,7 @@ fun HomePage(
                         // Back to the image list: the home page collapses into the list item
                         // it was expanded from.
                         GlassTipIconButton(
-                            onClick = { navigator.pop() },
+                            onClick = { navigator.push(Route.ImageList) },
                             tooltip = stringResource(R.string.home_image_list),
                             size = GlassTopAppBarDefaults.ButtonSize,
                         ) {
