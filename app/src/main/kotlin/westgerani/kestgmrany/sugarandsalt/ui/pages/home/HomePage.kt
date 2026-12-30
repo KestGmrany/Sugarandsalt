@@ -166,7 +166,6 @@ import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
-import westgerani.kestgmrany.sugarandsalt.ui.utils.MarqueeTitle
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TooltipIconButton
@@ -771,43 +770,23 @@ fun HomePage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "",
+                    title = imageTitle ?: stringResource(R.string.home_no_image),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
-                    expandable = false,
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
-                        Row(
-                            modifier = Modifier
-                                .padding(start = 16.dp)
-                                .height(GlassTopAppBarDefaults.ButtonSize)
-                                .glassPopupAnchor(
-                                    anchor = modelMenuAnchor,
-                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
+                        // Placeholder entry for the upcoming image list.
+                        GlassTipIconButton(
+                            onClick = {},
+                            tooltip = stringResource(R.string.home_image_list),
+                            size = GlassTopAppBarDefaults.ButtonSize,
                         ) {
-                            // Placeholder entry for the upcoming image list.
-                            GlassTipIconButton(
-                                onClick = {},
-                                tooltip = stringResource(R.string.home_image_list),
-                                size = GlassTopAppBarDefaults.ButtonSize,
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.ListView.toImageVector(),
-                                    contentDescription = stringResource(R.string.home_image_list),
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                            MarqueeTitle(
-                                text = imageTitle ?: stringResource(R.string.home_no_image),
-                                modifier = Modifier
-                                    .padding(start = 6.dp)
-                                    .weight(1f, fill = false),
-                                style = MiuixTheme.textStyles.title4,
-                                color = MiuixTheme.colorScheme.onSurface,
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.ListView.toImageVector(),
+                                contentDescription = stringResource(R.string.home_image_list),
+                                modifier = Modifier.size(28.dp),
                             )
                         }
                     },
@@ -1226,10 +1205,11 @@ fun HomePage(
                                 modifier = Modifier.alpha(if (modelsLoaded) 1f else 0f),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                MarqueeTitle(
+                                Text(
                                     text = imageTitle ?: stringResource(R.string.home_no_image),
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
+                                    maxLines = 1,
                                 )
                             }
                         },
