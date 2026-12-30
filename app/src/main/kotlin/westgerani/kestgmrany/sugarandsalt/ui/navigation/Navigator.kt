@@ -25,6 +25,9 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import westgerani.kestgmrany.sugarandsalt.ui.pages.imagelist.ImageListPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.DiagnosticsLogPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.diagnostics.LogViewPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomePage
@@ -84,6 +87,10 @@ internal fun AppNavHost(
     padding: PaddingValues,
 ) {
 
+    val expansionTransition = NavTransitions.expansion(
+        containerColor = MiuixTheme.colorScheme.surface,
+    )
+
     NavDisplay(
         backStack = backStack,
         onBack = { navigator.pop() },
@@ -122,6 +129,12 @@ internal fun AppNavHost(
         }
         entry<Route.LogView>(swipeDismiss = swipeBackDirection) { route ->
             LogViewPage(name = route.name, padding = padding)
+        }
+        entry<Route.ImageList>(
+            transition = expansionTransition,
+            swipeDismiss = NavSwipeDirection.None,
+        ) {
+            ImageListPage(padding = padding)
         }
     }
 }

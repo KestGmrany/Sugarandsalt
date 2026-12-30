@@ -53,4 +53,7 @@ sealed interface Route : NavKey {
 
     @Serializable
     data class LogView(val name: String) : Route
+
+    @Serializable
+    data object ImageList : Route
 }
