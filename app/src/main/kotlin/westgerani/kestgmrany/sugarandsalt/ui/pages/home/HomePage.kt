@@ -155,7 +155,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -750,16 +749,10 @@ fun HomePage(
                     navigationIcon = {
                         // Back to the image list: the home page collapses into the list item
                         // it was expanded from.
-                        val listDestination = Route.ImageList
                         GlassTipIconButton(
-                            onClick = { navigator.push(listDestination) },
+                            onClick = { navigator.push(Route.ImageList) },
                             tooltip = stringResource(R.string.home_image_list),
                             size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.navTransitionSource(
-                                route = listDestination,
-                                containerColor = MiuixTheme.colorScheme.surface,
-                                sourceKey = "home-image-list",
-                            ),
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.AiSummary.toImageVector(),
