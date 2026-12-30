@@ -75,7 +75,8 @@ class OnnxUpscaler(
             // Tiles advance by `step` while each one reads `overlap` extra pixels on every
             // side, so neighbouring outputs cover the seam twice; bounds are clamped at the
             // image edges, which is why the last tiles may be smaller than `tileSize`.
-            val step = (tileSize - overlap * 2).coerceAtLeast(16)
+            // Advancing by at least half the tile keeps the tile count sane.
+            val step = (tileSize - overlap * 2).coerceAtLeast(tileSize / 2)
             val columns = (width + step - 1) / step
             val rows = (height + step - 1) / step
             val total = (columns * rows).coerceAtLeast(1)
@@ -90,6 +91,12 @@ class OnnxUpscaler(
             }
             val canvas = Canvas(output)
             var finished = 0
+            // Scratch buffers reused across tiles: a 128px tile over 300+ tiles otherwise churns
+            // hundreds of megabytes through the allocator for no reason.
+            var pixels = IntArray(0)
+            var floatBuffer: FloatBuffer? = null
+            var halfBuffer: ShortBuffer? = null
+            var decodePixels = IntArray(0)
 
             for (row in 0 until rows) {
                 for (column in 0 until columns) {
@@ -104,31 +111,35 @@ class OnnxUpscaler(
                     val tileHeight = bottom - top
                     if (tileWidth <= 0 || tileHeight <= 0) continue
 
-                    val pixels = IntArray(tileWidth * tileHeight)
+                    val sampleCount = tileWidth * tileHeight
+                    if (pixels.size < sampleCount) pixels = IntArray(sampleCount)
                     bitmap.getPixels(pixels, 0, tileWidth, left, top, tileWidth, tileHeight)
 
                     val shape = longArrayOf(1, 3, tileHeight.toLong(), tileWidth.toLong())
                     val tensor = if (inputIsFp16) {
                         OnnxTensor.createTensor(
                             environment,
-                            pixelsToHalfBuffer(pixels),
+                            fillHalfBuffer(pixels, sampleCount, halfBuffer).also { halfBuffer = it },
                             shape,
                             inputType,
                         )
                     } else {
                         OnnxTensor.createTensor(
                             environment,
-                            pixelsToFloatBuffer(pixels),
+                            fillFloatBuffer(pixels, sampleCount, floatBuffer).also { floatBuffer = it },
                             shape,
                         )
                     }
                     tensor.use { tensor ->
                         session.run(mapOf(inputName to tensor)).use { result ->
                             val value = result.get(0) as OnnxTensor
-                            val shape = value.info.shape
-                            val outWidth = shape?.getOrNull(3)?.toInt()?.takeIf { it > 0 } ?: (tileWidth * scale)
-                            val outHeight = shape?.getOrNull(2)?.toInt()?.takeIf { it > 0 } ?: (tileHeight * scale)
-                            val tileBitmap = floatBufferToBitmap(value.floatBuffer, outWidth, outHeight)
+                            val outShape = value.info.shape
+                            val outWidth = outShape?.getOrNull(3)?.toInt()?.takeIf { it > 0 } ?: (tileWidth * scale)
+                            val outHeight = outShape?.getOrNull(2)?.toInt()?.takeIf { it > 0 } ?: (tileHeight * scale)
+                            if (decodePixels.size < outWidth * outHeight) {
+                                decodePixels = IntArray(outWidth * outHeight)
+                            }
+                            val tileBitmap = decodeToBitmap(value.floatBuffer, outWidth, outHeight, decodePixels)
                             canvas.drawBitmap(
                                 tileBitmap,
                                 (left * scale).toFloat(),
@@ -158,9 +169,16 @@ class OnnxUpscaler(
         }
     }
 
-    private fun pixelsToHalfBuffer(pixels: IntArray): ShortBuffer {
-        val count = pixels.size
-        val buffer = ShortBuffer.allocate(count * 3)
+    private fun fillHalfBuffer(pixels: IntArray, count: Int, reuse: ShortBuffer?): ShortBuffer {
+        val buffer = if (reuse != null && reuse.capacity() >= count * 3) {
+            reuse
+        } else {
+            ShortBuffer.allocate(count * 3)
+        }
+        buffer.clear()
+        // A reused buffer keeps the capacity of a larger tile, so the limit has to be clamped to
+        // the element count of this tile or ORT sees leftover elements and rejects the shape.
+        buffer.limit(count * 3)
         for (index in 0 until count) {
             val color = pixels[index]
             buffer.put(index, floatToHalf(((color shr 16) and 0xFF) / 255f))
@@ -186,9 +204,16 @@ class OnnxUpscaler(
         return (sign or half).toShort()
     }
 
-    private fun pixelsToFloatBuffer(pixels: IntArray): FloatBuffer {
-        val count = pixels.size
-        val buffer = FloatBuffer.allocate(count * 3)
+    private fun fillFloatBuffer(pixels: IntArray, count: Int, reuse: FloatBuffer?): FloatBuffer {
+        val buffer = if (reuse != null && reuse.capacity() >= count * 3) {
+            reuse
+        } else {
+            FloatBuffer.allocate(count * 3)
+        }
+        buffer.clear()
+        // A reused buffer keeps the capacity of a larger tile, so the limit has to be clamped to
+        // the element count of this tile or ORT sees leftover elements and rejects the shape.
+        buffer.limit(count * 3)
         for (index in 0 until count) {
             val color = pixels[index]
             buffer.put(index, ((color shr 16) and 0xFF) / 255f)
@@ -199,9 +224,13 @@ class OnnxUpscaler(
         return buffer
     }
 
-    private fun floatBufferToBitmap(values: FloatBuffer, width: Int, height: Int): Bitmap {
+    private fun decodeToBitmap(
+        values: FloatBuffer,
+        width: Int,
+        height: Int,
+        pixels: IntArray,
+    ): Bitmap {
         val count = width * height
-        val pixels = IntArray(count)
         for (index in 0 until count) {
             val red = (values.get(index) * 255f + 0.5f).toInt().coerceIn(0, 255)
             val green = (values.get(count + index) * 255f + 0.5f).toInt().coerceIn(0, 255)

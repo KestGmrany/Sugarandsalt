@@ -572,6 +572,11 @@ fun HomePage(
             imageState.bitmap = output
             imageState.revealed = true
             imageState.processed = true
+        } else {
+            // A failed run has no result to reveal, so nothing else clears the indicator: drop it
+            // here or the particles keep playing after the button returns to the start state.
+            processingSwap = false
+            processingAlive = false
         }
         running = false
     }
