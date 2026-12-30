@@ -25,7 +25,6 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.upscale.onnx.buildOnnxSessionOptions
 import java.io.File
@@ -47,7 +46,7 @@ class SegmentModel(
         config = config,
         modelPath = modelPath,
         workDir = workDir,
-        backend = if (config.backend == UpscaleBackend.Nnapi) config.backend else UpscaleBackend.Cpu,
+        backend = config.backend,
     )
     private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
     private val inputName: String = session.inputNames.firstOrNull() ?: error("Model has no input node")
