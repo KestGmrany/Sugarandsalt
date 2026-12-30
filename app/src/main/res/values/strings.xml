@@ -102,6 +102,7 @@
     <string name="segment_no_subject">No subject found</string>
     <string name="segment_no_model">Install a matting model first</string>
     <string name="home_no_image">No image uploaded</string>
+    <string name="home_image_list">Image list</string>
     <string name="home_replace_image">Replace image</string>
     <string name="home_no_model">No model selected</string>
     <string name="home_add_image">Add image</string>

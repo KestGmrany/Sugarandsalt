@@ -56,8 +56,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,7 +104,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -140,14 +137,13 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
+import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
@@ -170,6 +166,7 @@ import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
+import westgerani.kestgmrany.sugarandsalt.ui.utils.MarqueeTitle
 import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TooltipIconButton
@@ -282,7 +279,6 @@ fun HomePage(
         if (showModelMenu) modelsRefresh++
     }
     val modelMenuAnchor = rememberGlassPopupAnchor()
-    val modelTitleInteraction = remember { MutableInteractionSource() }
     var modelMenuPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var modelMenuOpen by remember { mutableStateOf(false) }
     var modelMenuRowBounds by remember { mutableStateOf(Rect.Zero) }
@@ -437,6 +433,7 @@ fun HomePage(
 
     val scope = rememberCoroutineScope()
     var pickToken by remember { mutableIntStateOf(0) }
+    var imageTitle by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
     var processingSwap by remember { mutableStateOf(false) }
     var processingAlive by remember { mutableStateOf(false) }
@@ -506,8 +503,10 @@ fun HomePage(
             imageState.bitmap = null
             imageState.decodedUri = null
             imageState.mimeType = null
+            imageTitle = null
             return@LaunchedEffect
         }
+        imageTitle = resolveImageTitle(context, uri)
         if (imageState.decodedUri == uri) return@LaunchedEffect
         val decoded = withContext(Dispatchers.IO) {
             runCatching {
@@ -742,14 +741,6 @@ fun HomePage(
     }
     val hasImage = imageState.uri != null
     val hasModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) != null
-    val currentModelTitle = models.getOrNull(selectedModel)?.let { modelPackage ->
-        val variant = modelPackage.models.getOrNull(selectedVariant)
-        if (modelPackage.models.size > 1 && variant != null) {
-            "${modelPackage.name} ${variant.name}"
-        } else {
-            modelPackage.name
-        }
-    } ?: stringResource(R.string.home_no_model)
     val canRun = !hasImage || running || segmentRunning || hasModel
     val canSave = hasImage && !running && !segmentRunning && (imageState.processed || segmentResult != null)
 
@@ -798,33 +789,26 @@ fun HomePage(
                                 ),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .clickable(
-                                        interactionSource = modelTitleInteraction,
-                                        indication = null,
-                                    ) { showModelMenu = true }
-                                    .glassPress(modelTitleInteraction)
-                                    .alpha(if (modelsLoaded) 1f else 0f)
-                                    .glassPopupAnchorContent(modelMenuAnchor),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            // Placeholder entry for the upcoming image list.
+                            GlassTipIconButton(
+                                onClick = {},
+                                tooltip = stringResource(R.string.home_image_list),
+                                size = GlassTopAppBarDefaults.ButtonSize,
                             ) {
-                                Text(
-                                    text = currentModelTitle,
-                                    style = MiuixTheme.textStyles.title4,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.ListView.toImageVector(),
+                                    contentDescription = stringResource(R.string.home_image_list),
+                                    modifier = Modifier.size(28.dp),
                                 )
-                                if ((models.getOrNull(selectedModel)?.models?.size ?: 0) > 1) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
-                                        contentDescription = stringResource(R.string.home_select_model),
-                                        tint = Color(0xFF999999),
-                                    )
-                                }
                             }
+                            MarqueeTitle(
+                                text = imageTitle ?: stringResource(R.string.home_no_image),
+                                modifier = Modifier
+                                    .padding(start = 6.dp)
+                                    .weight(1f, fill = false),
+                                style = MiuixTheme.textStyles.title4,
+                                color = MiuixTheme.colorScheme.onSurface,
+                            )
                         }
                     },
                     actions = {
@@ -1241,22 +1225,12 @@ fun HomePage(
                             Row(
                                 modifier = Modifier.alpha(if (modelsLoaded) 1f else 0f),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
-                                Text(
-                                    text = currentModelTitle,
+                                MarqueeTitle(
+                                    text = imageTitle ?: stringResource(R.string.home_no_image),
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                if ((models.getOrNull(selectedModel)?.models?.size ?: 0) > 1) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
-                                        contentDescription = stringResource(R.string.home_select_model),
-                                        tint = Color(0xFF999999),
-                                    )
-                                }
                             }
                         },
                         onMeasured = { size ->
@@ -1502,4 +1476,18 @@ private fun Context.findActivity(): Activity? {
         current = current.baseContext
     }
     return current as? Activity
+}
+
+private fun resolveImageTitle(context: Context, uri: android.net.Uri): String? {
+    return runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment
 }
