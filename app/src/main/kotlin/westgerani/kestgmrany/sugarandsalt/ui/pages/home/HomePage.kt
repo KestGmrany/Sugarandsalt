@@ -157,6 +157,8 @@ import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
+import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
@@ -216,6 +218,7 @@ fun HomePage(
     padding: PaddingValues,
 ) {
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     val navScope = LocalNavTransitionScope.current
     val imageState = LocalHomeImageState.current
     val appState = LocalState.current
@@ -288,6 +291,45 @@ fun HomePage(
     val modelMenuPrimaryBackdrop = rememberLayerBackdrop()
     var showTunePopup by remember { mutableStateOf(false) }
     val tunePopupAnchor = rememberGlassPopupAnchor()
+
+    // More menu: models and settings entries.
+    var showMoreMenu by remember { mutableStateOf(false) }
+    val moreMenuAnchor = rememberGlassPopupAnchor()
+    var pendingRoute by remember { mutableStateOf<Route?>(null) }
+    val modelsLabel = stringResource(R.string.models_title)
+    val settingsLabel = stringResource(R.string.settings_title)
+    val moreEntries = remember(modelsLabel, settingsLabel) {
+        listOf(
+            DropdownEntry(
+                items = listOf(
+                    DropdownItem(
+                        text = modelsLabel,
+                        selected = false,
+                        onClick = {
+                            showMoreMenu = false
+                            pendingRoute = Route.Models
+                        },
+                    ),
+                    DropdownItem(
+                        text = settingsLabel,
+                        selected = false,
+                        onClick = {
+                            showMoreMenu = false
+                            pendingRoute = Route.Settings
+                        },
+                    ),
+                ),
+            ),
+        )
+    }
+    LaunchedEffect(pendingRoute, showMoreMenu) {
+        val route = pendingRoute ?: return@LaunchedEffect
+        if (!showMoreMenu) {
+            delay(220)
+            navigator.push(route)
+            pendingRoute = null
+        }
+    }
 
     val mattingModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.isMatting == true
     val selectedFormat = OutputFormats.getOrNull(appState.outputFormat) ?: OutputFormats.first()
@@ -782,6 +824,24 @@ fun HomePage(
                                     .glassPopupAnchorContent(tunePopupAnchor),
                             )
                         }
+                        GlassTipIconButton(
+                            onClick = { showMoreMenu = !showMoreMenu },
+                            tooltip = stringResource(R.string.common_more),
+                            size = GlassTopAppBarDefaults.ButtonSize,
+                            modifier = Modifier.glassPopupAnchor(
+                                anchor = moreMenuAnchor,
+                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                floating = true,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                                contentDescription = "More",
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .glassPopupAnchorContent(moreMenuAnchor),
+                            )
+                        }
                     },
                 )
             }
@@ -1121,6 +1181,21 @@ fun HomePage(
                     entries = tuneEntries,
                     backdrop = backdrop,
                     collapseOnSelection = false,
+                )
+                GlassIconDropdownMenu(
+                    show = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    anchor = moreMenuAnchor,
+                    anchorContent = {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                            contentDescription = "More",
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    entries = moreEntries,
+                    backdrop = backdrop,
+                    collapseOnSelection = true,
                 )
                 Box(
                     modifier = if (modelMenuPackage != null) {
