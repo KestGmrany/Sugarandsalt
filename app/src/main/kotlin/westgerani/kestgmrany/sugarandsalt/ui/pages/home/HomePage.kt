@@ -155,6 +155,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
@@ -697,6 +698,21 @@ fun HomePage(
             return@LaunchedEffect
         }
         val repick = pickToken != shownPick
+        if (!repick && sceneSource != shownSource) {
+            // Switched from the processing list with an already decoded bitmap: show it at once
+            // instead of morphing the aspect ratio, so the image never flashes the previous one.
+            imageState.mattingBase = null
+            mattingDim.snapTo(0f)
+            mattingBright.snapTo(0f)
+            shownBitmap = target
+            shownSource = sceneSource
+            shownPick = pickToken
+            imageState.originalBitmap = target
+            sceneRatio.snapTo(ratio)
+            sceneAlpha.snapTo(1f)
+            scenePlaceholder.snapTo(0f)
+            return@LaunchedEffect
+        }
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (repick || sceneSource != shownSource) {
             imageState.mattingBase = null
@@ -756,12 +772,17 @@ fun HomePage(
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
                     navigationIcon = {
-                        // Back to the image list: the home page collapses into the list item
-                        // it was expanded from.
+                        // Expand the image list from this button.
+                        val listDestination = Route.ImageList
                         GlassTipIconButton(
-                            onClick = { navigator.pop() },
+                            onClick = { navigator.push(listDestination) },
                             tooltip = stringResource(R.string.home_image_list),
                             size = GlassTopAppBarDefaults.ButtonSize,
+                            modifier = Modifier.navTransitionSource(
+                                route = listDestination,
+                                containerColor = MiuixTheme.colorScheme.surface,
+                                sourceKey = "home-image-list",
+                            ),
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.AiSummary.toImageVector(),

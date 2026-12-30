@@ -67,8 +67,6 @@ import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.R
@@ -279,19 +277,11 @@ private fun ImageListItem(
 ) {
     val navigator = LocalNavigator.current
     val imageState = LocalHomeImageState.current
-    val destination = Route.Main
-    val containerColor = MiuixTheme.colorScheme.surfaceContainer
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp)
-            .navTransitionSource(
-                route = destination,
-                containerColor = containerColor,
-                corners = NavTransitionCorners(CardDefaults.CornerRadius),
-                sourceKey = "image-item-$index",
-            ),
+            .padding(bottom = 12.dp),
         onClick = {
             val entry = imageState.images.getOrNull(index)
             if (entry != null && imageState.uri != entry.uri) {
@@ -303,7 +293,8 @@ private fun ImageListItem(
                 imageState.decodedUri = entry.uri
                 imageState.revealed = entry.bitmap != null
             }
-            navigator.push(destination)
+            // Collapse the list back to the home page, which now shows the selected image.
+            navigator.pop()
         },
     ) {
         Row(
