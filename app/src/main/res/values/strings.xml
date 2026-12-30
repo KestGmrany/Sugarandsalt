@@ -240,8 +240,6 @@
     <string name="risk_int16_storage_desc">Activations are stored as int16, about half the memory of fp32 but with lower precision, upscale models with smooth gradients may show banding.</string>
     <string name="risk_tile_1024_title">Use 1024 px tiles?</string>
     <string name="risk_tile_1024_desc">One tile covers sixteen times the area of 256 px, a 4x upscale emits 4096 px per side, low memory devices are very likely to run out of memory.</string>
-    <string name="risk_backend_xnnpack_title">Switch to XNNPACK?</string>
-    <string name="risk_backend_xnnpack_desc">XNNPACK cannot run dynamic input shapes or operators such as GridSample, matting models abort on it and fall back to the CPU, plain upscale models are unaffected.</string>
     <string name="risk_backend_nnapi_title">Switch to NNAPI?</string>
     <string name="risk_backend_nnapi_desc">Usually a win on Snapdragon devices, where it reaches the Hexagon DSP, on some Dimensity devices the NPU is slower than the CPU. Unsupported operators fall back to the CPU and fail outright if CPU fallback is off.</string>
     <string name="risk_cpu_fallback_title">Disable CPU fallback?</string>
