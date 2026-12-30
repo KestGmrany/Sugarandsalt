@@ -240,6 +240,8 @@
     <string name="risk_int16_storage_desc">激活张量改为 int16 存储，内存约为 fp32 的一半但精度更低，渐变丰富的超分模型可能出现断层。</string>
     <string name="risk_tile_1024_title">使用 1024 px 分块？</string>
     <string name="risk_tile_1024_desc">单块面积是 256 px 的 16 倍，4 倍超分时单边输出达 4096 px，内存较小的设备极可能 OOM 崩溃。</string>
+    <string name="risk_backend_xnnpack_title">切换到 XNNPACK？</string>
+    <string name="risk_backend_xnnpack_desc">XNNPACK 无法执行动态输入形状与 GridSample 一类算子，抠图模型会在其上报错并回退 CPU，纯超分模型不受影响。</string>
     <string name="risk_backend_nnapi_title">切换到 NNAPI？</string>
     <string name="risk_backend_nnapi_desc">在骁龙设备的 Hexagon DSP 上通常收益明显；部分天玑设备的 NPU 反而比 CPU 更慢。不支持的算子会回退 CPU，若已关闭 CPU 回退则直接失败。</string>
     <string name="risk_cpu_fallback_title">关闭 CPU 回退？</string>

@@ -25,6 +25,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
+import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.upscale.onnx.buildOnnxSessionOptions
 import java.io.File
@@ -46,7 +47,9 @@ class SegmentModel(
         config = config,
         modelPath = modelPath,
         workDir = workDir,
-        backend = config.backend,
+        // XNNPACK aborts inside createSession for the matting graphs, so matting only uses
+        // NNAPI when it is selected and falls back to the CPU otherwise.
+        backend = if (config.backend == UpscaleBackend.Nnapi) config.backend else UpscaleBackend.Cpu,
     )
     private val session: OrtSession = environment.createSession(modelPath, sessionOptions)
     private val inputName: String = session.inputNames.firstOrNull() ?: error("Model has no input node")
