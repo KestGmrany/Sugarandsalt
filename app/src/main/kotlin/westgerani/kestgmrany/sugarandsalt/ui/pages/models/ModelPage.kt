@@ -83,6 +83,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
@@ -172,6 +173,7 @@ fun ModelPage(
 
     var packages by remember { mutableStateOf<List<UpscalePackage>>(emptyList()) }
     var modelsLoaded by remember { mutableStateOf(false) }
+    var enabledId by remember { mutableStateOf<String?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
     var detailPackage by remember { mutableStateOf<UpscalePackage?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
@@ -244,7 +246,18 @@ fun ModelPage(
 
     suspend fun reload() {
         packages = withContext(Dispatchers.IO) { ModelStore.listPackages(context) }
+        enabledId = withContext(Dispatchers.IO) { ModelStore.selectedId(context) }
         modelsLoaded = true
+    }
+
+    // Only one model is enabled at a time, so enabling a package simply selects its first
+    // variant and everything else drops back to the dimmed state.
+    fun enable(modelPackage: UpscalePackage) {
+        val target = modelPackage.models.firstOrNull() ?: return
+        enabledId = target.id
+        scope.launch {
+            withContext(Dispatchers.IO) { ModelStore.setSelectedId(context, target.id) }
+        }
     }
 
     val dismissAddSheet: () -> Unit = {
@@ -460,11 +473,13 @@ fun ModelPage(
                                     Box(modifier = Modifier.animateItem()) {
                                         ModelCard(
                                             model = modelPackage.toCardData(),
+                                            selected = enabledId?.startsWith("${modelPackage.id}/") == true,
                                             onDetails = {
                                                 detailPackage = modelPackage
                                                 showDetailSheet = true
                                             },
                                             onDelete = { delete(modelPackage) },
+                                            onEnabledChange = { enable(modelPackage) },
                                         )
                                     }
                                 }
@@ -621,12 +636,14 @@ fun ModelPage(
                     item(key = modelPackage.id) {
                         ModelCard(
                             model = modelPackage.toCardData(),
+                            selected = enabledId?.startsWith("${modelPackage.id}/") == true,
                             onDetails = {
                                 keyboardController?.hide()
                                 focusManager.clearFocus()
                                 pendingDetail = modelPackage
                             },
                             onDelete = { delete(modelPackage) },
+                            onEnabledChange = { enable(modelPackage) },
                         )
                     }
                 }
@@ -838,6 +855,9 @@ private fun PackageSummary(
 
 private const val MinModelsForSearch = 5
 
+// Same alpha the toolbar uses for a disabled button.
+private const val DisabledAlpha = 0.38f
+
 private data class ModelCardData(
     val name: String,
     val format: String,
@@ -870,9 +890,13 @@ private fun UpscalePackage.toCardData(): ModelCardData = ModelCardData(
 @Composable
 private fun ModelCard(
     model: ModelCardData,
+    selected: Boolean,
     onDetails: () -> Unit,
     onDelete: () -> Unit,
+    onEnabledChange: () -> Unit,
 ) {
+    // An unenabled card is dimmed the same way a disabled toolbar button is.
+    val contentAlpha = if (selected) 1f else DisabledAlpha
     Card(
         modifier = Modifier
             .padding(horizontal = 12.dp)
@@ -881,6 +905,7 @@ private fun ModelCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .alpha(contentAlpha)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -894,7 +919,12 @@ private fun ModelCard(
                 )
                 model.precision?.let { precision ->
                     ModelTag(text = precision)
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
+                Switch(
+                    checked = selected,
+                    onCheckedChange = { checked -> if (checked) onEnabledChange() },
+                )
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -909,6 +939,7 @@ private fun ModelCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .alpha(contentAlpha)
                 .height(56.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

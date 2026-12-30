@@ -817,11 +817,13 @@ fun HomePage(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
-                                    contentDescription = stringResource(R.string.home_select_model),
-                                    tint = Color(0xFF999999),
-                                )
+                                if ((models.getOrNull(selectedModel)?.models?.size ?: 0) > 1) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
+                                        contentDescription = stringResource(R.string.home_select_model),
+                                        tint = Color(0xFF999999),
+                                    )
+                                }
                             }
                         }
                     },
@@ -1248,11 +1250,13 @@ fun HomePage(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
-                                    contentDescription = stringResource(R.string.home_select_model),
-                                    tint = Color(0xFF999999),
-                                )
+                                if ((models.getOrNull(selectedModel)?.models?.size ?: 0) > 1) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Symbol.ExpandMore2.toImageVector(),
+                                        contentDescription = stringResource(R.string.home_select_model),
+                                        tint = Color(0xFF999999),
+                                    )
+                                }
                             }
                         },
                         onMeasured = { size ->
@@ -1265,36 +1269,18 @@ fun HomePage(
                                 onClick = { showModelMenu = false },
                             )
                         } else if (models.isNotEmpty()) {
-                            models.forEachIndexed { index, modelPackage ->
-                                val rowBounds = remember(index, modelPackage.id) { mutableStateOf(Rect.Zero) }
-                                val variants = modelPackage.models
+                            // The popup only switches between the variants of the active package;
+                            // picking a different package is done with the enable switch on the
+                            // model page.
+                            val activePackage = models.getOrNull(selectedModel)
+                            activePackage?.models?.forEachIndexed { index, variant ->
                                 GlassPopupItem(
-                                    text = modelPackage.name,
-                                    icon = taskIcon(modelPackage),
-                                    selected = variants.size == 1 && selectedModel == index,
-                                    showArrow = variants.size > 1,
-                                    arrowRotation = {
-                                        if (modelMenuPackage?.id == modelPackage.id) {
-                                            modelMenuArrow.value * (1f - modelMenuAnchor.secondaryBackProgress)
-                                        } else {
-                                            0f
-                                        }
-                                    },
-                                    modifier = Modifier.onGloballyPositioned { coordinates ->
-                                        if (modelMenuPackage == null) {
-                                            rowBounds.value = coordinates.boundsInWindow()
-                                        }
-                                    },
+                                    text = variant.name,
+                                    icon = taskIcon(activePackage),
+                                    selected = selectedVariant == index,
                                     onClick = {
-                                        if (variants.size > 1) {
-                                            modelMenuRowBounds = rowBounds.value
-                                            modelMenuPackage = modelPackage
-                                            modelMenuOpen = true
-                                        } else {
-                                            selectedModel = index
-                                            selectedVariant = 0
-                                            showModelMenu = false
-                                        }
+                                        selectedVariant = index
+                                        showModelMenu = false
                                     },
                                 )
                             }
