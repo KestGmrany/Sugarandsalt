@@ -332,12 +332,17 @@ fun HomePage(
     val mattingModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.isMatting == true
     val selectedFormat = OutputFormats.getOrNull(appState.outputFormat) ?: OutputFormats.first()
     val sourceFormat = if (appState.followSourceFormat) {
-        OutputFormats.firstOrNull { it.mimeType == imageState.mimeType } ?: OutputFormats.first()
+        // Without a picked image the mime type is unknown; fall back to the chosen format so
+        // the quality option does not look disabled just because PNG happened to be first.
+        OutputFormats.firstOrNull { it.mimeType == imageState.mimeType } ?: selectedFormat
     } else {
         selectedFormat
     }
     val effectiveFormat = if (mattingModel) OutputFormats.first() else sourceFormat
-    val qualityEnabled = effectiveFormat.compressFormat != Bitmap.CompressFormat.PNG
+    // While following the source format the real format is unknown until an image is picked,
+    // so keep the quality option usable instead of treating the fallback as lossless PNG.
+    val formatKnown = !appState.followSourceFormat || imageState.mimeType != null
+    val qualityEnabled = effectiveFormat.compressFormat != Bitmap.CompressFormat.PNG || !formatKnown
     fun taskIcon(modelPackage: UpscalePackage): ImageVector =
         if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
             MiuixIcons.Symbol.Cutout.toImageVector()
@@ -773,6 +778,7 @@ fun HomePage(
                     title = imageTitle ?: stringResource(R.string.home_no_image),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
+                    expandable = false,
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
