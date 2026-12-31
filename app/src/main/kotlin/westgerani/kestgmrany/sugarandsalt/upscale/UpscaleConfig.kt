@@ -68,7 +68,6 @@ data class UpscaleConfig(
     val profiling: Boolean = false,
     val disableCpuEpFallback: Boolean = false,
     val disablePrepacking: Boolean = false,
-    val useEnvAllocators: Boolean = false,
     val useModelBytesDirectly: Boolean = false,
     val useModelBytesForInitializers: Boolean = false,
     val intraOpSpinDurationUs: Int = -1,

@@ -192,9 +192,6 @@
     <string name="onnx_disable_cpu_ep_fallback_desc">Unsupported operators fail instead of running on the CPU</string>
     <string name="onnx_disable_prepacking">Disable prepacking</string>
     <string name="onnx_disable_prepacking_desc">Skips weight repacking: faster start, slightly slower runs</string>
-    <string name="onnx_use_env_allocators">Environment allocators</string>
-    <string name="onnx_use_env_allocators_desc">Let the runtime environment own allocations so sessions can share them</string>
-    <string name="onnx_env_allocators_pending">Not implemented yet, the switch has no effect</string>
     <string name="onnx_model_bytes_directly">Model bytes directly</string>
     <string name="onnx_model_bytes_directly_desc">Use ORT format bytes in place, no copy</string>
     <string name="onnx_model_bytes_for_initializers">Model bytes for initializers</string>

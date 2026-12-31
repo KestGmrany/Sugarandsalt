@@ -192,9 +192,6 @@
     <string name="onnx_disable_cpu_ep_fallback_desc">不支持的算子直接失败，不放到 CPU 跑</string>
     <string name="onnx_disable_prepacking">关闭预打包</string>
     <string name="onnx_disable_prepacking_desc">跳过权重预打包：启动更快，推理略慢</string>
-    <string name="onnx_use_env_allocators">使用环境分配器</string>
-    <string name="onnx_use_env_allocators_desc">由运行环境统一分配内存，多会话可共享</string>
-    <string name="onnx_env_allocators_pending">尚未实现，开关暂不生效</string>
     <string name="onnx_model_bytes_directly">直接使用模型字节</string>
     <string name="onnx_model_bytes_directly_desc">直接使用 ORT 格式字节，不拷贝</string>
     <string name="onnx_model_bytes_for_initializers">模型字节用于初始化</string>

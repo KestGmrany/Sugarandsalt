@@ -54,7 +54,6 @@ data class State(
     val upscaleProfiling: Boolean = false,
     val upscaleDisableCpuEpFallback: Boolean = false,
     val upscaleDisablePrepacking: Boolean = false,
-    val upscaleUseEnvAllocators: Boolean = false,
     val upscaleModelBytesDirectly: Boolean = false,
     val upscaleModelBytesForInitializers: Boolean = false,
     val upscaleIntraSpinDuration: Int = -1,

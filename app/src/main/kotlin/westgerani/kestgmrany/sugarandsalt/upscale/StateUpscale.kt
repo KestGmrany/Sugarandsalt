@@ -47,7 +47,6 @@ fun State.toUpscaleConfig(): UpscaleConfig = UpscaleConfig(
     profiling = upscaleProfiling,
     disableCpuEpFallback = upscaleDisableCpuEpFallback,
     disablePrepacking = upscaleDisablePrepacking,
-    useEnvAllocators = upscaleUseEnvAllocators,
     useModelBytesDirectly = upscaleModelBytesDirectly,
     useModelBytesForInitializers = upscaleModelBytesForInitializers,
     intraOpSpinDurationUs = upscaleIntraSpinDuration,

@@ -86,9 +86,6 @@ internal fun buildOnnxSessionOptions(
     if (config.disablePrepacking) {
         addConfigEntry("session.disable_prepacking", "1")
     }
-    if (config.useEnvAllocators) {
-        addConfigEntry("session.use_env_allocators", "1")
-    }
     if (config.useModelBytesDirectly) {
         addConfigEntry("session.use_ort_model_bytes_directly", "1")
     }
