@@ -97,7 +97,7 @@ fun WelcomePage(
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
                     text = stringResource(R.string.welcome_intro),
-                    style = MiuixTheme.textStyles.body2,
+                    style = MiuixTheme.textStyles.body1,
                     color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     modifier = Modifier.fillMaxWidth(),
                 )
