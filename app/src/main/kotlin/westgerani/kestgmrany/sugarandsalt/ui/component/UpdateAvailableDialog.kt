@@ -59,6 +59,7 @@ fun UpdateAvailableDialog(
         show = show,
         backdrop = backdrop,
         title = null,
+        maxWidth = 340.dp,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
     ) {
