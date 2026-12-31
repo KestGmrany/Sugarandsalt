@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -163,6 +164,14 @@ private fun AppShell(padding: PaddingValues) {
     // The welcome screen is an overlay above the navigator, not a route: once accepted it plays
     // its own exit animation and only then reveals the home page underneath.
     var showWelcome by remember { mutableStateOf(!state.acceptedTerms) }
+    var showHome by remember { mutableStateOf(state.acceptedTerms) }
+    LaunchedEffect(showWelcome) {
+        if (!showWelcome) {
+            // Wait for the welcome exit fade to finish before the home page starts fading in.
+            delay(WelcomeExitMillis.toLong())
+            showHome = true
+        }
+    }
 
     val isWideScreen = shouldShowSplitPane()
 
@@ -200,8 +209,8 @@ private fun AppShell(padding: PaddingValues) {
         }
 
         val homeAlpha by animateFloatAsState(
-            targetValue = if (showWelcome) 0f else 1f,
-            animationSpec = tween(WelcomeExitMillis),
+            targetValue = if (showHome) 1f else 0f,
+            animationSpec = tween(HomeEnterMillis),
             label = "homeAlpha",
         )
         Box(
@@ -209,8 +218,8 @@ private fun AppShell(padding: PaddingValues) {
                 .fillMaxSize()
                 .then(if (isWideScreen) Modifier.clipToBounds() else Modifier),
         ) {
-            // While the welcome screen is up the home page stays hidden, then fades in as the
-            // welcome fades out so the handover is a cross fade instead of a hard cut.
+            // The home page stays fully transparent until the welcome screen has finished fading
+            // out, so the handover is a fade-out then fade-in rather than an overlap.
             Box(
                 modifier = Modifier.graphicsLayer {
                     alpha = homeAlpha
@@ -260,6 +269,7 @@ private fun AppShell(padding: PaddingValues) {
 }
 
 private const val WelcomeExitMillis = 260
+private const val HomeEnterMillis = 200
 
 private class LocalizedContext(
     base: Context,
