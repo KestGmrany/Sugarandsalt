@@ -6,23 +6,6 @@
   "labels": ["dependencies"],
   "packageRules": [
     {
-      "description": "Group all AndroidX and Compose updates into one PR",
-      "groupName": "androidx & compose",
-      "matchPackageNames": [
-        "/^androidx\\./",
-        "/^com\\.android\\./",
-        "/^org\\.jetbrains\\.compose/"
-      ]
-    },
-    {
-      "description": "Keep the Kotlin toolchain in one PR",
-      "groupName": "kotlin",
-      "matchPackageNames": [
-        "/^org\\.jetbrains\\.kotlin/",
-        "/^org\\.jetbrains\\.kotlinx/"
-      ]
-    },
-    {
       "description": "Miuix drives the UI, bump it by hand only",
       "matchPackageNames": [
         "/^top\\.yukonga\\.miuix/"
@@ -30,16 +13,9 @@
       "enabled": false
     },
     {
-      "description": "Keep AGP on its own, it needs matching Gradle",
-      "groupName": "android gradle plugin",
-      "matchPackageNames": ["com.android.application", "com.android.library", "com.android.tools.build:gradle"]
-    },
-    {
       "description": "Gradle stays compatible with AGP, so bump it patch-level and separately",
       "matchDatasources": ["gradle-wrapper"],
       "separateMajorMinor": true
     }
-  ],
-  "schedule": ["before 6am on monday"],
-  "timezone": "Asia/Shanghai"
+  ]
 }
