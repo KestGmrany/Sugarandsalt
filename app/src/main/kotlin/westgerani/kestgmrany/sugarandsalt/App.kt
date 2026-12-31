@@ -25,9 +25,9 @@ import android.content.res.Resources
 import android.os.LocaleList
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -46,6 +46,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -198,27 +199,37 @@ private fun AppShell(padding: PaddingValues) {
             NavSwipeDirection.LeftToRight
         }
 
+        val homeAlpha by animateFloatAsState(
+            targetValue = if (showWelcome) 0f else 1f,
+            animationSpec = tween(WelcomeExitMillis),
+            label = "homeAlpha",
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (isWideScreen) Modifier.clipToBounds() else Modifier),
         ) {
-            AppNavHost(
-                backStack = backStack,
-                navigator = navigator,
-                transition = navTransition,
-                effects = effects,
-                swipeBackDirection = swipeBackDirection,
-                padding = padding,
-            )
-            TopLayerHost(state = topLayerState)
+            // While the welcome screen is up the home page stays hidden, then fades in as the
+            // welcome fades out so the handover is a cross fade instead of a hard cut.
+            Box(
+                modifier = Modifier.graphicsLayer {
+                    alpha = homeAlpha
+                },
+            ) {
+                AppNavHost(
+                    backStack = backStack,
+                    navigator = navigator,
+                    transition = navTransition,
+                    effects = effects,
+                    swipeBackDirection = swipeBackDirection,
+                    padding = padding,
+                )
+                TopLayerHost(state = topLayerState)
+            }
             AnimatedVisibility(
                 visible = showWelcome,
                 enter = EnterTransition.None,
-                exit = fadeOut(tween(WelcomeExitMillis)) + scaleOut(
-                    tween(WelcomeExitMillis),
-                    targetScale = 0.96f,
-                ),
+                exit = fadeOut(tween(WelcomeExitMillis)),
             ) {
                 // Swallow taps so the home page underneath never receives them while visible.
                 Box(

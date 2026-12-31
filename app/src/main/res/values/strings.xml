@@ -75,8 +75,6 @@
     <string name="processing_auto_crop">Auto crop</string>
     <string name="processing_auto_crop_desc">Trim the transparent border to the subject when saving</string>
     <string name="processing_keep_screen_on">Keep screen on while running</string>
-    <string name="welcome_summary">A lightweight image tool built to run image processing models.</string>
-    <string name="welcome_terms">Before using this app, please read and accept the following: this app is only for lawful image processing, and you are responsible for anything you do with it; the models are provided by third parties and their use is bound by their own licenses.</string>
     <string name="welcome_exit">Exit</string>
     <string name="welcome_accept">Agree</string>
     <string name="welcome_agreement_prefix">Please read and agree to our </string>
