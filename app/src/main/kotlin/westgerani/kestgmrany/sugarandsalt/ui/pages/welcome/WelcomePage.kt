@@ -111,7 +111,7 @@ fun WelcomePage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
+                    .padding(top = 10.dp, bottom = 22.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TextButton(
@@ -129,6 +129,12 @@ fun WelcomePage(
                         }
                     },
                     modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColors(
+                        color = MiuixTheme.colorScheme.secondaryContainer,
+                        disabledColor = MiuixTheme.colorScheme.disabledSecondary,
+                        textColor = MiuixTheme.colorScheme.onSecondaryContainer,
+                        disabledTextColor = MiuixTheme.colorScheme.disabledOnSecondary,
+                    ),
                 )
                 TextButton(
                     text = stringResource(R.string.welcome_accept),
