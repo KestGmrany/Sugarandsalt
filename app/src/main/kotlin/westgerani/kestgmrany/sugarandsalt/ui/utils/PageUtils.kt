@@ -257,6 +257,7 @@ fun AdaptiveTopAppBar(
 
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
+    if (!LocalState.current.blurEnabled) return null
     if (!isRuntimeShaderSupported()) return null
     return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 }

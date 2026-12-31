@@ -146,11 +146,10 @@ private fun SettingsContent(
                         onSelectedIndexChange = { updateAppState { state -> state.copy(colorMode = it) } },
                     )
                     SwitchPreference(
-                        title = stringResource(R.string.processing_auto_crop),
-                        summary = stringResource(R.string.processing_auto_crop_desc),
-                        checked = appState.mattingAutoCrop,
+                        title = stringResource(R.string.theme_blur),
+                        checked = appState.blurEnabled,
                         onCheckedChange = { value ->
-                            updateAppState { state -> state.copy(mattingAutoCrop = value) }
+                            updateAppState { state -> state.copy(blurEnabled = value) }
                         },
                     )
                     AdaptiveDropdownPreference(
@@ -160,6 +159,21 @@ private fun SettingsContent(
                         selectedIndex = appState.language.coerceIn(0, 2),
                         onSelectedIndexChange = { index ->
                             updateAppState { state -> state.copy(language = index) }
+                        },
+                    )
+                }
+            }
+            item(key = "settingsPostProcessing") {
+                SmallTitle(stringResource(R.string.settings_post_processing))
+                Card(
+                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                ) {
+                    SwitchPreference(
+                        title = stringResource(R.string.processing_auto_crop),
+                        summary = stringResource(R.string.processing_auto_crop_desc),
+                        checked = appState.mattingAutoCrop,
+                        onCheckedChange = { value ->
+                            updateAppState { state -> state.copy(mattingAutoCrop = value) }
                         },
                     )
                 }

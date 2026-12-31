@@ -77,6 +77,8 @@ data class State(
     val followSourceFormat: Boolean = false,
     val mattingAutoCrop: Boolean = true,
 
+    val blurEnabled: Boolean = true,
+
     val language: Int = 0,
 )
 

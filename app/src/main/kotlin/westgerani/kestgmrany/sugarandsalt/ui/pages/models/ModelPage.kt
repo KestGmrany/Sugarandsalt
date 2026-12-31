@@ -107,7 +107,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Filter
@@ -543,7 +543,7 @@ fun ModelPage(
                         modifier = Modifier.padding(start = 12.dp),
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                            imageVector = MiuixIcons.Symbol.Close.toImageVector(),
                             contentDescription = stringResource(R.string.common_cancel),
                             tint = MiuixTheme.colorScheme.onSurface,
                         )
@@ -599,7 +599,7 @@ fun ModelPage(
             },
             blurEnabled = blurActive,
             searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
-            closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+            closeIcon = MiuixIcons.Symbol.Close.toImageVector(),
         ) { query ->
             val keyword = query.trim()
             val searchResults = remember(keyword, packages) {
