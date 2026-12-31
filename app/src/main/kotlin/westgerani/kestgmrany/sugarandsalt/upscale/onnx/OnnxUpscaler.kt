@@ -137,13 +137,29 @@ class OnnxUpscaler(
                     val top = (y - overlap).coerceAtLeast(0)
                     val right = (x + tileSize - overlap).coerceAtMost(width)
                     val bottom = (y + tileSize - overlap).coerceAtMost(height)
-                    val tileWidth = right - left
-                    val tileHeight = bottom - top
-                    if (tileWidth <= 0 || tileHeight <= 0) continue
+                    val realWidth = right - left
+                    val realHeight = bottom - top
+                    if (realWidth <= 0 || realHeight <= 0) continue
+                    // Static-shape models reject anything but their fixed size: pad the edge
+                    // tiles to the full square and crop the result afterwards.
+                    val padRight = fixedInputSide != null && realWidth < tileSize
+                    val padBottom = fixedInputSide != null && realHeight < tileSize
+                    val tileWidth = if (padRight) tileSize else realWidth
+                    val tileHeight = if (padBottom) tileSize else realHeight
 
                     val sampleCount = tileWidth * tileHeight
                     if (pixels.size < sampleCount) pixels = IntArray(sampleCount)
-                    bitmap.getPixels(pixels, 0, tileWidth, left, top, tileWidth, tileHeight)
+                    bitmap.getPixels(pixels, 0, tileWidth, left, top, realWidth, realHeight)
+                    if (padRight || padBottom) {
+                        for (py in 0 until tileHeight) {
+                            val srcY = if (py < realHeight) py else realHeight - 1
+                            for (px in 0 until tileWidth) {
+                                if (px < realWidth && py < realHeight) continue
+                                val srcX = if (px < realWidth) px else realWidth - 1
+                                pixels[py * tileWidth + px] = pixels[srcY * tileWidth + srcX]
+                            }
+                        }
+                    }
 
                     val t0 = System.nanoTime()
                     val shape = longArrayOf(1, 3, tileHeight.toLong(), tileWidth.toLong())
@@ -181,15 +197,29 @@ class OnnxUpscaler(
                                 decodePixels,
                             )
                             decodeNanos += System.nanoTime() - t2
-                            output.setPixels(
-                                decodePixels,
-                                0,
-                                outWidth,
-                                left * scale,
-                                top * scale,
-                                outWidth,
-                                outHeight,
-                            )
+                            val keepWidth = realWidth * scale
+                            val keepHeight = realHeight * scale
+                            if (padRight || padBottom) {
+                                output.setPixels(
+                                    decodePixels,
+                                    0,
+                                    outWidth,
+                                    left * scale,
+                                    top * scale,
+                                    keepWidth,
+                                    keepHeight,
+                                )
+                            } else {
+                                output.setPixels(
+                                    decodePixels,
+                                    0,
+                                    outWidth,
+                                    left * scale,
+                                    top * scale,
+                                    outWidth,
+                                    outHeight,
+                                )
+                            }
                         }
                     }
 
