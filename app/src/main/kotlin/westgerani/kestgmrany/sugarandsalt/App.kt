@@ -50,8 +50,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -154,7 +152,6 @@ fun App(
 private fun AppShell(padding: PaddingValues) {
     val state = LocalState.current
     val updateAppState = LocalUpdateState.current
-    val uriHandler = LocalUriHandler.current
 
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
@@ -255,12 +252,6 @@ private fun AppShell(padding: PaddingValues) {
                             updateAppState { it.copy(acceptedTerms = true) }
                             showWelcome = false
                         },
-                        onOpenTerms = {
-                            openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/LICENSE")
-                        },
-                        onOpenPrivacy = {
-                            openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/PRIVACY.md")
-                        },
                     )
                 }
             }
@@ -276,11 +267,4 @@ private class LocalizedContext(
     private val localizedResources: Resources,
 ) : ContextWrapper(base) {
     override fun getResources(): Resources = localizedResources
-}
-
-private fun openUriSafely(uriHandler: UriHandler, url: String) {
-    try {
-        uriHandler.openUri(url)
-    } catch (_: Throwable) {
-    }
 }

@@ -22,16 +22,13 @@ import android.content.ContextWrapper
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -42,10 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Button
@@ -64,8 +57,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberAppSafePadding
 @Composable
 fun WelcomePage(
     onAccept: () -> Unit,
-    onOpenTerms: () -> Unit,
-    onOpenPrivacy: () -> Unit,
 ) {
     val context = LocalContext.current
     val safePadding = rememberAppSafePadding()
@@ -103,51 +94,14 @@ fun WelcomePage(
                     color = MiuixTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
-            }
-            val agreementText = buildString {
-                append(stringResource(R.string.welcome_agreement_prefix))
-                append(stringResource(R.string.welcome_agreement_terms))
-                append(stringResource(R.string.welcome_agreement_and))
-                append(stringResource(R.string.welcome_agreement_privacy))
-                append(stringResource(R.string.welcome_agreement_suffix))
-            }
-            val prefixLen = stringResource(R.string.welcome_agreement_prefix).length
-            val termsLen = stringResource(R.string.welcome_agreement_terms).length
-            val andLen = stringResource(R.string.welcome_agreement_and).length
-            val privacyLen = stringResource(R.string.welcome_agreement_privacy).length
-            val termsRange = prefixLen until prefixLen + termsLen
-            val privacyRange = (prefixLen + termsLen + andLen) until (prefixLen + termsLen + andLen + privacyLen)
-            val annotated = buildAnnotatedString {
-                append(agreementText)
-                addLink(
-                    LinkAnnotation.Clickable(
-                        tag = "terms",
-                        styles = TextLinkStyles(style = SpanStyle(color = MiuixTheme.colorScheme.primary)),
-                        linkInteractionListener = { onOpenTerms() },
-                    ),
-                    termsRange.first,
-                    termsRange.last + 1,
-                )
-                addLink(
-                    LinkAnnotation.Clickable(
-                        tag = "privacy",
-                        styles = TextLinkStyles(style = SpanStyle(color = MiuixTheme.colorScheme.primary)),
-                        linkInteractionListener = { onOpenPrivacy() },
-                    ),
-                    privacyRange.first,
-                    privacyRange.last + 1,
+                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    text = stringResource(R.string.welcome_intro),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Text(
-                text = annotated,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 34.dp)
-                    .padding(top = 0.dp)
-                    .offset(y = (-8).dp),
-            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

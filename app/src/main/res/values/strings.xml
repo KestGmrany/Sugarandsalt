@@ -77,11 +77,7 @@
     <string name="processing_keep_screen_on">Keep screen on while running</string>
     <string name="welcome_exit">Exit</string>
     <string name="welcome_accept">Agree</string>
-    <string name="welcome_agreement_prefix">Please read and agree to our </string>
-    <string name="welcome_agreement_terms">Terms of Service</string>
-    <string name="welcome_agreement_and"> and </string>
-    <string name="welcome_agreement_privacy">Privacy Policy</string>
-    <string name="welcome_agreement_suffix">.</string>
+    <string name="welcome_intro">Welcome to this app. To provide image processing, we may access the images you select and read their size, color, and pixel data for upscaling, matting, and related tasks. Model files and settings stay on your device; processing runs locally and your images are never uploaded. Results are saved only where you choose.</string>
     <string name="welcome_exit_unavailable">Unable to exit</string>
     <string name="about_app_info">App info</string>
     <string name="about_source">View source code</string>
