@@ -175,6 +175,15 @@ private fun SettingsContent(
             showUpdateDialog = true
         }
     }
+    // Once a newer version is already known, tapping the row reopens the dialog directly instead
+    // of running another round of the spinner and network check.
+    val onUpdateRowClick: () -> Unit = {
+        if (updateState is UpdateCheckState.HaveUpdate) {
+            showUpdateDialog = true
+        } else {
+            checkForUpdate()
+        }
+    }
 
     val contentPadding = pageContentPadding(padding, padding)
     Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
@@ -281,7 +290,7 @@ private fun SettingsContent(
                                 UpdateCheckState.Idle -> Unit
                             }
                         },
-                        onClick = { checkForUpdate() },
+                        onClick = onUpdateRowClick,
                     )
                 }
             }
