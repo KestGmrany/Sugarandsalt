@@ -79,6 +79,8 @@ data class State(
 
     val blurEnabled: Boolean = true,
 
+    val acceptedTerms: Boolean = false,
+
     val language: Int = 0,
 )
 

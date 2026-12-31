@@ -138,9 +138,6 @@ private fun SettingsContent(
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
     var updateState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
-    // UI-only force flag for designing the update dialog: while set, a newer version is always
-    // reported so the dialog can be reached without waiting for a real release.
-    val forceNewVersion = true
     var showUpdateDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
@@ -150,21 +147,9 @@ private fun SettingsContent(
             scope.launch {
                 updateState = when (val result = UpdateChecker.check(currentVersion)) {
                     is UpdateCheckResult.Available ->
-                        UpdateCheckState.HaveUpdate(result.latest, result.url, result.packageSize, forced = false)
-                    is UpdateCheckResult.Latest ->
-                        if (forceNewVersion) UpdateCheckState.HaveUpdate(
-                            latest = "1.0.1",
-                            url = "",
-                            packageSize = null,
-                            forced = true,
-                        ) else UpdateCheckState.UpToDate
-                    is UpdateCheckResult.Failed ->
-                        if (forceNewVersion) UpdateCheckState.HaveUpdate(
-                            latest = "1.0.1",
-                            url = "",
-                            packageSize = null,
-                            forced = true,
-                        ) else UpdateCheckState.Failed(result.reason)
+                        UpdateCheckState.HaveUpdate(result.latest, result.url, result.packageSize)
+                    is UpdateCheckResult.Latest -> UpdateCheckState.UpToDate
+                    is UpdateCheckResult.Failed -> UpdateCheckState.Failed(result.reason)
                 }
             }
         }
@@ -350,7 +335,6 @@ private sealed interface UpdateCheckState {
         val latest: String,
         val url: String,
         val packageSize: Long? = null,
-        val forced: Boolean = false,
     ) : UpdateCheckState
     data class Failed(val reason: String) : UpdateCheckState
 }

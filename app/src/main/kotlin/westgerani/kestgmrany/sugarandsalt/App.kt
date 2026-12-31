@@ -61,6 +61,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.pages.welcome.WelcomePage
 import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalTopLayer
@@ -133,7 +134,11 @@ fun App(
             LocalContext provides localizedContext,
             LocalConfiguration provides localizedConfiguration,
         ) {
-            AppShell(padding = padding)
+            if (!state.acceptedTerms) {
+                WelcomePage(onAccept = { updateState { it.copy(acceptedTerms = true) } })
+            } else {
+                AppShell(padding = padding)
+            }
         }
     }
 }
