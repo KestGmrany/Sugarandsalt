@@ -8,25 +8,27 @@
     {
       "description": "Group all AndroidX and Compose updates into one PR",
       "groupName": "androidx & compose",
-      "matchPackagePatterns": [
-        "^androidx\\.",
-        "^com\\.android\\.",
-        "^org\\.jetbrains\\.compose"
+      "matchPackageNames": [
+        "/^androidx\\./",
+        "/^com\\.android\\./",
+        "/^org\\.jetbrains\\.compose/"
       ]
     },
     {
       "description": "Keep the Kotlin toolchain in one PR",
       "groupName": "kotlin",
-      "matchPackagePatterns": [
-        "^org\\.jetbrains\\.kotlin",
-        "^org\\.jetbrains\\.kotlinx"
+      "matchPackageNames": [
+        "/^org\\.jetbrains\\.kotlin/",
+        "/^org\\.jetbrains\\.kotlinx/"
       ]
     },
     {
       "description": "Miuix ships release candidates, allow them but keep them grouped",
       "groupName": "miuix",
-      "matchPackagePatterns": ["^top\\.yukonga\\.miuix"],
-      "separateMinorPatch": false
+      "separateMinorPatch": false,
+      "matchPackageNames": [
+        "/^top\\.yukonga\\.miuix/"
+      ]
     },
     {
       "description": "Keep AGP on its own, it needs matching Gradle",
