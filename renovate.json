@@ -1,0 +1,39 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Group all AndroidX and Compose updates into one PR",
+      "groupName": "androidx & compose",
+      "matchPackagePatterns": [
+        "^androidx\\.",
+        "^com\\.android\\.",
+        "^org\\.jetbrains\\.compose"
+      ]
+    },
+    {
+      "description": "Keep the Kotlin toolchain in one PR",
+      "groupName": "kotlin",
+      "matchPackagePatterns": [
+        "^org\\.jetbrains\\.kotlin",
+        "^org\\.jetbrains\\.kotlinx"
+      ]
+    },
+    {
+      "description": "Miuix ships release candidates, allow them but keep them grouped",
+      "groupName": "miuix",
+      "matchPackagePatterns": ["^top\\.yukonga\\.miuix"],
+      "separateMinorPatch": false
+    },
+    {
+      "description": "Keep AGP on its own, it needs matching Gradle",
+      "groupName": "android gradle plugin",
+      "matchPackageNames": ["com.android.application", "com.android.library", "com.android.tools.build:gradle"]
+    }
+  ],
+  "schedule": ["before 6am on monday"],
+  "timezone": "Asia/Shanghai"
+}
