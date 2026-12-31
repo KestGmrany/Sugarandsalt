@@ -22,7 +22,9 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import westgerani.kestgmrany.sugarandsalt.R
+import java.io.BufferedInputStream
 import java.io.File
+import java.util.zip.GZIPInputStream
 import java.util.zip.ZipFile
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 
@@ -333,41 +335,153 @@ object ModelPackage {
     private fun extract(context: Context, archive: File, target: File): String? {
         return runCatching {
             target.mkdirs()
-            ZipFile(archive).use { zip ->
-                val entries = zip.entries().toList().filter { !it.isDirectory }
-                if (entries.size > MAX_ENTRIES) return context.getString(R.string.model_err_too_many_entries, MAX_ENTRIES)
-                val prefix = commonPrefix(entries.map { it.name })
-                val rootPath = target.canonicalPath + File.separator
-                var total = 0L
-                entries.forEach { entry ->
-                    val relative = entry.name.removePrefix(prefix)
-                    if (relative.isNotBlank() && !isIgnored(relative)) {
-                        val outFile = File(target, relative)
-                        if (!outFile.canonicalPath.startsWith(rootPath)) {
-                            return context.getString(R.string.model_err_bad_path, entry.name)
-                        }
-                        outFile.parentFile?.mkdirs()
-                        zip.getInputStream(entry).use { input ->
-                            outFile.outputStream().use { output ->
-                                val buffer = ByteArray(64 * 1024)
-                                var written = 0L
-                                while (true) {
-                                    val read = input.read(buffer)
-                                    if (read <= 0) break
-                                    written += read
-                                    total += read
-                                    if (written > MAX_SINGLE_BYTES || total > MAX_TOTAL_BYTES) {
-                                        return context.getString(R.string.model_err_too_large)
-                                    }
-                                    output.write(buffer, 0, read)
+            when (archiveKind(archive)) {
+                "zip" -> extractZip(context, archive, target)
+                "gzip" -> extractGzip(context, archive, target)
+                else -> extractTar(context, BufferedInputStream(archive.inputStream(), 256 * 1024), target)
+            }
+        }.getOrElse { it.message ?: it::class.java.simpleName }
+    }
+
+    /** Sniffs the container from its first bytes so renamed archives still import. */
+    private fun archiveKind(archive: File): String {
+        val head = ByteArray(512)
+        val read = archive.inputStream().use { it.read(head) }
+        if (read >= 2 && head[0] == 0x1F.toByte() && head[1] == 0x8B.toByte()) return "gzip"
+        if (read >= 4 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) return "zip"
+        return "tar"
+    }
+
+    private fun extractGzip(context: Context, archive: File, target: File): String? {
+        val stream = BufferedInputStream(GZIPInputStream(BufferedInputStream(archive.inputStream(), 256 * 1024), 256 * 1024), 256 * 1024)
+        stream.use { return extractTar(context, it, target) }
+    }
+
+    private fun extractZip(context: Context, archive: File, target: File): String? {
+        ZipFile(archive).use { zip ->
+            val entries = zip.entries().toList().filter { !it.isDirectory }
+            if (entries.size > MAX_ENTRIES) return context.getString(R.string.model_err_too_many_entries, MAX_ENTRIES)
+            val prefix = commonPrefix(entries.map { it.name })
+            val rootPath = target.canonicalPath + File.separator
+            var total = 0L
+            entries.forEach { entry ->
+                val relative = entry.name.removePrefix(prefix)
+                if (relative.isNotBlank() && !isIgnored(relative)) {
+                    val outFile = File(target, relative)
+                    if (!outFile.canonicalPath.startsWith(rootPath)) {
+                        return context.getString(R.string.model_err_bad_path, entry.name)
+                    }
+                    outFile.parentFile?.mkdirs()
+                    zip.getInputStream(entry).use { input ->
+                        outFile.outputStream().use { output ->
+                            val buffer = ByteArray(256 * 1024)
+                            var written = 0L
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                written += read
+                                total += read
+                                if (written > MAX_SINGLE_BYTES || total > MAX_TOTAL_BYTES) {
+                                    return context.getString(R.string.model_err_too_large)
                                 }
+                                output.write(buffer, 0, read)
                             }
                         }
                     }
                 }
             }
-            null
-        }.getOrElse { it.message ?: it::class.java.simpleName }
+        }
+        return null
+    }
+
+    /** Minimal ustar reader: enough for the tar and tar.gz packages people ship models in. */
+    private fun extractTar(context: Context, input: java.io.InputStream, target: File): String? {
+        val rootPath = target.canonicalPath + File.separator
+        var total = 0L
+        var count = 0
+        val buffer = ByteArray(256 * 1024)
+        val header = ByteArray(512)
+        var longName: String? = null
+        run {
+            while (true) {
+                var filled = 0
+                while (filled < 512) {
+                    val read = input.read(header, filled, 512 - filled)
+                    if (read <= 0) break
+                    filled += read
+                }
+                if (filled < 512) break
+                if (header.all { it.toInt() == 0 }) break
+                val type = header[156].toInt().toChar()
+                val sizeText = String(header, 124, 12, Charsets.US_ASCII).trim().trim('\u0000', ' ')
+                val size = sizeText.toLongOrNull(8) ?: 0L
+                val block = ((size + 511) / 512) * 512
+                if (type == 'L') {
+                    longName = readTarString(input, size).trim()
+                    skipFully(input, block - size)
+                    continue
+                }
+                if (type == 'x' || type == 'g' || type == 'K') {
+                    skipFully(input, block)
+                    continue
+                }
+                val name = longName ?: run {
+                    val fieldName = String(header, 0, 100, Charsets.UTF_8).substringBefore('\u0000').trim()
+                    val prefix = String(header, 345, 155, Charsets.UTF_8).substringBefore('\u0000').trim()
+                    if (prefix.isEmpty()) fieldName else "$prefix/$fieldName"
+                }
+                longName = null
+                val relative = name.trimStart('.', '/')
+                val ignored = relative.isBlank() || isIgnored(relative) || type == '5' || type == 'D'
+                if (ignored) {
+                    skipFully(input, block)
+                    continue
+                }
+                count++
+                if (count > MAX_ENTRIES) return context.getString(R.string.model_err_too_many_entries, MAX_ENTRIES)
+                val outFile = File(target, relative)
+                if (!outFile.canonicalPath.startsWith(rootPath)) {
+                    return context.getString(R.string.model_err_bad_path, name)
+                }
+                outFile.parentFile?.mkdirs()
+                outFile.outputStream().use { output ->
+                    var remaining = size
+                    while (remaining > 0) {
+                        val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                        if (read <= 0) break
+                        remaining -= read
+                        total += read
+                        if (total > MAX_TOTAL_BYTES || size > MAX_SINGLE_BYTES) {
+                            return context.getString(R.string.model_err_too_large)
+                        }
+                        output.write(buffer, 0, read)
+                    }
+                    skipFully(input, block - size)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun readTarString(input: java.io.InputStream, size: Long): String {
+        val bytes = ByteArray(size.toInt())
+        var read = 0
+        while (read < bytes.size) {
+            val n = input.read(bytes, read, bytes.size - read)
+            if (n <= 0) break
+            read += n
+        }
+        return String(bytes, 0, read, Charsets.UTF_8)
+    }
+
+    private fun skipFully(input: java.io.InputStream, count: Long) {
+        var left = count
+        val buffer = ByteArray(8192)
+        while (left > 0) {
+            val read = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+            if (read <= 0) break
+            left -= read
+        }
     }
 
     private fun resolveRoot(dir: File): File? {
@@ -394,9 +508,23 @@ object ModelPackage {
         return null
     }
 
-    private fun verify(modelFile: File): String? = runCatching {
+    private val verifiedCache = HashMap<String, String>()
+
+    private fun verify(modelFile: File): String? {
+        val key = modelFile.absolutePath + "|" + modelFile.length() + "|" + modelFile.lastModified()
+        synchronized(verifiedCache) { verifiedCache[key]?.let { return it.ifEmpty { null } } }
+        val error = verifyUncached(modelFile)
+        synchronized(verifiedCache) { verifiedCache[key] = error.orEmpty() }
+        return error
+    }
+
+    private fun verifyUncached(modelFile: File): String? = runCatching {
         val environment = OrtEnvironment.getEnvironment()
-        val options = OrtSession.SessionOptions()
+        val options = OrtSession.SessionOptions().apply {
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.NO_OPT)
+            setIntraOpNumThreads(1)
+            setInterOpNumThreads(1)
+        }
         try {
             environment.createSession(modelFile.absolutePath, options).close()
         } finally {

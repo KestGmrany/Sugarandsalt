@@ -796,9 +796,7 @@ fun HomePage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = imageTitle.orEmpty().let { title ->
-                        if (title.length > 12) title.take(11) + "…" else title
-                    },
+                    title = imageTitle.orEmpty(),
                     showTopAppBar = true,
                     isWideScreen = isWideScreen,
                     expandable = false,
