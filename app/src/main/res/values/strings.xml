@@ -60,6 +60,8 @@
     <string name="update_dialog_later">Not now</string>
     <string name="update_dialog_download">Download and update</string>
     <string name="update_dialog_unknown_size">Unknown</string>
+    <string name="update_dialog_summary">Improves reliability and stability, see </string>
+    <string name="update_dialog_changelog">release notes</string>
     <string name="theme_appearance">Appearance</string>
     <string name="theme_mode">Theme mode</string>
     <string name="theme_follow_system">Follow system</string>

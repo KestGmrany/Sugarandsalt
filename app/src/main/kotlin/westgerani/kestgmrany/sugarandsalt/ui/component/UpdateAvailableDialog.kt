@@ -17,20 +17,22 @@
 package westgerani.kestgmrany.sugarandsalt.ui.component
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -41,9 +43,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.R
 
 /**
- * Update prompt shown when a newer release is available. The header pairs the app icon with the
- * version label and keeps the package size as a secondary line, then offers a plain "not now"
- * button on the left and the primary download button on the right.
+ * Update prompt shown when a newer release is available. The header is centered: the app icon
+ * sits above the version label, the package size keeps a secondary line, and the changelog link
+ * opens the release notes page from the settings screen.
  */
 @Composable
 fun UpdateAvailableDialog(
@@ -53,6 +55,7 @@ fun UpdateAvailableDialog(
     backdrop: Backdrop?,
     onDismissRequest: () -> Unit,
     onDownload: () -> Unit,
+    onViewChangelog: () -> Unit,
     onDismissFinished: (() -> Unit)? = null,
 ) {
     GlassDialog(
@@ -63,34 +66,53 @@ fun UpdateAvailableDialog(
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.app_icon),
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+            )
+            Text(
+                text = stringResource(R.string.update_dialog_title, version),
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            Text(
+                text = stringResource(
+                    R.string.update_dialog_size,
+                    packageSize ?: stringResource(R.string.update_dialog_unknown_size),
+                ),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Spacer(modifier = Modifier.height(6.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Image(
-                    painter = painterResource(R.drawable.app_icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(44.dp),
+                Text(
+                    text = stringResource(R.string.update_dialog_summary),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.update_dialog_title, version),
-                        style = MiuixTheme.textStyles.headline1,
-                        fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.update_dialog_size,
-                            packageSize ?: stringResource(R.string.update_dialog_unknown_size),
-                        ),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.update_dialog_changelog),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(start = 2.dp)
+                        .clickable(onClick = onViewChangelog),
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),

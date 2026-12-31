@@ -60,6 +60,8 @@
     <string name="update_dialog_later">暂不更新</string>
     <string name="update_dialog_download">下载并更新</string>
     <string name="update_dialog_unknown_size">未知</string>
+    <string name="update_dialog_summary">优化体验及稳定性，详情可查看</string>
+    <string name="update_dialog_changelog">更新日志</string>
     <string name="theme_appearance">外观</string>
     <string name="theme_mode">主题模式</string>
     <string name="theme_follow_system">跟随系统</string>

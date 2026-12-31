@@ -308,6 +308,13 @@ private fun SettingsContent(
                         }
                     }
                 },
+                onViewChangelog = {
+                    showUpdateDialog = false
+                    try {
+                        uriHandler.openUri(RELEASES_PAGE_URL)
+                    } catch (_: Throwable) {
+                    }
+                },
             )
         }
     }
@@ -317,6 +324,8 @@ private fun SettingsContent(
 private val LanguageOptions = listOf(R.string.language_system, R.string.language_zh, R.string.language_en)
 
 private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)
+
+private const val RELEASES_PAGE_URL = "https://github.com/KestGmrany/Sugarandsalt/releases"
 
 /** Renders a release asset size as megabytes with one decimal place, e.g. 12.4MB. */
 private fun formatPackageSize(bytes: Long): String {
