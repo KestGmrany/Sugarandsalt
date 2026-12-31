@@ -155,14 +155,14 @@ fun WelcomePage(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 10.dp),
+                    .padding(horizontal = 28.dp)
+                    .padding(top = 6.dp),
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
-                    .padding(top = 16.dp, bottom = 22.dp),
+                    .padding(top = 16.dp, bottom = 30.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Button(
