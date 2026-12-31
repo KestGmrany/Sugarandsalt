@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -168,6 +169,12 @@ private fun SettingsContent(
             }
         }
     }
+    // A detected update opens the dialog on its own; the row click only re-triggers the check.
+    LaunchedEffect(updateState) {
+        if (updateState is UpdateCheckState.HaveUpdate) {
+            showUpdateDialog = true
+        }
+    }
 
     val contentPadding = pageContentPadding(padding, padding)
     Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
@@ -274,14 +281,7 @@ private fun SettingsContent(
                                 UpdateCheckState.Idle -> Unit
                             }
                         },
-                        onClick = {
-                            val haveUpdate = updateState as? UpdateCheckState.HaveUpdate
-                            if (haveUpdate != null) {
-                                showUpdateDialog = true
-                            } else {
-                                checkForUpdate()
-                            }
-                        },
+                        onClick = { checkForUpdate() },
                     )
                 }
             }
