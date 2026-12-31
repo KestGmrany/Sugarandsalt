@@ -145,7 +145,6 @@
     <string name="model_weight_precision">Weight precision</string>
     <string name="model_weight_precision_unknown">Not declared</string>
     <string name="model_weight_precision_detected"> (detected)</string>
-    <string name="model_tags">Use case</string>
     <string name="model_author">Author</string>
     <string name="model_author_page">Author page</string>
     <string name="model_repository">Repository</string>

@@ -44,6 +44,7 @@ sealed interface ModelPrepareResult {
         val totalSize: Long,
         val weightPrecision: String?,
         val weightPrecisionDetected: Boolean,
+        val graphInfo: ModelGraph.Info? = null,
     ) : ModelPrepareResult
 
     data class Failure(val message: String) : ModelPrepareResult
@@ -114,6 +115,7 @@ object ModelPackage {
             } else {
                 null
             }
+            val graphInfo = primaryModelFile?.let { ModelGraph.inspect(it) }
             ModelPrepareResult.Ready(
                 manifest = manifest,
                 root = root,
@@ -123,6 +125,7 @@ object ModelPackage {
                 totalSize = root.walkTopDown().filter { it.isFile }.sumOf { it.length() },
                 weightPrecision = declared ?: detected,
                 weightPrecisionDetected = declared == null && detected != null,
+                graphInfo = graphInfo,
             )
         } catch (t: Throwable) {
             ModelPrepareResult.Failure(t.message ?: t::class.java.simpleName)

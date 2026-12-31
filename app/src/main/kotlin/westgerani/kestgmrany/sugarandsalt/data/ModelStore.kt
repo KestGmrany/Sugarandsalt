@@ -33,6 +33,7 @@ data class UpscaleModel(
     val readme: String?,
     val weightPrecision: String?,
     val weightPrecisionDetected: Boolean,
+    val graphInfo: ModelGraph.Info? = null,
 ) {
     val packageId: String get() = manifest.id
 
@@ -57,6 +58,7 @@ data class UpscalePackage(
     val sizeBytes: Long,
     val weightPrecision: String?,
     val weightPrecisionDetected: Boolean,
+    val graphInfo: ModelGraph.Info? = null,
 ) {
     val id: String get() = manifest.id
 
@@ -119,6 +121,7 @@ object ModelStore {
             } else {
                 null
             }
+            val graphInfo = ModelGraph.inspect(modelFile)
             UpscaleModel(
                 dir = dir,
                 manifest = manifest,
@@ -128,6 +131,7 @@ object ModelStore {
                 readme = readme,
                 weightPrecision = declared ?: detected,
                 weightPrecisionDetected = declared == null && detected != null,
+                graphInfo = graphInfo,
             )
         }
         if (models.isEmpty()) return null
@@ -141,6 +145,7 @@ object ModelStore {
             sizeBytes = size,
             weightPrecision = precisions.singleOrNull(),
             weightPrecisionDetected = models.any { it.weightPrecisionDetected },
+            graphInfo = models.firstNotNullOfOrNull { it.graphInfo },
         )
     }
 

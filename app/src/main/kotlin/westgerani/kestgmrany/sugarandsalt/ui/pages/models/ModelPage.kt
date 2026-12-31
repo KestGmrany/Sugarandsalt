@@ -123,7 +123,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
+import westgerani.kestgmrany.sugarandsalt.data.ModelGraph
 import westgerani.kestgmrany.sugarandsalt.data.ModelImportResult
+import westgerani.kestgmrany.sugarandsalt.data.ModelInputSpec
 import westgerani.kestgmrany.sugarandsalt.data.ModelPrepareResult
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
@@ -816,18 +818,9 @@ private fun PackageSummary(
                 title = stringResource(R.string.model_variants),
                 summary = stringResource(R.string.models_variant_count, variantCount),
             )
-            if (manifest.tags.isNotEmpty()) {
-                BasicComponent(
-                    title = stringResource(R.string.model_tags),
-                    summary = manifest.tags.joinToString(" · "),
-                )
-            }
             BasicComponent(
                 title = stringResource(R.string.model_input),
-                summary = with(manifest.input) {
-                    stringResource(R.string.model_input_summary, layout, dtype, channels, range) +
-                        if (dynamic) stringResource(R.string.model_dynamic_suffix) else ""
-                },
+                summary = inputSummary(manifest.input, ready.graphInfo),
             )
             if (manifest.tiling.tileSize > 0) {
                 BasicComponent(
@@ -849,6 +842,19 @@ private fun PackageSummary(
             }
         }
     }
+}
+
+
+@Composable
+private fun inputSummary(spec: ModelInputSpec, graph: ModelGraph.Info?): String {
+    val gi = graph?.input
+    val dtype = gi?.dtype ?: spec.dtype
+    val channels = gi?.channels ?: spec.channels
+    val dynamic = gi?.dynamic ?: spec.dynamic
+    val base = stringResource(R.string.model_input_summary, spec.layout, dtype, channels, spec.range)
+    if (dynamic) return base + stringResource(R.string.model_dynamic_suffix)
+    val side = gi?.fixedSide ?: return base
+    return base + " · ${side}×${side}"
 }
 
 private const val MinModelsForSearch = 5
@@ -1096,10 +1102,7 @@ private fun DetailContent(pkg: UpscalePackage, backdrop: Backdrop?) {
             )
             BasicComponent(
                 title = stringResource(R.string.model_input),
-                summary = with(manifest.input) {
-                    stringResource(R.string.model_input_summary, layout, dtype, channels, range) +
-                        if (dynamic) stringResource(R.string.model_dynamic_suffix) else ""
-                },
+                summary = inputSummary(manifest.input, pkg.graphInfo),
             )
             if (manifest.tiling.tileSize > 0) {
                 BasicComponent(
@@ -1115,12 +1118,6 @@ private fun DetailContent(pkg: UpscalePackage, backdrop: Backdrop?) {
                 title = stringResource(R.string.model_size),
                 summary = pkg.sizeBytes.toReadableSize(),
             )
-            if (manifest.tags.isNotEmpty()) {
-                BasicComponent(
-                    title = stringResource(R.string.model_tags),
-                    summary = manifest.tags.joinToString(" · "),
-                )
-            }
             manifest.author?.let { author ->
                 if (author.name.isNotBlank()) {
                     BasicComponent(

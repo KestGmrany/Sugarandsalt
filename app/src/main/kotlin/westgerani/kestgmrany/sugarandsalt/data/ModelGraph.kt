@@ -1,0 +1,287 @@
+/*
+ * Copyright 2026 KestGmrany
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package westgerani.kestgmrany.sugarandsalt.data
+
+import java.io.File
+
+/**
+ * A tiny protobuf reader for ONNX files. It only pulls the few fields the model
+ * details UI needs: the graph input shape/dtype and the weight data types.
+ * ORT drops the original graph when it writes .ort, so this only works on .onnx.
+ */
+object ModelGraph {
+
+    enum class WeightDtype { Float32, Float16, Int8, Mixed }
+
+    data class InputInfo(
+        val dtype: String,
+        val channels: Int,
+        val fixedSide: Int?,
+        val dynamic: Boolean,
+    )
+
+    data class Info(
+        val weights: WeightDtype?,
+        val input: InputInfo?,
+    )
+
+    private const val MAX_INITIALIZERS = 4096
+    private const val MAX_TENSOR_BYTES = 64L * 1024 * 1024
+
+    fun inspect(file: File): Info? {
+        if (!file.isFile || !file.name.endsWith(".onnx", ignoreCase = true)) return null
+        val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
+        if (bytes.size < 16) return null
+        return runCatching { parse(bytes) }.getOrNull()
+    }
+
+    private fun parse(bytes: ByteArray): Info? {
+        var weights: WeightDtype? = null
+        var input: InputInfo? = null
+        var i = 0
+        while (i < bytes.size) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val end = (afterLen + len).toInt().coerceAtMost(bytes.size)
+                    if (field == 7) { // ModelProto.graph
+                        val g = parseGraph(bytes, afterLen, end)
+                        if (g.second != null) input = g.second
+                        if (g.first != null) weights = g.first
+                    }
+                    i = end
+                }
+                else -> return null
+            }
+            if (i < 0 || i > bytes.size) return null
+        }
+        return Info(weights, input)
+    }
+
+    /** Returns (weight dtype, input info). */
+    private fun parseGraph(bytes: ByteArray, start: Int, end: Int): Pair<WeightDtype?, InputInfo?> {
+        var weights: WeightDtype? = null
+        var input: InputInfo? = null
+        var i = start
+        var initializers = 0
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    when (field) {
+                        5 -> { // initializer tensor
+                            if (initializers < MAX_INITIALIZERS) {
+                                val dtype = parseTensorDtype(bytes, afterLen, stop)
+                                weights = merge(weights, dtype)
+                                initializers++
+                            }
+                        }
+                        11 -> { // input ValueInfoProto (first one is the model input)
+                            if (input == null) input = parseInput(bytes, afterLen, stop)
+                        }
+                    }
+                    i = stop
+                }
+                else -> return weights to input
+            }
+        }
+        return weights to input
+    }
+
+    private fun merge(a: WeightDtype?, b: WeightDtype?): WeightDtype? {
+        if (b == null) return a
+        if (a == null) return b
+        return if (a == b) a else WeightDtype.Mixed
+    }
+
+    /** TensorProto.data_type: 1 float32, 2 uint8, 3 int8, 10 float16, 16 bfloat16. */
+    private fun parseTensorDtype(bytes: ByteArray, start: Int, end: Int): WeightDtype? {
+        var i = start
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> {
+                    val (value, after) = varint(bytes, i)
+                    i = after
+                    if (field == 2) {
+                        return when (value.toInt()) {
+                            1 -> WeightDtype.Float32
+                            10, 16 -> WeightDtype.Float16
+                            2, 3 -> WeightDtype.Int8
+                            else -> null
+                        }
+                    }
+                }
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    i = (afterLen + len).toInt().coerceAtMost(end)
+                }
+                else -> break
+            }
+        }
+        return null
+    }
+
+    /** ValueInfoProto: name (1), type (2) -> TypeProto.tensor_type (1) -> dtype (1) + shape (2). */
+    private fun parseInput(bytes: ByteArray, start: Int, end: Int): InputInfo? {
+        var typeRange: IntRange? = null
+        var i = start
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    if (field == 2) typeRange = afterLen..stop
+                    i = stop
+                }
+                else -> break
+            }
+        }
+        val range = typeRange ?: return null
+        var dtype = 1
+        var dims = emptyList<Long>()
+        i = range.first
+        while (i < range.last + 1) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> {
+                    val (value, after) = varint(bytes, i)
+                    i = after
+                    if (field == 1) dtype = value.toInt()
+                }
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(range.last + 1)
+                    if (field == 2) dims = parseShape(bytes, afterLen, stop)
+                    i = stop
+                }
+                else -> break
+            }
+        }
+        return InputInfo(
+            dtype = when (dtype) {
+                10, 16 -> "float16"
+                2, 3 -> "int8"
+                else -> "float32"
+            },
+            channels = dims.getOrNull(1)?.toInt()?.takeIf { it > 0 } ?: 3,
+            fixedSide = dims.getOrNull(2)?.takeIf { it > 0 }?.let { h ->
+                dims.getOrNull(3)?.takeIf { it == h }?.toInt()
+            },
+            dynamic = dims.size >= 4 && dims.any { it <= 0 },
+        )
+    }
+
+    /** TensorShapeProto: dim (1) -> Dimension (1) dim_value or (2) dim_param. */
+    private fun parseShape(bytes: ByteArray, start: Int, end: Int): List<Long> {
+        val dims = ArrayList<Long>(4)
+        var i = start
+        while (i < end && dims.size < 8) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    if (field == 1) dims.add(parseDim(bytes, afterLen, stop))
+                    i = stop
+                }
+                else -> break
+            }
+        }
+        return dims
+    }
+
+    private fun parseDim(bytes: ByteArray, start: Int, end: Int): Long {
+        var value = 0L
+        var i = start
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> {
+                    val (v, after) = varint(bytes, i)
+                    i = after
+                    if (field == 1) value = v
+                }
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    i = stop // dim_param: symbolic, treat as dynamic (0)
+                }
+                else -> break
+            }
+        }
+        return value
+    }
+
+    private fun varint(bytes: ByteArray, start: Int): Pair<Long, Int> {
+        var result = 0L
+        var shift = 0
+        var i = start
+        while (i < bytes.size && shift < 64) {
+            val b = bytes[i++].toInt() and 0xFF
+            result = result or ((b and 0x7F).toLong() shl shift)
+            if (b and 0x80 == 0) return result to i
+            shift += 7
+        }
+        return result to i
+    }
+
+    private fun skipVarint(bytes: ByteArray, start: Int): Int = varint(bytes, start).second
+}

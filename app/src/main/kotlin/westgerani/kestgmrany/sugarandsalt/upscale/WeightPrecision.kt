@@ -17,6 +17,7 @@
 package westgerani.kestgmrany.sugarandsalt.upscale
 
 import java.io.File
+import westgerani.kestgmrany.sugarandsalt.data.ModelGraph
 
 object WeightPrecision {
 
@@ -58,7 +59,23 @@ object WeightPrecision {
         return value
     }
 
-    private fun detectOnnx(modelFile: File): String? = runCatching {
+    private fun detectOnnx(modelFile: File): String? {
+        // A real ONNX graph carries the weight data types in its initializers.
+        if (modelFile.name.endsWith(".onnx", ignoreCase = true)) {
+            val info = ModelGraph.inspect(modelFile) ?: return null
+            return when (info.weights) {
+                ModelGraph.WeightDtype.Float32 -> Fp32
+                ModelGraph.WeightDtype.Float16 -> Fp16
+                ModelGraph.WeightDtype.Int8 -> Int8
+                ModelGraph.WeightDtype.Mixed -> null
+                null -> fallbackScan(modelFile)
+            }
+        }
+        // .ort is an optimized blob: the graph is gone, so only the keyword scan is left.
+        return fallbackScan(modelFile)
+    }
+
+    private fun fallbackScan(modelFile: File): String? = runCatching {
         val length = modelFile.length()
         if (length <= 0L) return@runCatching null
         val size = minOf(length, ScanLimit).toInt()
