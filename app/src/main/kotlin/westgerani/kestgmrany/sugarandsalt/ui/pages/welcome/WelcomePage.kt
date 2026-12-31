@@ -40,8 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -110,50 +115,57 @@ fun WelcomePage(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp)
-                    .padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            ) {
-                Text(
-                    text = stringResource(R.string.welcome_agreement_prefix),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            val agreementText = buildString {
+                append(stringResource(R.string.welcome_agreement_prefix))
+                append(stringResource(R.string.welcome_agreement_terms))
+                append(stringResource(R.string.welcome_agreement_and))
+                append(stringResource(R.string.welcome_agreement_privacy))
+                append(stringResource(R.string.welcome_agreement_suffix))
+            }
+            val prefixLen = stringResource(R.string.welcome_agreement_prefix).length
+            val termsLen = stringResource(R.string.welcome_agreement_terms).length
+            val andLen = stringResource(R.string.welcome_agreement_and).length
+            val privacyLen = stringResource(R.string.welcome_agreement_privacy).length
+            val termsRange = prefixLen until prefixLen + termsLen
+            val privacyRange = (prefixLen + termsLen + andLen) until (prefixLen + termsLen + andLen + privacyLen)
+            val annotated = buildAnnotatedString {
+                append(agreementText)
+                addLink(
+                    LinkAnnotation.Clickable(
+                        tag = "terms",
+                        styles = TextLinkStyles(style = SpanStyle(color = MiuixTheme.colorScheme.primary)),
+                        linkInteractionListener = { onOpenTerms() },
+                    ),
+                    termsRange.first,
+                    termsRange.last + 1,
                 )
-                Text(
-                    text = stringResource(R.string.welcome_agreement_terms),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onOpenTerms() },
-                )
-                Text(
-                    text = stringResource(R.string.welcome_agreement_and),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                Text(
-                    text = stringResource(R.string.welcome_agreement_privacy),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onOpenPrivacy() },
-                )
-                Text(
-                    text = stringResource(R.string.welcome_agreement_suffix),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                addLink(
+                    LinkAnnotation.Clickable(
+                        tag = "privacy",
+                        styles = TextLinkStyles(style = SpanStyle(color = MiuixTheme.colorScheme.primary)),
+                        linkInteractionListener = { onOpenPrivacy() },
+                    ),
+                    privacyRange.first,
+                    privacyRange.last + 1,
                 )
             }
+            Text(
+                text = annotated,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 10.dp),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .padding(top = 10.dp, bottom = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextButton(
-                    text = stringResource(R.string.welcome_exit),
+                Button(
                     onClick = {
                         val activity = context.findActivity()
                         if (activity != null) {
@@ -168,7 +180,15 @@ fun WelcomePage(
                     },
                     modifier = Modifier.weight(1f),
                     minHeight = 48.dp,
-                )
+                    colors = ButtonDefaults.buttonColors(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.welcome_exit),
+                        style = MiuixTheme.textStyles.button,
+                        color = MiuixTheme.colorScheme.onSecondaryVariant,
+                        textAlign = TextAlign.Start,
+                    )
+                }
                 TextButton(
                     text = stringResource(R.string.welcome_accept),
                     onClick = onAccept,
