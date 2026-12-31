@@ -98,7 +98,7 @@ fun WelcomePage(
                 Text(
                     text = stringResource(R.string.welcome_intro),
                     style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
