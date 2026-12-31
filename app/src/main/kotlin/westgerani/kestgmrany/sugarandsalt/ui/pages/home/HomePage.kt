@@ -823,6 +823,7 @@ fun HomePage(
                                     .glassPopupAnchorContent(tunePopupAnchor),
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         GlassTipIconButton(
                             onClick = { showMoreMenu = !showMoreMenu },
                             tooltip = stringResource(R.string.common_more),
