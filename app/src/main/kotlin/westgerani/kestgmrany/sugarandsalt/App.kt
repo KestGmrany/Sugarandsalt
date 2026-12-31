@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
@@ -135,7 +137,16 @@ fun App(
             LocalConfiguration provides localizedConfiguration,
         ) {
             if (!state.acceptedTerms) {
-                WelcomePage(onAccept = { updateState { it.copy(acceptedTerms = true) } })
+                val uriHandler = LocalUriHandler.current
+                WelcomePage(
+                    onAccept = { updateState { it.copy(acceptedTerms = true) } },
+                    onOpenTerms = {
+                        openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/LICENSE")
+                    },
+                    onOpenPrivacy = {
+                        openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/PRIVACY.md")
+                    },
+                )
             } else {
                 AppShell(padding = padding)
             }
@@ -210,4 +221,11 @@ private class LocalizedContext(
     private val localizedResources: Resources,
 ) : ContextWrapper(base) {
     override fun getResources(): Resources = localizedResources
+}
+
+private fun openUriSafely(uriHandler: UriHandler, url: String) {
+    try {
+        uriHandler.openUri(url)
+    } catch (_: Throwable) {
+    }
 }

@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,14 +32,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -62,10 +57,11 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberAppSafePadding
 @Composable
 fun WelcomePage(
     onAccept: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
 ) {
     val context = LocalContext.current
     val safePadding = rememberAppSafePadding()
-    var acceptedCheckbox by remember { mutableStateOf(false) }
 
     Scaffold { innerPadding ->
         Column(
@@ -107,21 +103,37 @@ fun WelcomePage(
                 )
                 Spacer(modifier = Modifier.height(28.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(
-                        checked = acceptedCheckbox,
-                        onCheckedChange = { acceptedCheckbox = it },
-                        modifier = Modifier.padding(top = 1.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.welcome_agreement),
+                        text = stringResource(R.string.welcome_agreement_prefix),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.weight(1f).padding(top = 8.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.welcome_agreement_terms),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { onOpenTerms() },
+                    )
+                    Text(
+                        text = stringResource(R.string.welcome_agreement_and),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Text(
+                        text = stringResource(R.string.welcome_agreement_privacy),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { onOpenPrivacy() },
+                    )
+                    Text(
+                        text = stringResource(R.string.welcome_agreement_suffix),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -136,9 +148,9 @@ fun WelcomePage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 32.dp)
                     .padding(top = 10.dp, bottom = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             ) {
                 TextButton(
                     text = stringResource(R.string.welcome_exit),
@@ -161,7 +173,6 @@ fun WelcomePage(
                     text = stringResource(R.string.welcome_accept),
                     onClick = onAccept,
                     modifier = Modifier.weight(1f),
-                    enabled = acceptedCheckbox,
                     minHeight = 48.dp,
                     colors = ButtonDefaults.textButtonColorsPrimary(),
                 )
