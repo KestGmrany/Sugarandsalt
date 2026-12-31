@@ -146,7 +146,10 @@ private fun AppShell(padding: PaddingValues) {
     val updateAppState = LocalUpdateState.current
     val uriHandler = LocalUriHandler.current
 
-    val backStack = rememberNavBackStack<Route>(if (state.acceptedTerms) Route.Main else Route.Welcome)
+    // The initial route is latched once: keying rememberNavBackStack on acceptedTerms would
+    // recreate the whole back stack when the flag flips and drop the transition animation.
+    val initialRoute = remember { if (state.acceptedTerms) Route.Main else Route.Welcome }
+    val backStack = rememberNavBackStack<Route>(initialRoute)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
     val homeImageState = remember { HomeImageState() }
