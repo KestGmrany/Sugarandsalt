@@ -49,6 +49,13 @@ class OnnxUpscaler(
             ?: OnnxJavaType.FLOAT
     private val inputIsFp16: Boolean =
         inputType == OnnxJavaType.FLOAT16 || inputType == OnnxJavaType.BFLOAT16
+    /** Exports with a static input shape reject any other tile size (e.g. 128x128); null = dynamic. */
+    private val fixedInputSide: Int? = runCatching {
+        val shape = (session.inputInfo[inputName]?.info as? TensorInfo)?.shape ?: return@runCatching null
+        val height = shape.getOrNull(2) ?: 0L
+        val width = shape.getOrNull(3) ?: 0L
+        if (height > 0 && width > 0 && height == width) height.toInt() else null
+    }.getOrNull()
 
     init {
         DiagLog.event(
@@ -91,8 +98,8 @@ class OnnxUpscaler(
             }
             val width = bitmap.width
             val height = bitmap.height
-            val tileSize = config.tileSize.coerceIn(32, 1024)
-            val overlap = config.tileOverlap.coerceIn(0, tileSize / 4)
+            val tileSize = fixedInputSide ?: config.tileSize.coerceIn(32, 1024)
+            val overlap = if (fixedInputSide != null) 0 else config.tileOverlap.coerceIn(0, tileSize / 4)
             // Tiles advance by `step` while each one reads `overlap` extra pixels on every
             // side, so neighbouring outputs cover the seam twice; bounds are clamped at the
             // image edges, which is why the last tiles may be smaller than `tileSize`.
