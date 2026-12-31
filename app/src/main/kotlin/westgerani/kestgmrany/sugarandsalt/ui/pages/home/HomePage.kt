@@ -54,6 +54,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -196,6 +198,26 @@ private val CardVerticalGap = 12.dp
 private enum class PendingDialog { Delete, Save }
 
 private enum class ToolbarAction { Add, Play, Pause, Undo }
+
+
+@Composable
+private fun OutputResolutionBadge(text: String) {
+    Box(
+        modifier = Modifier
+            .height(GlassTopAppBarDefaults.ButtonSize)
+            .clip(RoundedCornerShape(GlassTopAppBarDefaults.ButtonSize / 2))
+            .background(MiuixTheme.colorScheme.secondaryContainer)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
 
 private data class OutputFormat(
     val label: String,
@@ -764,6 +786,18 @@ fun HomePage(
             sceneAlpha.animateTo(1f, tween(ImageFadeMillis))
         }
     }
+    // Expected output resolution for the next run: source size times the model's scale.
+    // A matting model keeps the source size; segment results are 1:1 as well.
+    val sourceWidth = sceneBitmap?.width ?: 0
+    val sourceHeight = sceneBitmap?.height ?: 0
+    val activeModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)
+    val outputScale = if (activeModel?.isMatting == false) activeModel.scale else 1
+    val outputResolution = if (sourceWidth > 0 && sourceHeight > 0 && activeModel != null) {
+        "${sourceWidth * outputScale}×${sourceHeight * outputScale}"
+    } else {
+        null
+    }
+
     val hasImage = imageState.uri != null
     val hasModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) != null
     val canRun = !hasImage || running || segmentRunning || hasModel
@@ -803,6 +837,11 @@ fun HomePage(
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = contentUnderTopBar,
                     color = barColor,
+                    navigationIcon = {
+                        if (outputResolution != null) {
+                            OutputResolutionBadge(text = outputResolution)
+                        }
+                    },
                     actions = {
                         GlassTipIconButton(
                             onClick = { if (!mattingModel) showTunePopup = !showTunePopup },
