@@ -23,11 +23,11 @@
       ]
     },
     {
-      "description": "Miuix ships release candidates, allow them but keep them grouped",
-      "groupName": "miuix",
+      "description": "Miuix drives the UI, bump it by hand only",
       "matchPackageNames": [
         "/^top\\.yukonga\\.miuix/"
-      ]
+      ],
+      "enabled": false
     },
     {
       "description": "Keep AGP on its own, it needs matching Gradle",
