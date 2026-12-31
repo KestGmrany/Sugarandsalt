@@ -23,6 +23,13 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +70,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
+import westgerani.kestgmrany.sugarandsalt.ui.pages.welcome.WelcomePage
 import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalTopLayer
@@ -146,13 +154,14 @@ private fun AppShell(padding: PaddingValues) {
     val updateAppState = LocalUpdateState.current
     val uriHandler = LocalUriHandler.current
 
-    // The initial route is latched once: keying rememberNavBackStack on acceptedTerms would
-    // recreate the whole back stack when the flag flips and drop the transition animation.
-    val initialRoute = remember { if (state.acceptedTerms) Route.Main else Route.Welcome }
-    val backStack = rememberNavBackStack<Route>(initialRoute)
+    val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
     val homeImageState = remember { HomeImageState() }
+
+    // The welcome screen is an overlay above the navigator, not a route: once accepted it plays
+    // its own exit animation and only then reveals the home page underneath.
+    var showWelcome by remember { mutableStateOf(!state.acceptedTerms) }
 
     val isWideScreen = shouldShowSplitPane()
 
@@ -201,18 +210,45 @@ private fun AppShell(padding: PaddingValues) {
                 effects = effects,
                 swipeBackDirection = swipeBackDirection,
                 padding = padding,
-                onAcceptTerms = { updateAppState { it.copy(acceptedTerms = true) } },
-                onOpenTerms = {
-                    openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/LICENSE")
-                },
-                onOpenPrivacy = {
-                    openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/PRIVACY.md")
-                },
             )
             TopLayerHost(state = topLayerState)
+            AnimatedVisibility(
+                visible = showWelcome,
+                enter = EnterTransition.None,
+                exit = fadeOut(tween(WelcomeExitMillis)) + scaleOut(
+                    tween(WelcomeExitMillis),
+                    targetScale = 0.96f,
+                ),
+            ) {
+                // Swallow taps so the home page underneath never receives them while visible.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        ),
+                ) {
+                    WelcomePage(
+                        onAccept = {
+                            updateAppState { it.copy(acceptedTerms = true) }
+                            showWelcome = false
+                        },
+                        onOpenTerms = {
+                            openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/LICENSE")
+                        },
+                        onOpenPrivacy = {
+                            openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/PRIVACY.md")
+                        },
+                    )
+                }
+            }
         }
     }
 }
+
+private const val WelcomeExitMillis = 260
 
 private class LocalizedContext(
     base: Context,

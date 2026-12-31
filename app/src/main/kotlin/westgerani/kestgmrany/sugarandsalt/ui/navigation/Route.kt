@@ -22,9 +22,6 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 @Serializable
 sealed interface Route : NavKey {
     @Serializable
-    data object Welcome : Route
-
-    @Serializable
     data object Main : Route
 
     @Serializable

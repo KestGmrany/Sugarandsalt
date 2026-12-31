@@ -75,7 +75,6 @@
     <string name="processing_auto_crop">自动裁剪</string>
     <string name="processing_auto_crop_desc">保存时按主体范围裁掉四周的透明区域</string>
     <string name="processing_keep_screen_on">运行时屏幕常亮</string>
-    <string name="welcome_title">欢迎使用砂糖と塩</string>
     <string name="welcome_summary">轻量化的图像处理应用，专供图像处理类模型运行。</string>
     <string name="welcome_terms">使用本应用前，请阅读并同意以下内容：本应用仅用于合法的图像处理用途，因用户操作产生的任何后果由用户自行承担；应用内模型由第三方提供，其使用需遵守相应的许可协议。</string>
     <string name="welcome_exit">退出</string>

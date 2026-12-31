@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,7 @@ fun WelcomePage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(MiuixTheme.colorScheme.surface)
                 .padding(
                     top = innerPadding.calculateTopPadding(),
                     bottom = innerPadding.calculateBottomPadding(),
@@ -84,19 +86,20 @@ fun WelcomePage(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Top,
             ) {
                 Image(
                     painter = painterResource(R.drawable.app_icon),
                     contentDescription = null,
                     modifier = Modifier.size(64.dp),
                 )
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = stringResource(R.string.welcome_title),
-                    style = MiuixTheme.textStyles.title1,
+                    text = stringResource(R.string.app_name),
+                    style = MiuixTheme.textStyles.title3,
                     color = MiuixTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )

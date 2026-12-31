@@ -34,7 +34,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxModelSettin
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.onnx.OnnxSettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.settings.SettingsPage
 import westgerani.kestgmrany.sugarandsalt.ui.pages.about.ThirdPartyLicensesPage
-import westgerani.kestgmrany.sugarandsalt.ui.pages.welcome.WelcomePage
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
 
@@ -81,9 +80,6 @@ internal fun AppNavHost(
     effects: NavDisplayEffects,
     swipeBackDirection: NavSwipeDirection,
     padding: PaddingValues,
-    onAcceptTerms: () -> Unit = {},
-    onOpenTerms: () -> Unit = {},
-    onOpenPrivacy: () -> Unit = {},
 ) {
 
     NavDisplay(
@@ -92,18 +88,6 @@ internal fun AppNavHost(
         transition = transition,
         effects = effects,
     ) {
-        entry<Route.Welcome>(
-            swipeDismiss = NavSwipeDirection.None,
-        ) {
-            WelcomePage(
-                onAccept = {
-                    onAcceptTerms()
-                    navigator.replace(Route.Main)
-                },
-                onOpenTerms = onOpenTerms,
-                onOpenPrivacy = onOpenPrivacy,
-            )
-        }
         entry<Route.Main>(
             swipeDismiss = NavSwipeDirection.None,
         ) {
