@@ -16,4 +16,9 @@
 local.properties
 .miuix/
 .model/
+.example/
+.kotlin/
+zh_CN/
+skills-lock.json
+patch_ui.py
 /app/src/main/assets/aboutlibraries.json
