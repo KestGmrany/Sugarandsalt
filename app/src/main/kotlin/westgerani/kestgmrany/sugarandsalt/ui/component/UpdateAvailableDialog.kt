@@ -17,7 +17,6 @@
 package westgerani.kestgmrany.sugarandsalt.ui.component
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -94,27 +97,32 @@ fun UpdateAvailableDialog(
                 modifier = Modifier.padding(top = 4.dp),
             )
             Spacer(modifier = Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.update_dialog_summary),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.update_dialog_changelog),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .padding(start = 2.dp)
-                        .clickable(onClick = onViewChangelog),
+            val summaryText = stringResource(R.string.update_dialog_summary)
+            val changelogText = stringResource(R.string.update_dialog_changelog)
+            val linkStart = summaryText.length
+            val linkEnd = linkStart + changelogText.length
+            val summaryAnnotated = buildAnnotatedString {
+                append(summaryText)
+                append(changelogText)
+                addLink(
+                    LinkAnnotation.Clickable(
+                        tag = "changelog",
+                        styles = TextLinkStyles(
+                            style = SpanStyle(color = MiuixTheme.colorScheme.primary),
+                        ),
+                        linkInteractionListener = { onViewChangelog() },
+                    ),
+                    linkStart,
+                    linkEnd,
                 )
             }
+            Text(
+                text = summaryAnnotated,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
