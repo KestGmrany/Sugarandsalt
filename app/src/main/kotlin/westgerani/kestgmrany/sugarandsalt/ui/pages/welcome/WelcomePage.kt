@@ -129,17 +129,13 @@ fun WelcomePage(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(
-                        color = MiuixTheme.colorScheme.secondaryContainer,
-                        disabledColor = MiuixTheme.colorScheme.disabledSecondary,
-                        textColor = MiuixTheme.colorScheme.onSecondaryContainer,
-                        disabledTextColor = MiuixTheme.colorScheme.disabledOnSecondary,
-                    ),
+                    minHeight = 52.dp,
                 )
                 TextButton(
                     text = stringResource(R.string.welcome_accept),
                     onClick = onAccept,
                     modifier = Modifier.weight(1f),
+                    minHeight = 52.dp,
                     colors = ButtonDefaults.textButtonColorsPrimary(),
                 )
             }
