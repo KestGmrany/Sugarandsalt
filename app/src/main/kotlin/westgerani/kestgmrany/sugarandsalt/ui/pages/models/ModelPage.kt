@@ -126,8 +126,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.data.ModelImportResult
 import westgerani.kestgmrany.sugarandsalt.data.ModelPrepareResult
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
-import westgerani.kestgmrany.sugarandsalt.data.ModelFiles
-import westgerani.kestgmrany.sugarandsalt.data.ModelVariant
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
@@ -804,10 +802,6 @@ private fun PackageSummary(
                 )
             }
             BasicComponent(
-                title = stringResource(R.string.model_format),
-                summary = manifest.models.formats(manifest.files),
-            )
-            BasicComponent(
                 title = stringResource(R.string.model_weight_precision),
                 summary = ready.weightPrecision?.let { value ->
                     WeightPrecision.label(value) +
@@ -864,7 +858,6 @@ private const val DisabledAlpha = 0.38f
 
 private data class ModelCardData(
     val name: String,
-    val formats: String,
     val precision: String?,
     val task: ModelTask,
     val scales: String,
@@ -877,17 +870,8 @@ private enum class ModelTask(@StringRes val labelRes: Int) {
     Matting(R.string.processing_matting),
 }
 
-private fun Collection<ModelVariant>.formats(fallback: ModelFiles?): String = mapNotNull { variant ->
-    (variant.files?.model ?: fallback?.model)?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }?.lowercase()
-}.distinct().sorted().joinToString(" · ") { ".$it" }.ifEmpty { "ONNX" }
-
-private fun UpscalePackage.formats(): String = models.mapNotNull { model ->
-    model.modelFile.extension.takeIf { it.isNotEmpty() }?.lowercase()
-}.distinct().sorted().joinToString(" · ") { ".$it" }.ifEmpty { "ONNX" }
-
 private fun UpscalePackage.toCardData(): ModelCardData = ModelCardData(
     name = name,
-    formats = formats(),
     precision = weightPrecision?.let { WeightPrecision.label(it) },
     task = if (manifest.task.equals("matting", ignoreCase = true)) ModelTask.Matting else ModelTask.Upscale,
     scales = scales.joinToString("/"),
@@ -1106,10 +1090,6 @@ private fun DetailContent(pkg: UpscalePackage, backdrop: Backdrop?) {
                     summary = pkg.scales.joinToString(" · ") { "${it}×" },
                 )
             }
-            BasicComponent(
-                title = stringResource(R.string.model_format),
-                summary = pkg.formats(),
-            )
             BasicComponent(
                 title = stringResource(R.string.model_weight_precision),
                 summary = precision,
