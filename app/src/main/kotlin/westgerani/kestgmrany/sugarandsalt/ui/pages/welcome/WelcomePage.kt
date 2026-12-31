@@ -162,7 +162,7 @@ fun WelcomePage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
-                    .padding(top = 10.dp, bottom = 22.dp),
+                    .padding(top = 16.dp, bottom = 22.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Button(
