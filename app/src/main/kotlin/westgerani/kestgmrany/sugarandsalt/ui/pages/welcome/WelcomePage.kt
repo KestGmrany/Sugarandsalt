@@ -155,7 +155,7 @@ fun WelcomePage(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
+                    .padding(horizontal = 32.dp)
                     .padding(top = 6.dp),
             )
             Row(

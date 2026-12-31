@@ -63,7 +63,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.HomeImageState
 import westgerani.kestgmrany.sugarandsalt.ui.pages.home.LocalHomeImageState
-import westgerani.kestgmrany.sugarandsalt.ui.pages.welcome.WelcomePage
 import westgerani.kestgmrany.sugarandsalt.ui.theme.AppTheme
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalTopLayer
@@ -136,20 +135,7 @@ fun App(
             LocalContext provides localizedContext,
             LocalConfiguration provides localizedConfiguration,
         ) {
-            if (!state.acceptedTerms) {
-                val uriHandler = LocalUriHandler.current
-                WelcomePage(
-                    onAccept = { updateState { it.copy(acceptedTerms = true) } },
-                    onOpenTerms = {
-                        openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/LICENSE")
-                    },
-                    onOpenPrivacy = {
-                        openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/PRIVACY.md")
-                    },
-                )
-            } else {
-                AppShell(padding = padding)
-            }
+            AppShell(padding = padding)
         }
     }
 }
@@ -157,8 +143,10 @@ fun App(
 @Composable
 private fun AppShell(padding: PaddingValues) {
     val state = LocalState.current
+    val updateAppState = LocalUpdateState.current
+    val uriHandler = LocalUriHandler.current
 
-    val backStack = rememberNavBackStack<Route>(Route.Main)
+    val backStack = rememberNavBackStack<Route>(if (state.acceptedTerms) Route.Main else Route.Welcome)
     val navigator = remember { Navigator(backStack) }
     val topLayerState = remember { TopLayerState() }
     val homeImageState = remember { HomeImageState() }
@@ -210,6 +198,13 @@ private fun AppShell(padding: PaddingValues) {
                 effects = effects,
                 swipeBackDirection = swipeBackDirection,
                 padding = padding,
+                onAcceptTerms = { updateAppState { it.copy(acceptedTerms = true) } },
+                onOpenTerms = {
+                    openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/LICENSE")
+                },
+                onOpenPrivacy = {
+                    openUriSafely(uriHandler, "https://github.com/KestGmrany/Sugarandsalt/blob/main/PRIVACY.md")
+                },
             )
             TopLayerHost(state = topLayerState)
         }
