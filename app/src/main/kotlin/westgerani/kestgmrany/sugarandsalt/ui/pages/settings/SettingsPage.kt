@@ -24,22 +24,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -52,6 +60,8 @@ import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
+import westgerani.kestgmrany.sugarandsalt.net.UpdateCheckResult
+import westgerani.kestgmrany.sugarandsalt.net.UpdateChecker
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
@@ -120,6 +130,24 @@ private fun SettingsContent(
     val navigator = LocalNavigator.current
     val appState = LocalState.current
     val updateAppState = LocalUpdateState.current
+    val context = LocalContext.current
+    val currentVersion = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
+    var updateState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
+    val scope = rememberCoroutineScope()
+    val checkForUpdate: () -> Unit = {
+        if (updateState !is UpdateCheckState.Checking) {
+            updateState = UpdateCheckState.Checking
+            scope.launch {
+                updateState = when (val result = UpdateChecker.check(currentVersion)) {
+                    is UpdateCheckResult.Available -> UpdateCheckState.HaveUpdate(result.latest, result.url)
+                    is UpdateCheckResult.Latest -> UpdateCheckState.UpToDate
+                    is UpdateCheckResult.Failed -> UpdateCheckState.Failed(result.reason)
+                }
+            }
+        }
+    }
 
     val contentPadding = pageContentPadding(padding, padding)
     Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
@@ -196,6 +224,35 @@ private fun SettingsContent(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
+                        title = stringResource(R.string.settings_update),
+                        summary = stringResource(R.string.settings_update_current, currentVersion),
+                        endActions = {
+                            when (val state = updateState) {
+                                is UpdateCheckState.HaveUpdate -> Text(
+                                    text = stringResource(R.string.settings_update_available),
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    color = MiuixTheme.colorScheme.primary,
+                                )
+                                is UpdateCheckState.UpToDate -> Text(
+                                    text = stringResource(R.string.settings_update_latest),
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                )
+                                is UpdateCheckState.Checking -> CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                is UpdateCheckState.Failed -> Text(
+                                    text = stringResource(R.string.settings_update_failed),
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                )
+                                UpdateCheckState.Idle -> Unit
+                            }
+                        },
+                        onClick = { checkForUpdate() },
+                    )
+                    ArrowPreference(
                         title = stringResource(R.string.settings_about),
                         onClick = { navigator.push(Route.About) },
                     )
@@ -215,3 +272,11 @@ private fun SettingsContent(
 private val LanguageOptions = listOf(R.string.language_system, R.string.language_zh, R.string.language_en)
 
 private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)
+
+private sealed interface UpdateCheckState {
+    data object Idle : UpdateCheckState
+    data object Checking : UpdateCheckState
+    data object UpToDate : UpdateCheckState
+    data class HaveUpdate(val latest: String, val url: String) : UpdateCheckState
+    data class Failed(val reason: String) : UpdateCheckState
+}
