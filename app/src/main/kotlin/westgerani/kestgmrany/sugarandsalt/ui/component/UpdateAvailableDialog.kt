@@ -73,7 +73,7 @@ fun UpdateAvailableDialog(
             Image(
                 painter = painterResource(R.drawable.app_icon),
                 contentDescription = null,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(64.dp),
             )
             Text(
                 text = stringResource(R.string.update_dialog_title, version),
@@ -93,8 +93,9 @@ fun UpdateAvailableDialog(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             Row(
+                modifier = Modifier.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -115,7 +116,7 @@ fun UpdateAvailableDialog(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 GlassDialogButton(
