@@ -80,7 +80,7 @@
     <string name="welcome_terms">Before using this app, please read and accept the following: this app is only for lawful image processing, and you are responsible for anything you do with it; the models are provided by third parties and their use is bound by their own licenses.</string>
     <string name="welcome_exit">Exit</string>
     <string name="welcome_accept">Agree</string>
-    <string name="welcome_agreement">I have read and agree to this app's Terms of Service and Privacy Policy.</string>
+    <string name="welcome_agreement">I have read and agree to this app\'s Terms of Service and Privacy Policy.</string>
     <string name="welcome_exit_unavailable">Unable to exit</string>
     <string name="about_app_info">App info</string>
     <string name="about_source">View source code</string>
