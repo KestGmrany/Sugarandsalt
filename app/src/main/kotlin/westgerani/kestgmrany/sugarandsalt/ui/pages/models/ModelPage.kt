@@ -111,6 +111,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.FolderFill
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
@@ -125,6 +126,8 @@ import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.data.ModelImportResult
 import westgerani.kestgmrany.sugarandsalt.data.ModelPrepareResult
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
+import westgerani.kestgmrany.sugarandsalt.data.ModelFiles
+import westgerani.kestgmrany.sugarandsalt.data.ModelVariant
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.WeightPrecision
 import westgerani.kestgmrany.sugarandsalt.ui.utils.LocalAppPageInsets
@@ -430,9 +433,10 @@ fun ModelPage(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Image(
-                                painter = painterResource(R.drawable.onnx_symbol),
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.FolderFill.toImageVector(),
                                 contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.size(96.dp),
                             )
                             Text(
@@ -801,7 +805,7 @@ private fun PackageSummary(
             }
             BasicComponent(
                 title = stringResource(R.string.model_format),
-                summary = "ONNX",
+                summary = manifest.models.formats(manifest.files),
             )
             BasicComponent(
                 title = stringResource(R.string.model_weight_precision),
@@ -860,7 +864,7 @@ private const val DisabledAlpha = 0.38f
 
 private data class ModelCardData(
     val name: String,
-    val format: String,
+    val formats: String,
     val precision: String?,
     val task: ModelTask,
     val scales: String,
@@ -873,9 +877,17 @@ private enum class ModelTask(@StringRes val labelRes: Int) {
     Matting(R.string.processing_matting),
 }
 
+private fun Collection<ModelVariant>.formats(fallback: ModelFiles?): String = mapNotNull { variant ->
+    (variant.files?.model ?: fallback?.model)?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }?.lowercase()
+}.distinct().sorted().joinToString(" · ") { ".$it" }.ifEmpty { "ONNX" }
+
+private fun UpscalePackage.formats(): String = models.mapNotNull { model ->
+    model.modelFile.extension.takeIf { it.isNotEmpty() }?.lowercase()
+}.distinct().sorted().joinToString(" · ") { ".$it" }.ifEmpty { "ONNX" }
+
 private fun UpscalePackage.toCardData(): ModelCardData = ModelCardData(
     name = name,
-    format = "ONNX",
+    formats = formats(),
     precision = weightPrecision?.let { WeightPrecision.label(it) },
     task = if (manifest.task.equals("matting", ignoreCase = true)) ModelTask.Matting else ModelTask.Upscale,
     scales = scales.joinToString("/"),
@@ -1096,7 +1108,7 @@ private fun DetailContent(pkg: UpscalePackage, backdrop: Backdrop?) {
             }
             BasicComponent(
                 title = stringResource(R.string.model_format),
-                summary = "ONNX",
+                summary = pkg.formats(),
             )
             BasicComponent(
                 title = stringResource(R.string.model_weight_precision),
