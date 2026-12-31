@@ -196,17 +196,8 @@ class OnnxUpscaler(
                     "run=${runNanos / 1_000_000} buffer=${bufferNanos / 1_000_000} " +
                     "decode=${decodeNanos / 1_000_000}",
             )
-            if (config.profiling) {
-                // Profiling costs real time per operator. The report is already on disk
-                // after the first run, so stop recording and let later runs go full speed.
-                stopProfilingAfterRun()
-            }
             output
         }
-
-    private fun stopProfilingAfterRun() {
-        runCatching { session.endProfiling() }
-    }
 
     override fun close() {
         try {
