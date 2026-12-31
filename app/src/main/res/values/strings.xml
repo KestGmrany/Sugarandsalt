@@ -142,7 +142,6 @@
     <string name="model_variants">Variants</string>
     <string name="model_input">Input spec</string>
     <string name="model_tiling">Tiling</string>
-    <string name="model_format">Model format</string>
     <string name="model_weight_precision">Weight precision</string>
     <string name="model_weight_precision_unknown">Not declared</string>
     <string name="model_weight_precision_detected"> (detected)</string>
