@@ -25,7 +25,7 @@ import java.net.URL
 
 sealed interface UpdateCheckResult {
     data class Latest(val current: String) : UpdateCheckResult
-    data class Available(val current: String, val latest: String, val url: String) : UpdateCheckResult
+    data class Available(val current: String, val latest: String, val url: String, val packageSize: Long? = null) : UpdateCheckResult
     data class Failed(val reason: String) : UpdateCheckResult
 }
 
@@ -55,6 +55,7 @@ object UpdateChecker {
             val releases = JSONArray(body)
             var latestTag: String? = null
             var latestUrl: String? = null
+            var latestSize: Long? = null
             for (index in 0 until releases.length()) {
                 val release = releases.optJSONObject(index) ?: continue
                 if (release.optBoolean("draft")) continue
@@ -63,6 +64,7 @@ object UpdateChecker {
                 if (latestTag == null || compareVersions(tag, latestTag) > 0) {
                     latestTag = tag
                     latestUrl = release.optString("html_url").takeIf { it.startsWith("http") }
+                    latestSize = largestAssetSize(release.optJSONArray("assets"))
                 }
             }
             if (latestTag == null) {
@@ -73,6 +75,7 @@ object UpdateChecker {
                     current = currentVersion,
                     latest = latestTag,
                     url = latestUrl ?: "",
+                    packageSize = latestSize,
                 )
             } else {
                 UpdateCheckResult.Latest(currentVersion)
@@ -82,6 +85,17 @@ object UpdateChecker {
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private fun largestAssetSize(assets: JSONArray?): Long? {
+        if (assets == null) return null
+        var best: Long? = null
+        for (index in 0 until assets.length()) {
+            val asset = assets.optJSONObject(index) ?: continue
+            val size = asset.optLong("size", 0L)
+            if (size > 0L && (best == null || size > best)) best = size
+        }
+        return best
     }
 
     /**

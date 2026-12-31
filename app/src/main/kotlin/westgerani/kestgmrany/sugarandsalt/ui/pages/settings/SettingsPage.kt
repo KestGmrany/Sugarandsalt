@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
@@ -62,6 +63,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.net.UpdateCheckResult
 import westgerani.kestgmrany.sugarandsalt.net.UpdateChecker
+import westgerani.kestgmrany.sugarandsalt.ui.component.UpdateAvailableDialog
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
@@ -135,15 +137,33 @@ private fun SettingsContent(
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
     var updateState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
+    // UI-only force flag for designing the update dialog: while set, a newer version is always
+    // reported so the dialog can be reached without waiting for a real release.
+    val forceNewVersion = true
+    var showUpdateDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
     val checkForUpdate: () -> Unit = {
         if (updateState !is UpdateCheckState.Checking) {
             updateState = UpdateCheckState.Checking
             scope.launch {
                 updateState = when (val result = UpdateChecker.check(currentVersion)) {
-                    is UpdateCheckResult.Available -> UpdateCheckState.HaveUpdate(result.latest, result.url)
-                    is UpdateCheckResult.Latest -> UpdateCheckState.UpToDate
-                    is UpdateCheckResult.Failed -> UpdateCheckState.Failed(result.reason)
+                    is UpdateCheckResult.Available ->
+                        UpdateCheckState.HaveUpdate(result.latest, result.url, result.packageSize, forced = false)
+                    is UpdateCheckResult.Latest ->
+                        if (forceNewVersion) UpdateCheckState.HaveUpdate(
+                            latest = "1.0.1",
+                            url = "",
+                            packageSize = null,
+                            forced = true,
+                        ) else UpdateCheckState.UpToDate
+                    is UpdateCheckResult.Failed ->
+                        if (forceNewVersion) UpdateCheckState.HaveUpdate(
+                            latest = "1.0.1",
+                            url = "",
+                            packageSize = null,
+                            forced = true,
+                        ) else UpdateCheckState.Failed(result.reason)
                 }
             }
         }
@@ -224,6 +244,10 @@ private fun SettingsContent(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
+                        title = stringResource(R.string.settings_about),
+                        onClick = { navigator.push(Route.About) },
+                    )
+                    ArrowPreference(
                         title = stringResource(R.string.settings_update),
                         summary = stringResource(R.string.settings_update_current, currentVersion),
                         endActions = {
@@ -250,11 +274,14 @@ private fun SettingsContent(
                                 UpdateCheckState.Idle -> Unit
                             }
                         },
-                        onClick = { checkForUpdate() },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_about),
-                        onClick = { navigator.push(Route.About) },
+                        onClick = {
+                            val haveUpdate = updateState as? UpdateCheckState.HaveUpdate
+                            if (haveUpdate != null) {
+                                showUpdateDialog = true
+                            } else {
+                                checkForUpdate()
+                            }
+                        },
                     )
                 }
             }
@@ -265,6 +292,24 @@ private fun SettingsContent(
             modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
             trackPadding = contentPadding,
         )
+        (updateState as? UpdateCheckState.HaveUpdate)?.let { haveUpdate ->
+            UpdateAvailableDialog(
+                show = showUpdateDialog,
+                version = haveUpdate.latest,
+                packageSize = haveUpdate.packageSize?.let { formatPackageSize(it) },
+                backdrop = backdrop,
+                onDismissRequest = { showUpdateDialog = false },
+                onDownload = {
+                    showUpdateDialog = false
+                    haveUpdate.url.takeIf { it.isNotBlank() }?.let { url ->
+                        try {
+                            uriHandler.openUri(url)
+                        } catch (_: Throwable) {
+                        }
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -273,10 +318,21 @@ private val LanguageOptions = listOf(R.string.language_system, R.string.language
 
 private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)
 
+/** Renders a release asset size as megabytes with one decimal place, e.g. 12.4MB. */
+private fun formatPackageSize(bytes: Long): String {
+    val megabytes = bytes / (1024.0 * 1024.0)
+    return String.format(java.util.Locale.US, "%.1fMB", megabytes)
+}
+
 private sealed interface UpdateCheckState {
     data object Idle : UpdateCheckState
     data object Checking : UpdateCheckState
     data object UpToDate : UpdateCheckState
-    data class HaveUpdate(val latest: String, val url: String) : UpdateCheckState
+    data class HaveUpdate(
+        val latest: String,
+        val url: String,
+        val packageSize: Long? = null,
+        val forced: Boolean = false,
+    ) : UpdateCheckState
     data class Failed(val reason: String) : UpdateCheckState
 }
