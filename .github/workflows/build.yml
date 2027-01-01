@@ -61,11 +61,32 @@ jobs:
           done
           cp "app/build/outputs/apk/release/app-universal-release.apk" "砂糖と塩-universal-${VERSION}.apk"
 
-      - name: Upload APKs
+      - name: Upload arm64-v8a APK
+        # upload-artifact only accepts a single file when archive is false, so each APK is
+        # uploaded as its own artifact and downloads as the raw .apk instead of a zip.
         uses: actions/upload-artifact@v7
         with:
-          # archive: false uploads the raw files instead of wrapping them in a zip, so the
-          # downloaded artifacts are the .apk files themselves.
-          name: Sugarandsalt-apks
-          path: 砂糖と塩-*.apk
+          name: 砂糖と塩-arm64-v8a
+          path: 砂糖と塩-arm64-v8a-*.apk
+          archive: false
+
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: 砂糖と塩-armeabi-v7a
+          path: 砂糖と塩-armeabi-v7a-*.apk
+          archive: false
+
+      - name: Upload x86_64 APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: 砂糖と塩-x86_64
+          path: 砂糖と塩-x86_64-*.apk
+          archive: false
+
+      - name: Upload universal APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: 砂糖と塩-universal
+          path: 砂糖と塩-universal-*.apk
           archive: false
