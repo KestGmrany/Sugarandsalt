@@ -55,28 +55,24 @@ jobs:
 
       - name: Rename APKs
         run: |
-          # Action name + ABI + version, e.g. Sugarandsalt-arm64-v8a-1.1.apk.
+          # 砂糖と塩-<ABI>-<version>.apk for the signed per-ABI builds and
+          # 砂糖と塩-unsigned-<version>.apk for the unsigned universal build.
           VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\\(.*\\)".*/\\1/')"
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            SRC="app/build/outputs/apk/release/app-${abi}-release.apk"
-            NAME="Sugarandsalt-${abi}-${VERSION}.apk"
-            cp "$SRC" "$NAME"
-
-            UNSIGNED_SRC="app/build/outputs/apk/unsigned/app-${abi}-unsigned-unsigned.apk"
-            UNSIGNED_NAME="Sugarandsalt-${abi}-${VERSION}-unsigned.apk"
-            cp "$UNSIGNED_SRC" "$UNSIGNED_NAME"
+            cp "app/build/outputs/apk/release/app-${abi}-release.apk" "砂糖と塩-${abi}-${VERSION}.apk"
           done
+          cp "app/build/outputs/apk/unsigned/app-universal-unsigned-unsigned.apk" "砂糖と塩-unsigned-${VERSION}.apk"
 
       - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
           name: Sugarandsalt-apks
-          path: Sugarandsalt-*.apk
+          path: 砂糖と塩-*.apk
           archive: false
 
       - name: Create release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: Sugarandsalt-*.apk
+          files: 砂糖と塩-*.apk
           generate_release_notes: true

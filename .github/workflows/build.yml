@@ -53,12 +53,13 @@ jobs:
 
       - name: Rename APKs
         run: |
-          # Action name + ABI + version, e.g. Sugarandsalt-arm64-v8a-1.1.apk.
+          # 砂糖と塩-<ABI>-<version>.apk for the signed per-ABI builds and
+          # 砂糖と塩-unsigned-<version>.apk for the unsigned universal build.
           VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\\(.*\\)".*/\\1/')"
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            cp "app/build/outputs/apk/release/app-${abi}-release.apk" "Sugarandsalt-${abi}-${VERSION}.apk"
-            cp "app/build/outputs/apk/unsigned/app-${abi}-unsigned-unsigned.apk" "Sugarandsalt-${abi}-${VERSION}-unsigned.apk"
+            cp "app/build/outputs/apk/release/app-${abi}-release.apk" "砂糖と塩-${abi}-${VERSION}.apk"
           done
+          cp "app/build/outputs/apk/unsigned/app-universal-unsigned-unsigned.apk" "砂糖と塩-unsigned-${VERSION}.apk"
 
       - name: Upload APKs
         uses: actions/upload-artifact@v7
@@ -66,5 +67,5 @@ jobs:
           # archive: false uploads the raw files instead of wrapping them in a zip, so the
           # downloaded artifacts are the .apk files themselves.
           name: Sugarandsalt-apks
-          path: Sugarandsalt-*.apk
+          path: 砂糖と塩-*.apk
           archive: false

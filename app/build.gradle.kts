@@ -42,14 +42,23 @@ android {
         }
     }
 
-    // One APK per ABI: the ONNX Runtime native libraries alone are 26-45 MB each, so a single
-    // fat APK would be ~110 MB. Each split keeps just one ABI's libraries.
+    // One APK per ABI plus a universal one. The ONNX Runtime native libraries alone are
+    // 26-45 MB each, so a single fat APK would be ~110 MB. The split APKs keep just one ABI's
+    // libraries; the universal APK is what gets published as the unsigned build.
     splits {
         abi {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = false
+            isUniversalApk = true
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // The universal APK would otherwise pick up x86 libraries from the ONNX Runtime AAR;
+            // x86 devices are effectively gone, so keep the APK to the three supported ABIs.
+            excludes += "lib/x86/**"
         }
     }
 
