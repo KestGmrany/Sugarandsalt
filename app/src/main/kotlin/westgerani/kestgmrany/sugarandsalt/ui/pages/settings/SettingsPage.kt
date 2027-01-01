@@ -42,7 +42,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -146,6 +151,18 @@ private fun SettingsContent(
     var downloading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
+    // Android 13+ needs the runtime notification permission for the download progress notice.
+    val notificationPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { }
+    val ensureNotificationPermission: () -> Unit = {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val checkForUpdate: () -> Unit = {
         if (updateState !is UpdateCheckState.Checking) {
             updateState = UpdateCheckState.Checking
@@ -303,6 +320,7 @@ private fun SettingsContent(
                     val url = haveUpdate.url
                     if (url.isNotBlank() && !downloading) {
                         downloading = true
+                        ensureNotificationPermission()
                         scope.launch {
                             val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
                                 ?: "Sugarandsalt-${haveUpdate.latest}.apk"

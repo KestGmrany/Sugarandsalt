@@ -16,11 +16,16 @@
 
 package westgerani.kestgmrany.sugarandsalt.net
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,17 +45,19 @@ sealed interface UpdateDownloadResult {
  * the cache and is exposed to the installer through our FileProvider, so the browser never has
  * to be involved.
  *
- * GitHub release assets answer with a 302 to a CDN host, and mobile networks drop a long transfer
- * now and then. OkHttp follows the redirect and keeps a connection pool; the download loops with
- * an HTTP Range request so a dropped connection resumes from the bytes already on disk instead of
- * failing the whole update.
+ * GitHub release assets answer with a 302 to a CDN host, and mobile networks are slow enough
+ * that a large APK takes a while: a foreground notification shows the progress, and the download
+ * resumes with an HTTP Range request when a connection drops.
  */
 object UpdateDownloader {
 
+    private const val ChannelId = "update_download"
+    private const val NotificationId = 1001
     private const val ConnectTimeoutSeconds = 15L
     private const val ReadTimeoutSeconds = 30L
     private const val MaxAttempts = 5
     private const val BufferSize = 64 * 1024
+    private const val ProgressStep = 256 * 1024
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -62,44 +69,58 @@ object UpdateDownloader {
             .build()
     }
 
-    suspend fun download(context: Context, url: String, fileName: String): UpdateDownloadResult =
-        withContext(Dispatchers.IO) {
-            try {
-                val dir = apkDir(context).apply { mkdirs() }
-                val target = File(dir, fileName)
-                val part = File(dir, "$fileName.part")
+    suspend fun download(
+        context: Context,
+        url: String,
+        fileName: String,
+    ): UpdateDownloadResult = withContext(Dispatchers.IO) {
+        try {
+            val dir = apkDir(context).apply { mkdirs() }
+            val target = File(dir, fileName)
+            val part = File(dir, "$fileName.part")
+            ensureChannel(context)
+            notifyProgress(context, fileName, 0, -1, "下载中…")
 
-                var expected = -1L
-                var lastError = "unknown error"
-                for (attempt in 1..MaxAttempts) {
-                    if (attempt > 1) {
-                        try {
-                            Thread.sleep(1_000L * attempt)
-                        } catch (_: InterruptedException) {
-                            return@withContext UpdateDownloadResult.Failed("interrupted")
-                        }
-                    }
-                    when (val outcome = attemptDownload(url, part) { size -> if (size > 0) expected = size }) {
-                        is Outcome.Done -> {
-                            if (expected > 0 && part.length() != expected) {
-                                lastError = "size mismatch ${part.length()}/$expected"
-                                continue
-                            }
-                            if (target.exists()) target.delete()
-                            if (!part.renameTo(target)) {
-                                lastError = "rename failed"
-                                continue
-                            }
-                            return@withContext UpdateDownloadResult.Ready(target)
-                        }
-                        is Outcome.Retry -> lastError = outcome.reason
+            var expected = -1L
+            var lastError = "unknown error"
+            for (attempt in 1..MaxAttempts) {
+                if (attempt > 1) {
+                    try {
+                        Thread.sleep(1_000L * attempt)
+                    } catch (_: InterruptedException) {
+                        cancelNotification(context)
+                        return@withContext UpdateDownloadResult.Failed("interrupted")
                     }
                 }
-                UpdateDownloadResult.Failed(lastError)
-            } catch (error: Throwable) {
-                UpdateDownloadResult.Failed(error.message ?: error::class.java.simpleName)
+                when (val outcome = attemptDownload(
+                    context = context,
+                    url = url,
+                    fileName = fileName,
+                    part = part,
+                ) { size -> if (size > 0) expected = size }) {
+                    is Outcome.Done -> {
+                        if (expected > 0 && part.length() != expected) {
+                            lastError = "size mismatch ${part.length()}/$expected"
+                            continue
+                        }
+                        if (target.exists()) target.delete()
+                        if (!part.renameTo(target)) {
+                            lastError = "rename failed"
+                            continue
+                        }
+                        notifyProgress(context, fileName, 100, 1000, "下载完成，点击安装")
+                        return@withContext UpdateDownloadResult.Ready(target)
+                    }
+                    is Outcome.Retry -> lastError = outcome.reason
+                }
             }
+            cancelNotification(context)
+            UpdateDownloadResult.Failed(lastError)
+        } catch (error: Throwable) {
+            cancelNotification(context)
+            UpdateDownloadResult.Failed(error.message ?: error::class.java.simpleName)
         }
+    }
 
     private sealed interface Outcome {
         data object Done : Outcome
@@ -107,7 +128,9 @@ object UpdateDownloader {
     }
 
     private fun attemptDownload(
+        context: Context,
         url: String,
+        fileName: String,
         part: File,
         onExpectedSize: (Long) -> Unit,
     ): Outcome {
@@ -130,7 +153,9 @@ object UpdateDownloader {
                 val contentLength = body.contentLength()
                 val rangeStart = if (append) existing else 0L
                 if (contentLength > 0L) onExpectedSize(rangeStart + contentLength)
+                val total = if (contentLength > 0L) rangeStart + contentLength else 0L
 
+                var lastNotified = 0L
                 body.byteStream().use { input ->
                     java.io.FileOutputStream(part, append).use { output ->
                         val buffer = ByteArray(BufferSize)
@@ -138,6 +163,17 @@ object UpdateDownloader {
                             val read = input.read(buffer)
                             if (read < 0) break
                             output.write(buffer, 0, read)
+                            val written = output.channel.size()
+                            if (written - lastNotified >= ProgressStep) {
+                                lastNotified = written
+                                notifyProgress(
+                                    context = context,
+                                    fileName = fileName,
+                                    percent = progressPercent(written, total),
+                                    bytes = written,
+                                    text = null,
+                                )
+                            }
                         }
                         output.flush()
                     }
@@ -147,6 +183,51 @@ object UpdateDownloader {
         } catch (error: Throwable) {
             Outcome.Retry(error.message ?: error::class.java.simpleName)
         }
+    }
+
+    private fun progressPercent(written: Long, total: Long): Int {
+        if (total <= 0L) return 0
+        return ((written * 100L) / total).toInt().coerceIn(0, 100)
+    }
+
+    private fun ensureChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            ChannelId,
+            "更新下载",
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = "显示更新包的下载进度"
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun notifyProgress(
+        context: Context,
+        fileName: String,
+        percent: Int,
+        bytes: Long,
+        text: String?,
+    ) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val builder = NotificationCompat.Builder(context, ChannelId)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("正在下载 $fileName")
+            .setContentText(text ?: if (bytes >= 0) "${bytes / 1024 / 1024} MB" else "")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+        if (bytes >= 0L) {
+            builder.setProgress(100, percent, percent <= 0)
+        } else {
+            builder.setProgress(0, 0, true)
+        }
+        manager.notify(NotificationId, builder.build())
+    }
+
+    private fun cancelNotification(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.cancel(NotificationId)
     }
 
     /**
@@ -162,20 +243,24 @@ object UpdateDownloader {
             openInstallPermission(context)
             return false
         }
-        val uri = FileProvider.getUriForFile(
-            context,
-            context.packageName + ".fileprovider",
-            file,
-        )
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+        val intent = installIntent(context, file) ?: return false
         return try {
             context.startActivity(intent)
             true
         } catch (_: Throwable) {
             false
+        }
+    }
+
+    private fun installIntent(context: Context, file: File): Intent? {
+        val uri = try {
+            FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+        } catch (_: Throwable) {
+            return null
+        }
+        return Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
 
