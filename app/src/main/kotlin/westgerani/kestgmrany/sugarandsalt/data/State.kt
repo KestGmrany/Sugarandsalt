@@ -29,13 +29,13 @@ data class State(
 
 
     val upscaleBackend: Int = 1,
-    val upscaleXnnpackThreads: Int = 1,
+    val upscaleXnnpackThreads: Int = 5,
     val upscaleNnapiFp16: Boolean = true,
     val upscaleNnapiNchw: Boolean = false,
-    val upscaleIntraOpThreads: Int = 1,
-    val upscaleInterOpThreads: Int = 0,
+    val upscaleIntraOpThreads: Int = 3,
+    val upscaleInterOpThreads: Int = 3,
     val upscaleGraphOptLevel: Int = 3,
-    val upscaleExecutionMode: Int = 0,
+    val upscaleExecutionMode: Int = 1,
     val upscaleCpuMemArena: Boolean = true,
     val upscaleMemoryPattern: Boolean = true,
     val upscaleDeterministic: Boolean = false,

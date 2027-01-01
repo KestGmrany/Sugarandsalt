@@ -156,10 +156,13 @@ object ModelStore {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_SELECTED, null)
 
     fun setSelectedId(context: Context, id: String?) {
+        if (selectedId(context) == id) return
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_SELECTED, id)
             .apply()
+        // Bump the revision so the home page picks up the switch from the model page.
+        revision++
     }
 
     fun selectedModel(context: Context): UpscaleModel? {
