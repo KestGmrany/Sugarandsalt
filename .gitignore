@@ -22,3 +22,6 @@ zh_CN/
 skills-lock.json
 patch_ui.py
 /app/src/main/assets/aboutlibraries.json
+
+*.jks
+*.keystore

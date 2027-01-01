@@ -30,8 +30,24 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            // Secrets come from the GitHub Actions environment; local builds can point
+            // RELEASE_KEYSTORE_PATH at the checked out (gitignored) jks.
+            val keystore = System.getenv("RELEASE_KEYSTORE_PATH") ?: file("../sugarandsalt.jks").absolutePath
+            val keystoreFile = file(keystore)
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "sugarandsalt"
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 keepRules {
