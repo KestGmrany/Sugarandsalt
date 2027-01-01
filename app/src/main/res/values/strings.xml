@@ -63,6 +63,8 @@
     <string name="update_dialog_summary">Improves reliability and stability, see</string>
     <string name="update_dialog_changelog">release notes</string>
     <string name="update_dialog_download_failed">Download failed: %1$s</string>
+    <string name="update_dialog_grant_install">Allow installing unknown apps, then return here to install</string>
+    <string name="update_dialog_confirm_install">Confirm the install in the system dialog</string>
     <string name="update_dialog_install_failed">Could not start the installer. Allow installing unknown apps for this app and try again.</string>
     <string name="theme_appearance">Appearance</string>
     <string name="theme_mode">Theme mode</string>

@@ -231,18 +231,79 @@ object UpdateDownloader {
     }
 
     /**
-     * Starts the system installer for [file]. Returns false when the caller has to grant the
-     * install permission first (Android shows that switch on the app's details page) or when no
-     * installer could be resolved.
+     * Result of trying to hand a finished APK to the system installer.
+     *
+     * A normal app cannot install silently: "Install unknown apps" and the final confirm sheet are
+     * both system owned dialogs. This only ever asks the system to show them.
      */
-    fun install(context: Context, file: File): Boolean {
-        if (!file.exists() || file.length() <= 0L) return false
+    sealed interface InstallOutcome {
+        /** The system confirm sheet is on screen, the user only has to accept it. */
+        data object Started : InstallOutcome
+
+        /** "Install unknown apps" was not granted; the settings page for it is now open. */
+        data object PermissionRequired : InstallOutcome
+
+        /** No installer could be resolved or the activity could not be started. */
+        data object Failed : InstallOutcome
+    }
+
+    /**
+     * Starts the system installer for [file]. When the install permission is missing the caller
+     * gets [InstallOutcome.PermissionRequired] and [pendingFile] remembers the APK so the screen
+     * can resume the install as soon as the user comes back from the settings page.
+     */
+    fun install(context: Context, file: File): InstallOutcome {
+        if (!file.exists() || file.length() <= 0L) return InstallOutcome.Failed
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        if (needsPermission) {
+            pendingFile = file
+            awaitingPermission = true
+            return if (openInstallPermission(context)) {
+                InstallOutcome.PermissionRequired
+            } else {
+                InstallOutcome.Failed
+            }
+        }
+        pendingFile = null
+        val started = startInstaller(context, file)
+        if (!started) openInstallPermission(context)
+        return if (started) InstallOutcome.Started else InstallOutcome.Failed
+    }
+
+    /** APK waiting for the user to come back from the settings page, null when there is none. */
+    @Volatile
+    private var awaitingPermission: Boolean = false
+
+    /** True after the settings page was opened, so the screen knows a resume can continue. */
+    fun isAwaitingPermission(): Boolean = awaitingPermission
+
+    /** APK waiting for the install permission to be granted, null when there is none. */
+    @Volatile
+    private var pendingFile: File? = null
+
+    /**
+     * Called when the settings screen resumes after the user granted the install permission.
+     * Returns true when the installer was started, so the caller can tell the user to confirm.
+     */
+    fun resumePendingInstall(context: Context): Boolean {
+        val file = pendingFile ?: return false
+        awaitingPermission = false
+        if (!file.exists() || file.length() <= 0L) {
+            pendingFile = null
+            return false
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {
-            openInstallPermission(context)
             return false
         }
+        pendingFile = null
+        return startInstaller(context, file)
+    }
+
+    /** Opens the system installer for [file] once the install permission is granted. */
+    private fun startInstaller(context: Context, file: File): Boolean {
         val intent = installIntent(context, file) ?: return false
         return try {
             context.startActivity(intent)
@@ -264,14 +325,16 @@ object UpdateDownloader {
         }
     }
 
-    private fun openInstallPermission(context: Context) {
-        try {
+    private fun openInstallPermission(context: Context): Boolean {
+        return try {
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                 data = Uri.parse("package:" + context.packageName)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
+            true
         } catch (_: Throwable) {
+            false
         }
     }
 

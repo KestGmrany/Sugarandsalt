@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -49,6 +50,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
@@ -175,6 +179,25 @@ private fun SettingsContent(
                 }
             }
         }
+    }
+    // Coming back from the "install unknown apps" page: the APK that was already downloaded is
+    // handed to the installer right away, no second download and no extra tap.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && !downloading &&
+                UpdateDownloader.isAwaitingPermission() &&
+                UpdateDownloader.resumePendingInstall(context)
+            ) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.update_dialog_confirm_install),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     // A detected update opens the dialog on its own; the row click only re-triggers the check.
     LaunchedEffect(updateState) {
@@ -327,12 +350,20 @@ private fun SettingsContent(
                             val result = UpdateDownloader.download(context, url, fileName)
                             downloading = false
                             if (result is UpdateDownloadResult.Ready) {
-                                if (!UpdateDownloader.install(context, result.file)) {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.update_dialog_install_failed),
-                                        Toast.LENGTH_LONG,
-                                    ).show()
+                                when (UpdateDownloader.install(context, result.file)) {
+                                    is UpdateDownloader.InstallOutcome.Started -> Unit
+                                    is UpdateDownloader.InstallOutcome.PermissionRequired ->
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.update_dialog_grant_install),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    is UpdateDownloader.InstallOutcome.Failed ->
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.update_dialog_install_failed),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
                                 }
                             } else {
                                 val reason = (result as? UpdateDownloadResult.Failed)?.reason.orEmpty()
