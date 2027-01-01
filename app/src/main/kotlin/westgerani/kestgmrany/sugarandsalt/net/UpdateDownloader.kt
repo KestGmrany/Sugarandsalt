@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -80,6 +81,7 @@ object UpdateDownloader {
             val part = File(dir, "$fileName.part")
             ensureChannel(context)
             notifyProgress(context, fileName, 0, -1, "下载中…")
+            DiagLog.event("update", "downloading ${fileName} from ${url}")
 
             var expected = -1L
             var lastError = "unknown error"
@@ -99,6 +101,7 @@ object UpdateDownloader {
                     part = part,
                 ) { size -> if (size > 0) expected = size }) {
                     is Outcome.Done -> {
+                        DiagLog.event("update", "downloaded ${part.length()} bytes (expected ${expected})")
                         if (expected > 0 && part.length() != expected) {
                             lastError = "size mismatch ${part.length()}/$expected"
                             continue
@@ -111,10 +114,14 @@ object UpdateDownloader {
                         notifyProgress(context, fileName, 100, 1000, "下载完成，点击安装")
                         return@withContext UpdateDownloadResult.Ready(target)
                     }
-                    is Outcome.Retry -> lastError = outcome.reason
+                    is Outcome.Retry -> {
+                        lastError = outcome.reason
+                        DiagLog.event("update", "retry ${attempt}/${MaxAttempts}: ${outcome.reason}")
+                    }
                 }
             }
             cancelNotification(context)
+            DiagLog.event("update", "download failed: ${lastError}")
             UpdateDownloadResult.Failed(lastError)
         } catch (error: Throwable) {
             cancelNotification(context)
