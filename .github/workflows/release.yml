@@ -68,7 +68,7 @@ jobs:
           echo "artifact=Sugarandsalt-arm64-v8a-${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           # Artifact downloads are always zipped by GitHub; the raw APK is the release asset.
           name: ${{ steps.apk.outputs.artifact }}
