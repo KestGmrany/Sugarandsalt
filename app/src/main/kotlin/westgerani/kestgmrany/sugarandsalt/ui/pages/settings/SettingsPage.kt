@@ -36,6 +36,10 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +52,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -150,6 +156,21 @@ private fun SettingsContent(
     // -1 when idle, 0..100 while the update package is downloading.
     var progress by remember { mutableStateOf(-1) }
     val scope = rememberCoroutineScope()
+    // The download must survive the dialog closing and even this screen going away, so it
+    // runs in a scope owned by the downloader instead of the composition.
+    val downloadScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    // Android 13+ needs the runtime permission for the download progress notification.
+    val notificationPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { }
+    val ensureNotificationPermission: () -> Unit = {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val uriHandler = LocalUriHandler.current
     val checkForUpdate: () -> Unit = {
         if (updateState !is UpdateCheckState.Checking) {
@@ -324,7 +345,8 @@ private fun SettingsContent(
                     if (url.isNotBlank() && !downloading) {
                         downloading = true
                         progress = 0
-                        scope.launch {
+                        ensureNotificationPermission()
+                        downloadScope.launch {
                             val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
                                 ?: "Sugarandsalt-${haveUpdate.latest}.apk"
                             val result = UpdateDownloader.download(context, url, fileName) { percent ->

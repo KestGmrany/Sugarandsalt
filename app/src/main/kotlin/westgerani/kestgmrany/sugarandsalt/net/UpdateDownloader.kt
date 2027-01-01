@@ -16,11 +16,14 @@
 
 package westgerani.kestgmrany.sugarandsalt.net
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,6 +67,10 @@ object UpdateDownloader {
             .build()
     }
 
+    /**
+     * Downloads the release APK. A low priority notification mirrors the progress, so closing
+     * the update dialog does not leave the user without any feedback.
+     */
     suspend fun download(
         context: Context,
         url: String,
@@ -74,6 +81,8 @@ object UpdateDownloader {
             val dir = apkDir(context).apply { mkdirs() }
             val target = File(dir, fileName)
             val part = File(dir, "$fileName.part")
+            ensureChannel(context)
+            notifyProgress(context, fileName, 0)
             onProgress(0)
 
             var expected = -1L
@@ -87,6 +96,7 @@ object UpdateDownloader {
                     }
                 }
                 when (val outcome = attemptDownload(
+                    context = context,
                     url = url,
                     part = part,
                     onExpectedSize = { size -> if (size > 0) expected = size },
@@ -103,13 +113,16 @@ object UpdateDownloader {
                             continue
                         }
                         onProgress(100)
+                        cancelNotification(context)
                         return@withContext UpdateDownloadResult.Ready(target)
                     }
                     is Outcome.Retry -> lastError = outcome.reason
                 }
             }
+            cancelNotification(context)
             UpdateDownloadResult.Failed(lastError)
         } catch (error: Throwable) {
+            cancelNotification(context)
             UpdateDownloadResult.Failed(error.message ?: error::class.java.simpleName)
         }
     }
@@ -120,6 +133,7 @@ object UpdateDownloader {
     }
 
     private fun attemptDownload(
+        context: Context,
         url: String,
         part: File,
         onExpectedSize: (Long) -> Unit,
@@ -157,7 +171,9 @@ object UpdateDownloader {
                             val written = output.channel.size()
                             if (written - lastNotified >= ProgressStep) {
                                 lastNotified = written
-                                onProgress(progressPercent(written, total))
+                                val percent = progressPercent(written, total)
+                                notifyProgress(context, part.name.removeSuffix(".part"), percent)
+                                onProgress(percent)
                             }
                         }
                         output.flush()
@@ -168,6 +184,36 @@ object UpdateDownloader {
         } catch (error: Throwable) {
             Outcome.Retry(error.message ?: error::class.java.simpleName)
         }
+    }
+
+    private fun ensureChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            ChannelId,
+            "更新下载",
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = "显示更新包的下载进度"
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun notifyProgress(context: Context, fileName: String, percent: Int) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val builder = NotificationCompat.Builder(context, ChannelId)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("正在下载 $fileName")
+            .setContentText("$percent%")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(100, percent, percent <= 0)
+        manager.notify(NotificationId, builder.build())
+    }
+
+    private fun cancelNotification(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.cancel(NotificationId)
     }
 
     private fun progressPercent(written: Long, total: Long): Int {
