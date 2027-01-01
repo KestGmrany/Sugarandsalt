@@ -59,6 +59,7 @@ object UpdateChecker {
             for (index in 0 until releases.length()) {
                 val release = releases.optJSONObject(index) ?: continue
                 if (release.optBoolean("draft")) continue
+                if (release.optBoolean("prerelease")) continue
                 val tag = release.optString("tag_name").trim()
                 if (tag.isEmpty()) continue
                 if (latestTag == null || compareVersions(tag, latestTag) > 0) {
