@@ -1,0 +1,48 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install SDK components
+        run: |
+          # setup-android@v4 runs on Node 24 and ships cmdline-tools 22.0.
+          # The Google SDK repo has no cmake;4.5.2, so pin the newest cmake available (4.4.5).
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "ndk;30.0.16248370" "cmake;4.4.5" "platforms;android-37.2" "build-tools;37.0.0"
+          sdkmanager --version
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build debug
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          # archive: false uploads the raw file instead of wrapping it in a zip, so the
+          # downloaded artifact is the .apk itself.
+          name: Sugarandsalt-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          archive: false
