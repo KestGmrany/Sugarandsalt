@@ -57,7 +57,7 @@ jobs:
         run: |
           # 砂糖と塩-<ABI>-<version>.apk for the signed per-ABI builds and
           # 砂糖と塩-universal-<version>.apk for the all-ABI build.
-          VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\\(.*\\)".*/\\1/')"
+          VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')"
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "app/build/outputs/apk/release/app-${abi}-release.apk" "砂糖と塩-${abi}-${VERSION}.apk"
           done
