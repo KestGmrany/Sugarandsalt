@@ -120,6 +120,7 @@
     <string name="home_undo">Undo</string>
     <string name="segment_no_subject">No subject found</string>
     <string name="segment_no_model">Install a matting model first</string>
+    <string name="segment_xnnpack_fallback">XNNPACK cannot run matting models, falling back to the CPU</string>
     <string name="home_no_image">No image uploaded</string>
     <string name="home_image_list">Processing list</string>
     <string name="home_replace_image">Replace image</string>

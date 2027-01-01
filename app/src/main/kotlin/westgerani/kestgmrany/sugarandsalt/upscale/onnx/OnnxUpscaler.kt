@@ -64,28 +64,7 @@ class OnnxUpscaler(
                 "threads=${config.intraOpThreads}/${config.interOpThreads} " +
                 "log=${config.logLevel} verbosity=${config.logVerbosity} profiling=${config.profiling}",
         )
-        if (config.backend == UpscaleBackend.Xnnpack) {
-            warnIfXnnpackNotEngaged()
-        }
     }
-
-    /**
-     * XNNPACK silently falls back to the CPU provider when it cannot take over the graph;
-     * fp16 weights with inserted Cast nodes are the usual reason. Log it once per session so
-     * a slow run can be explained straight from the diagnostics log.
-     */
-    private fun warnIfXnnpackNotEngaged() {
-        if (!xnnpackEngaged()) {
-            DiagLog.event(
-                "onnx",
-                "XNNPACK 未接管，已回退 CPU（model=${File(modelPath).name}, fp16=$inputIsFp16）",
-            )
-        }
-    }
-
-    /** ORT's Java API exposes no provider list, so fall back to a cheap, reliable marker:
-     *  fp16 input graphs are the ones that get split by Cast nodes and end up on CPU. */
-    private fun xnnpackEngaged(): Boolean = !inputIsFp16
 
     override val scale: Int = config.scale
 
