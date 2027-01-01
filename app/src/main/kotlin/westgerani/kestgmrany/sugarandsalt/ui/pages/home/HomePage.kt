@@ -242,11 +242,20 @@ fun HomePage(
     LaunchedEffect(modelsRefresh, ModelStore.revision) {
         val keepId = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.id
         val loaded = withContext(Dispatchers.IO) {
-            ModelStore.listPackages(context) to (keepId ?: ModelStore.selectedId(context))
+            ModelStore.listPackages(context) to ModelStore.selectedId(context)
         }
         models = loaded.first
         modelsLoaded = true
-        val targetId = loaded.second
+        // The model page switch writes the chosen id to the prefs, so the stored id wins over
+        // the one this page was showing; keepId only covers a stored id that is no longer
+        // installed (e.g. the package was just deleted).
+        val storedId = loaded.second
+        val storedIndex = if (storedId != null) {
+            models.indexOfFirst { modelPackage -> modelPackage.models.any { it.id == storedId } }
+        } else {
+            -1
+        }
+        val targetId = if (storedIndex >= 0) storedId else keepId ?: storedId
         if (targetId != null) {
             val packageIndex = models.indexOfFirst { modelPackage ->
                 modelPackage.models.any { it.id == targetId }
@@ -264,9 +273,14 @@ fun HomePage(
         if (selectedVariant > lastVariant) selectedVariant = 0
     }
     val selectedModelId = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.id
-    LaunchedEffect(selectedModelId) {
+    // Publishing the visible model back to the store is only a fallback for a missing stored id;
+    // it must not overwrite a newer choice made on the model page.
+    LaunchedEffect(selectedModelId, modelsLoaded) {
+        if (!modelsLoaded) return@LaunchedEffect
         val id = selectedModelId ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { ModelStore.setSelectedId(context, id) }
+        withContext(Dispatchers.IO) {
+            if (ModelStore.selectedId(context) == null) ModelStore.setSelectedId(context, id)
+        }
     }
 
     var showModelMenu by remember { mutableStateOf(false) }
