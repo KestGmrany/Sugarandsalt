@@ -35,55 +35,118 @@ sealed interface UpdateDownloadResult {
 }
 
 /**
- * Downloads the release APK into the app cache and opens the system installer. Keeping the file in
- * the cache lets the installer read it through our FileProvider, so the browser never has to be
- * involved; only the file path under [apkDir] is exposed by the provider.
+ * Downloads the release APK into the app cache and opens the system installer. The file lives in
+ * the cache and is exposed to the installer through our FileProvider, so the browser never has
+ * to be involved.
+ *
+ * GitHub release assets answer with a 302 to a CDN host, and mobile networks drop a long transfer
+ * now and then; a plain single-shot GET then fails with "unexpected end of stream". The download
+ * therefore retries, resumes from the bytes already on disk with an HTTP Range request, and only
+ * reports success once the received length matches the expected size.
  */
 object UpdateDownloader {
 
     private const val ConnectTimeout = 15_000
-    private const val ReadTimeout = 60_000
+    private const val ReadTimeout = 30_000
+    private const val MaxAttempts = 6
+    private const val BufferSize = 64 * 1024
 
     suspend fun download(context: Context, url: String, fileName: String): UpdateDownloadResult =
         withContext(Dispatchers.IO) {
-            var connection: HttpURLConnection? = null
             try {
                 val dir = apkDir(context).apply { mkdirs() }
                 val target = File(dir, fileName)
-                if (target.exists() && target.length() > 0L) {
-                    return@withContext UpdateDownloadResult.Ready(target)
-                }
                 val part = File(dir, "$fileName.part")
-                connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = true
-                    connectTimeout = ConnectTimeout
-                    readTimeout = ReadTimeout
-                    setRequestProperty("Accept", "application/octet-stream")
-                    setRequestProperty("User-Agent", "Sugarandsalt")
+
+                var expected = -1L
+                var lastError = "unknown error"
+                for (attempt in 1..MaxAttempts) {
+                    if (attempt > 1) {
+                        // Back off a little before retrying; long enough for a flaky radio to settle.
+                        try {
+                            Thread.sleep(1_000L * attempt)
+                        } catch (_: InterruptedException) {
+                            return@withContext UpdateDownloadResult.Failed("interrupted")
+                        }
+                    }
+                    val result = attemptDownload(url, part) { size -> if (size > 0) expected = size }
+                    when (result) {
+                        is Attempt.Done -> {
+                            if (expected > 0 && part.length() != expected) {
+                                lastError = "size mismatch ${part.length()}/$expected"
+                                continue
+                            }
+                            if (target.exists()) target.delete()
+                            if (!part.renameTo(target)) {
+                                lastError = "rename failed"
+                                continue
+                            }
+                            return@withContext UpdateDownloadResult.Ready(target)
+                        }
+                        is Attempt.Retry -> lastError = result.reason
+                    }
                 }
-                val code = connection.responseCode
-                if (code !in 200..299) {
-                    return@withContext UpdateDownloadResult.Failed("HTTP $code")
-                }
-                connection.inputStream.use { input ->
-                    part.outputStream().use { output -> input.copyTo(output) }
-                }
-                if (part.length() <= 0L) {
-                    part.delete()
-                    return@withContext UpdateDownloadResult.Failed("empty file")
-                }
-                if (target.exists()) target.delete()
-                if (!part.renameTo(target)) {
-                    part.delete()
-                    return@withContext UpdateDownloadResult.Failed("rename failed")
-                }
-                UpdateDownloadResult.Ready(target)
+                UpdateDownloadResult.Failed(lastError)
             } catch (error: Throwable) {
                 UpdateDownloadResult.Failed(error.message ?: error::class.java.simpleName)
-            } finally {
-                connection?.disconnect()
             }
         }
+
+    private sealed interface Attempt {
+        data object Done : Attempt
+        data class Retry(val reason: String) : Attempt
+    }
+
+    private fun attemptDownload(
+        url: String,
+        part: File,
+        onExpectedSize: (Long) -> Unit,
+    ): Attempt {
+        var connection: HttpURLConnection? = null
+        try {
+            val existing = if (part.exists()) part.length() else 0L
+            connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = ConnectTimeout
+                readTimeout = ReadTimeout
+                setRequestProperty("Accept", "application/octet-stream")
+                setRequestProperty("User-Agent", "Sugarandsalt")
+                if (existing > 0L) setRequestProperty("Range", "bytes=$existing-")
+            }
+            val code = connection.responseCode
+            if (code == HttpURLConnection.HTTP_OK) {
+                // Server ignored Range and starts over.
+                part.delete()
+            } else if (code != HttpURLConnection.HTTP_PARTIAL && code != HttpURLConnection.HTTP_OK) {
+                if (code == 416) {
+                    // Nothing left to fetch; the file is already complete.
+                    return Attempt.Done
+                }
+                return Attempt.Retry("HTTP $code")
+            }
+            val contentLength = connection.contentLengthLong
+            val rangeStart = if (code == HttpURLConnection.HTTP_PARTIAL) existing else 0L
+            if (contentLength > 0L) onExpectedSize(rangeStart + contentLength)
+
+            connection.inputStream.use { input ->
+                java.io.FileOutputStream(part, code == HttpURLConnection.HTTP_PARTIAL).use { output ->
+                    val buffer = ByteArray(BufferSize)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                    }
+                    output.flush()
+                }
+            }
+            return Attempt.Done
+        } catch (error: Throwable) {
+            val message = error.message ?: error::class.java.simpleName
+            return Attempt.Retry(message)
+        } finally {
+            connection?.disconnect()
+        }
+    }
 
     /**
      * Starts the system installer for [file]. Returns false when the caller has to grant the

@@ -63,11 +63,15 @@ jobs:
           cp "$SRC" "$RUNNER_TEMP/$OUT"
           echo "path=$RUNNER_TEMP/$OUT" >> "$GITHUB_OUTPUT"
           echo "name=$OUT" >> "$GITHUB_OUTPUT"
+          # upload-artifact always wraps its content in a zip; drop the .apk from the
+          # artifact name so the download is not called "...apk.zip".
+          echo "artifact=Sugarandsalt-arm64-v8a-${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.apk.outputs.name }}
+          # Artifact downloads are always zipped by GitHub; the raw APK is the release asset.
+          name: ${{ steps.apk.outputs.artifact }}
           path: ${{ steps.apk.outputs.path }}
 
       - name: Create GitHub Release
