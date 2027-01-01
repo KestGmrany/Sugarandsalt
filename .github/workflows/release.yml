@@ -53,15 +53,26 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --no-daemon
 
+      - name: Name the APK after app, ABI and version
+        id: apk
+        run: |
+          # Action name + ABI + version, e.g. Sugarandsalt-arm64-v8a-1.0.apk.
+          VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')"
+          SRC="$(ls app/build/outputs/apk/release/*.apk | head -n1)"
+          OUT="Sugarandsalt-arm64-v8a-${VERSION}.apk"
+          cp "$SRC" "$RUNNER_TEMP/$OUT"
+          echo "path=$RUNNER_TEMP/$OUT" >> "$GITHUB_OUTPUT"
+          echo "name=$OUT" >> "$GITHUB_OUTPUT"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: sugarandsalt-release
-          path: app/build/outputs/apk/release/*.apk
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.path }}
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: ${{ steps.apk.outputs.path }}
           generate_release_notes: true
