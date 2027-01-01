@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The signing material lives in the "keytool" environment, not in repo-level secrets.
+    environment: keytool
     steps:
       - name: Checkout
         uses: actions/checkout@v5
