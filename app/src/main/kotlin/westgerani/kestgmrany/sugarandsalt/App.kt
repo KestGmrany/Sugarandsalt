@@ -75,6 +75,7 @@ import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.data.State
 import westgerani.kestgmrany.sugarandsalt.data.StateStore
@@ -274,6 +275,9 @@ private fun AppShell(padding: PaddingValues) {
             animationSpec = tween(HomeEnterMillis),
             label = "homeAlpha",
         )
+        // The outermost Scaffold hosts the miuix overlay dialogs. Without it LocalRootDialogStates
+        // has no host, so a GlassDialog composed here (like the global update prompt) never shows.
+        Scaffold { _ ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -367,6 +371,7 @@ private fun AppShell(padding: PaddingValues) {
                     )
                 }
             }
+        }
         }
     }
 }
