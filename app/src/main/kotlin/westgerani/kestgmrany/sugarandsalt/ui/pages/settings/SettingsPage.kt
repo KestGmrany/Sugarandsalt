@@ -36,24 +36,16 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -73,11 +65,9 @@ import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
-import westgerani.kestgmrany.sugarandsalt.net.UpdateCheckResult
-import westgerani.kestgmrany.sugarandsalt.net.UpdateChecker
-import westgerani.kestgmrany.sugarandsalt.net.UpdateDownloadResult
+import westgerani.kestgmrany.sugarandsalt.LocalUpdateController
+import westgerani.kestgmrany.sugarandsalt.net.UpdateCheckState
 import westgerani.kestgmrany.sugarandsalt.net.UpdateDownloader
-import westgerani.kestgmrany.sugarandsalt.ui.component.UpdateAvailableDialog
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveDropdownPreference
@@ -147,50 +137,17 @@ private fun SettingsContent(
     val appState = LocalState.current
     val updateAppState = LocalUpdateState.current
     val context = LocalContext.current
+    val controller = LocalUpdateController.current
+    val updateState = controller?.state ?: UpdateCheckState.Idle
     val currentVersion = remember {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }
-    var updateState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
-    var downloading by remember { mutableStateOf(false) }
-    // -1 when idle, 0..100 while the update package is downloading.
-    var progress by remember { mutableStateOf(-1) }
-    val scope = rememberCoroutineScope()
-    // The download must survive the dialog closing and even this screen going away, so it
-    // runs in a scope owned by the downloader instead of the composition.
-    val downloadScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
-    // Android 13+ needs the runtime permission for the download progress notification.
-    val notificationPermission = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { }
-    val ensureNotificationPermission: () -> Unit = {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-    val uriHandler = LocalUriHandler.current
-    val checkForUpdate: () -> Unit = {
-        if (updateState !is UpdateCheckState.Checking) {
-            updateState = UpdateCheckState.Checking
-            scope.launch {
-                updateState = when (val result = UpdateChecker.check(currentVersion)) {
-                    is UpdateCheckResult.Available ->
-                        UpdateCheckState.HaveUpdate(result.latest, result.url, result.packageSize)
-                    is UpdateCheckResult.Latest -> UpdateCheckState.UpToDate
-                    is UpdateCheckResult.Failed -> UpdateCheckState.Failed(result.reason)
-                }
-            }
-        }
     }
     // Coming back from the "install unknown apps" page: the APK that was already downloaded is
     // handed to the installer right away, no second download and no extra tap.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && !downloading &&
+            if (event == Lifecycle.Event.ON_RESUME &&
                 UpdateDownloader.isAwaitingPermission() &&
                 UpdateDownloader.resumePendingInstall(context)
             ) {
@@ -200,20 +157,10 @@ private fun SettingsContent(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // A detected update opens the dialog on its own; the row click only re-triggers the check.
-    LaunchedEffect(updateState) {
-        if (updateState is UpdateCheckState.HaveUpdate) {
-            showUpdateDialog = true
-        }
-    }
     // Once a newer version is already known, tapping the row reopens the dialog directly instead
     // of running another round of the spinner and network check.
     val onUpdateRowClick: () -> Unit = {
-        if (updateState is UpdateCheckState.HaveUpdate) {
-            showUpdateDialog = true
-        } else {
-            checkForUpdate()
-        }
+        controller?.manualCheck()
     }
 
     val contentPadding = pageContentPadding(padding, padding)
@@ -332,45 +279,6 @@ private fun SettingsContent(
             modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
             trackPadding = contentPadding,
         )
-        (updateState as? UpdateCheckState.HaveUpdate)?.let { haveUpdate ->
-            UpdateAvailableDialog(
-                show = showUpdateDialog,
-                version = haveUpdate.latest,
-                packageSize = haveUpdate.packageSize?.let { formatPackageSize(it) },
-                backdrop = backdrop,
-                progress = progress,
-                onDismissRequest = { showUpdateDialog = false },
-                onDownload = {
-                    val url = haveUpdate.url
-                    if (url.isNotBlank() && !downloading) {
-                        downloading = true
-                        progress = 0
-                        ensureNotificationPermission()
-                        downloadScope.launch {
-                            val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
-                                ?: "Sugarandsalt-${haveUpdate.latest}.apk"
-                            val result = UpdateDownloader.download(context, url, fileName) { percent ->
-                                // The callback runs on an IO thread, keep the state write on main.
-                                scope.launch(Dispatchers.Main) { progress = percent }
-                            }
-                            downloading = false
-                            progress = -1
-                            showUpdateDialog = false
-                            if (result is UpdateDownloadResult.Ready) {
-                                UpdateDownloader.install(context, result.file)
-                            }
-                        }
-                    }
-                },
-                onViewChangelog = {
-                    showUpdateDialog = false
-                    try {
-                        uriHandler.openUri(RELEASES_PAGE_URL)
-                    } catch (_: Throwable) {
-                    }
-                },
-            )
-        }
     }
 }
 
@@ -379,22 +287,3 @@ private val LanguageOptions = listOf(R.string.language_system, R.string.language
 
 private val ThemeModeRes = listOf(R.string.theme_follow_system, R.string.theme_light, R.string.theme_dark)
 
-private const val RELEASES_PAGE_URL = "https://github.com/KestGmrany/Sugarandsalt/releases"
-
-/** Renders a release asset size as megabytes with one decimal place, e.g. 12.4MB. */
-private fun formatPackageSize(bytes: Long): String {
-    val megabytes = bytes / (1024.0 * 1024.0)
-    return String.format(java.util.Locale.US, "%.1fMB", megabytes)
-}
-
-private sealed interface UpdateCheckState {
-    data object Idle : UpdateCheckState
-    data object Checking : UpdateCheckState
-    data object UpToDate : UpdateCheckState
-    data class HaveUpdate(
-        val latest: String,
-        val url: String,
-        val packageSize: Long? = null,
-    ) : UpdateCheckState
-    data class Failed(val reason: String) : UpdateCheckState
-}

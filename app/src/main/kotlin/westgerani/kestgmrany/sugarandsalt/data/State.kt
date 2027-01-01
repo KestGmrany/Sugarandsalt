@@ -80,6 +80,9 @@ data class State(
 
     val acceptedTerms: Boolean = false,
 
+    /** Release version the user asked not to be prompted about again. */
+    val ignoredUpdateVersion: String = "",
+
     val language: Int = 0,
 )
 

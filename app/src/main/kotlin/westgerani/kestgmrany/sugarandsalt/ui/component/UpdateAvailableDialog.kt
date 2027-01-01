@@ -62,6 +62,7 @@ fun UpdateAvailableDialog(
     packageSize: String?,
     backdrop: Backdrop?,
     progress: Int = -1,
+    ignoreLabel: String = "",
     onDismissRequest: () -> Unit,
     onDownload: () -> Unit,
     onViewChangelog: () -> Unit,
@@ -140,7 +141,7 @@ fun UpdateAvailableDialog(
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            text = stringResource(R.string.update_dialog_later),
+                            text = ignoreLabel.ifEmpty { stringResource(R.string.update_dialog_later) },
                             style = MiuixTheme.textStyles.button,
                         )
                     }

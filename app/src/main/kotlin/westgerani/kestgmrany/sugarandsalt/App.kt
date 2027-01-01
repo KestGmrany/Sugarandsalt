@@ -33,6 +33,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
+import kotlinx.coroutines.launch
+import westgerani.kestgmrany.sugarandsalt.net.UpdateCheckState
+import westgerani.kestgmrany.sugarandsalt.net.UpdateDownloadResult
+import westgerani.kestgmrany.sugarandsalt.net.UpdateDownloader
+import westgerani.kestgmrany.sugarandsalt.ui.component.UpdateAvailableDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +63,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
@@ -64,6 +78,7 @@ import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.data.State
 import westgerani.kestgmrany.sugarandsalt.data.StateStore
+import westgerani.kestgmrany.sugarandsalt.net.UpdateController
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.AppNavHost
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Navigator
@@ -88,6 +103,8 @@ val LocalState = compositionLocalOf<State> {
 val LocalUpdateState = staticCompositionLocalOf<((State) -> State) -> Unit> {
     error("No State updater provided!")
 }
+
+val LocalUpdateController = staticCompositionLocalOf<UpdateController?> { null }
 
 @Composable
 fun App(
@@ -126,6 +143,20 @@ fun App(
         StateStore.save(context, state)
     }
 
+    val updateScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    val updateController = remember {
+        UpdateController(
+            scope = updateScope,
+            currentVersion = {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+            },
+            ignoredVersion = { state.ignoredUpdateVersion },
+            rememberIgnoredVersion = { version ->
+                state = state.copy(ignoredUpdateVersion = version)
+            },
+        )
+    }
+
     val currentOnColorModeChange by rememberUpdatedState(onColorModeChange)
     LaunchedEffect(Unit) {
         snapshotFlow { state.colorMode }
@@ -139,6 +170,7 @@ fun App(
         CompositionLocalProvider(
             LocalState provides state,
             LocalUpdateState provides updateState,
+            LocalUpdateController provides updateController,
             LocalSquircleEnabled provides true,
             LocalContext provides localizedContext,
             LocalConfiguration provides localizedConfiguration,
@@ -152,6 +184,29 @@ fun App(
 private fun AppShell(padding: PaddingValues) {
     val state = LocalState.current
     val updateAppState = LocalUpdateState.current
+    val updateController = LocalUpdateController.current
+    val appContext = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(-1) }
+    val downloadScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    // Android 13+ needs the runtime permission for the download progress notification.
+    val notificationPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { }
+    val requestNotificationPermission: () -> Unit = {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(appContext, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    // Automatic update check on launch, once the terms are accepted.
+    LaunchedEffect(state.acceptedTerms) {
+        if (state.acceptedTerms) updateController?.autoCheck()
+    }
 
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
@@ -167,6 +222,15 @@ private fun AppShell(padding: PaddingValues) {
             // Wait for the welcome exit fade to finish before the home page starts fading in.
             delay(WelcomeExitMillis.toLong())
             showHome = true
+        }
+    }
+    // The notification permission is requested once the home page is actually visible, so the
+    // system dialog does not cover the welcome screen right after the terms were accepted.
+    var askedNotificationPermission by remember { mutableStateOf(false) }
+    LaunchedEffect(showHome) {
+        if (showHome && !askedNotificationPermission) {
+            askedNotificationPermission = true
+            requestNotificationPermission()
         }
     }
 
@@ -231,6 +295,54 @@ private fun AppShell(padding: PaddingValues) {
                     padding = padding,
                 )
                 TopLayerHost(state = topLayerState)
+                val controller = updateController
+                val haveUpdate = controller?.state as? UpdateCheckState.HaveUpdate
+                if (controller != null && haveUpdate != null) {
+                    UpdateAvailableDialog(
+                        show = controller.showDialog,
+                        version = haveUpdate.latest,
+                        packageSize = haveUpdate.packageSize?.let { formatPackageSize(it) },
+                        backdrop = null,
+                        progress = progress,
+                        ignoreLabel = if (controller.ignoreOffered) {
+                            androidx.compose.ui.res.stringResource(
+                                westgerani.kestgmrany.sugarandsalt.R.string.update_dialog_ignore,
+                            )
+                        } else {
+                            ""
+                        },
+                        onDismissRequest = { controller.onNotNow() },
+                        onDownload = {
+                            val url = haveUpdate.url
+                            if (url.isNotBlank() && !downloading) {
+                                downloading = true
+                                progress = 0
+                                requestNotificationPermission()
+                                downloadScope.launch {
+                                    val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
+                                        ?: "Sugarandsalt-${haveUpdate.latest}.apk"
+                                    val result = UpdateDownloader.download(appContext, url, fileName) { percent ->
+                                        // The callback runs on an IO thread, keep the state write on main.
+                                        scope.launch(Dispatchers.Main) { progress = percent }
+                                    }
+                                    downloading = false
+                                    progress = -1
+                                    controller.onDownloadFinished()
+                                    if (result is UpdateDownloadResult.Ready) {
+                                        UpdateDownloader.install(appContext, result.file)
+                                    }
+                                }
+                            }
+                        },
+                        onViewChangelog = {
+                            controller.dismissDialog()
+                            try {
+                                uriHandler.openUri(RELEASES_PAGE_URL)
+                            } catch (_: Throwable) {
+                            }
+                        },
+                    )
+                }
             }
             AnimatedVisibility(
                 visible = showWelcome,
@@ -267,4 +379,12 @@ private class LocalizedContext(
     private val localizedResources: Resources,
 ) : ContextWrapper(base) {
     override fun getResources(): Resources = localizedResources
+}
+
+private const val RELEASES_PAGE_URL = "https://github.com/KestGmrany/Sugarandsalt/releases"
+
+/** Renders a release asset size as megabytes with one decimal place, e.g. 12.4MB. */
+private fun formatPackageSize(bytes: Long): String {
+    val megabytes = bytes / (1024.0 * 1024.0)
+    return String.format(java.util.Locale.US, "%.1fMB", megabytes)
 }
