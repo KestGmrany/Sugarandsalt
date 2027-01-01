@@ -117,6 +117,7 @@ dependencies {
     implementation(libs.onnxruntime.android)
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
     
     implementation(libs.aboutlibraries.core)
 

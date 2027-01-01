@@ -44,7 +44,7 @@ jobs:
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Build release APK
         env:
@@ -68,7 +68,7 @@ jobs:
           echo "artifact=Sugarandsalt-arm64-v8a-${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           # Artifact downloads are always zipped by GitHub; the raw APK is the release asset.
           name: ${{ steps.apk.outputs.artifact }}

@@ -24,9 +24,10 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
+import java.util.concurrent.TimeUnit
 
 /** Result of downloading the update package. */
 sealed interface UpdateDownloadResult {
@@ -40,16 +41,26 @@ sealed interface UpdateDownloadResult {
  * to be involved.
  *
  * GitHub release assets answer with a 302 to a CDN host, and mobile networks drop a long transfer
- * now and then; a plain single-shot GET then fails with "unexpected end of stream". The download
- * therefore retries, resumes from the bytes already on disk with an HTTP Range request, and only
- * reports success once the received length matches the expected size.
+ * now and then. OkHttp follows the redirect and keeps a connection pool; the download loops with
+ * an HTTP Range request so a dropped connection resumes from the bytes already on disk instead of
+ * failing the whole update.
  */
 object UpdateDownloader {
 
-    private const val ConnectTimeout = 15_000
-    private const val ReadTimeout = 30_000
-    private const val MaxAttempts = 6
+    private const val ConnectTimeoutSeconds = 15L
+    private const val ReadTimeoutSeconds = 30L
+    private const val MaxAttempts = 5
     private const val BufferSize = 64 * 1024
+
+    private val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(ConnectTimeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(ReadTimeoutSeconds, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
 
     suspend fun download(context: Context, url: String, fileName: String): UpdateDownloadResult =
         withContext(Dispatchers.IO) {
@@ -62,16 +73,14 @@ object UpdateDownloader {
                 var lastError = "unknown error"
                 for (attempt in 1..MaxAttempts) {
                     if (attempt > 1) {
-                        // Back off a little before retrying; long enough for a flaky radio to settle.
                         try {
                             Thread.sleep(1_000L * attempt)
                         } catch (_: InterruptedException) {
                             return@withContext UpdateDownloadResult.Failed("interrupted")
                         }
                     }
-                    val result = attemptDownload(url, part) { size -> if (size > 0) expected = size }
-                    when (result) {
-                        is Attempt.Done -> {
+                    when (val outcome = attemptDownload(url, part) { size -> if (size > 0) expected = size }) {
+                        is Outcome.Done -> {
                             if (expected > 0 && part.length() != expected) {
                                 lastError = "size mismatch ${part.length()}/$expected"
                                 continue
@@ -83,7 +92,7 @@ object UpdateDownloader {
                             }
                             return@withContext UpdateDownloadResult.Ready(target)
                         }
-                        is Attempt.Retry -> lastError = result.reason
+                        is Outcome.Retry -> lastError = outcome.reason
                     }
                 }
                 UpdateDownloadResult.Failed(lastError)
@@ -92,59 +101,51 @@ object UpdateDownloader {
             }
         }
 
-    private sealed interface Attempt {
-        data object Done : Attempt
-        data class Retry(val reason: String) : Attempt
+    private sealed interface Outcome {
+        data object Done : Outcome
+        data class Retry(val reason: String) : Outcome
     }
 
     private fun attemptDownload(
         url: String,
         part: File,
         onExpectedSize: (Long) -> Unit,
-    ): Attempt {
-        var connection: HttpURLConnection? = null
-        try {
-            val existing = if (part.exists()) part.length() else 0L
-            connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = ConnectTimeout
-                readTimeout = ReadTimeout
-                setRequestProperty("Accept", "application/octet-stream")
-                setRequestProperty("User-Agent", "Sugarandsalt")
-                if (existing > 0L) setRequestProperty("Range", "bytes=$existing-")
-            }
-            val code = connection.responseCode
-            if (code == HttpURLConnection.HTTP_OK) {
-                // Server ignored Range and starts over.
-                part.delete()
-            } else if (code != HttpURLConnection.HTTP_PARTIAL && code != HttpURLConnection.HTTP_OK) {
-                if (code == 416) {
-                    // Nothing left to fetch; the file is already complete.
-                    return Attempt.Done
+    ): Outcome {
+        val existing = if (part.exists()) part.length() else 0L
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/octet-stream")
+            .header("User-Agent", "Sugarandsalt")
+            .apply { if (existing > 0L) header("Range", "bytes=$existing-") }
+            .build()
+        return try {
+            client.newCall(request).execute().use { response ->
+                val code = response.code
+                if (code != 200 && code != 206) {
+                    return if (code == 416) Outcome.Done else Outcome.Retry("HTTP $code")
                 }
-                return Attempt.Retry("HTTP $code")
-            }
-            val contentLength = connection.contentLengthLong
-            val rangeStart = if (code == HttpURLConnection.HTTP_PARTIAL) existing else 0L
-            if (contentLength > 0L) onExpectedSize(rangeStart + contentLength)
+                val body = response.body ?: return Outcome.Retry("empty body")
+                // 206 keeps the bytes already on disk; 200 means the server ignored Range.
+                val append = code == 206
+                val contentLength = body.contentLength()
+                val rangeStart = if (append) existing else 0L
+                if (contentLength > 0L) onExpectedSize(rangeStart + contentLength)
 
-            connection.inputStream.use { input ->
-                java.io.FileOutputStream(part, code == HttpURLConnection.HTTP_PARTIAL).use { output ->
-                    val buffer = ByteArray(BufferSize)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
+                body.byteStream().use { input ->
+                    java.io.FileOutputStream(part, append).use { output ->
+                        val buffer = ByteArray(BufferSize)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                        }
+                        output.flush()
                     }
-                    output.flush()
                 }
+                Outcome.Done
             }
-            return Attempt.Done
         } catch (error: Throwable) {
-            val message = error.message ?: error::class.java.simpleName
-            return Attempt.Retry(message)
-        } finally {
-            connection?.disconnect()
+            Outcome.Retry(error.message ?: error::class.java.simpleName)
         }
     }
 
