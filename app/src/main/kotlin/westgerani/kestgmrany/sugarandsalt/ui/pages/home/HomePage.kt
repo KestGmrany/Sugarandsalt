@@ -101,6 +101,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
@@ -218,6 +219,7 @@ fun HomePage(
     padding: PaddingValues,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val navigator = LocalNavigator.current
     val navScope = LocalNavTransitionScope.current
     val imageState = LocalHomeImageState.current
@@ -643,7 +645,7 @@ fun HomePage(
         }
         Toast.makeText(
             context,
-            context.getString(if (saved) R.string.home_saved else R.string.home_save_failed),
+            resources.getString(if (saved) R.string.home_saved else R.string.home_save_failed),
             Toast.LENGTH_SHORT,
         ).show()
     }
@@ -1358,7 +1360,7 @@ fun HomePage(
                             imageState.processed = false
                             running = false
                             runToken = 0
-                            Toast.makeText(context, context.getString(R.string.home_deleted), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.home_deleted), Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.weight(1f),
                         role = GlassDialogButtonRole.Destructive,

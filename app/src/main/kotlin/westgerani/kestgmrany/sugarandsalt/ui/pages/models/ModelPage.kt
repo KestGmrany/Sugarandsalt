@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -152,6 +153,7 @@ fun ModelPage(
     padding: PaddingValues,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
@@ -283,7 +285,7 @@ fun ModelPage(
                 Toast.makeText(
                     context,
                     when (result) {
-                        is ModelImportResult.Success -> context.getString(R.string.models_imported, result.manifest.name)
+                        is ModelImportResult.Success -> resources.getString(R.string.models_imported, result.manifest.name)
                         is ModelImportResult.Failure -> result.message
                     },
                     Toast.LENGTH_SHORT,
@@ -324,9 +326,9 @@ fun ModelPage(
             Toast.makeText(
                 context,
                 if (deleted) {
-                    context.getString(R.string.models_deleted, modelPackage.name)
+                    resources.getString(R.string.models_deleted, modelPackage.name)
                 } else {
-                    context.getString(R.string.models_delete_failed, modelPackage.name)
+                    resources.getString(R.string.models_delete_failed, modelPackage.name)
                 },
                 Toast.LENGTH_SHORT,
             ).show()

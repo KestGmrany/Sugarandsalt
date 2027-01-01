@@ -65,7 +65,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageScrollModifiers
 import westgerani.kestgmrany.sugarandsalt.ui.utils.rememberBlurBackdrop
 
-private const val REPO_URL = "https://github.com/KestGmrany/Trace"
+private const val REPO_URL = "https://github.com/KestGmrany/Sugarandsalt"
 
 @Composable
 fun AboutPage(

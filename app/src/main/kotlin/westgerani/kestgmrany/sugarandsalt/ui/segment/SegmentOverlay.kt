@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,7 @@ fun SegmentOverlay(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val effect = remember { SegmentEffectView(context) }
 
     DisposableEffect(Unit) {
@@ -69,7 +71,7 @@ fun SegmentOverlay(
     LaunchedEffect(source, model) {
         effect.showParticles()
         if (model == null) {
-            Toast.makeText(context, context.getString(R.string.segment_no_model), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.segment_no_model), Toast.LENGTH_SHORT).show()
             delay(600L)
             effect.hideParticles()
             onDismiss()
@@ -98,7 +100,7 @@ fun SegmentOverlay(
             effect.showSubject(result.bitmap, result.contours)
             onResult(result.bitmap)
         } else {
-            Toast.makeText(context, context.getString(R.string.segment_no_subject), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.segment_no_subject), Toast.LENGTH_SHORT).show()
             effect.hideParticles()
             delay(300L)
             onDismiss()

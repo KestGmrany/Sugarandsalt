@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,7 @@ fun WelcomePage(
     onAccept: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val safePadding = rememberAppSafePadding()
 
     Scaffold { innerPadding ->
@@ -117,7 +119,7 @@ fun WelcomePage(
                         } else {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.welcome_exit_unavailable),
+                                resources.getString(R.string.welcome_exit_unavailable),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }
