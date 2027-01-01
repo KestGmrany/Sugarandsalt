@@ -330,8 +330,16 @@ private fun AppShell(padding: PaddingValues) {
                                 progress = 0
                                 requestNotificationPermission()
                                 downloadScope.launch {
-                                    val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
-                                        ?: "Sugarandsalt-${haveUpdate.latest}.apk"
+                                    // The asset name is percent-encoded in the url; decode it so the
+                                    // notification and cache file read like the release asset.
+                                    val fileName = runCatching {
+                                        java.net.URLDecoder.decode(
+                                            url.substringAfterLast('/'),
+                                            "UTF-8",
+                                        )
+                                    }.getOrNull()
+                                        ?.takeIf { it.endsWith(".apk") }
+                                        ?: "砂糖と塩-${haveUpdate.latest}.apk"
                                     val result = UpdateDownloader.download(appContext, url, fileName) { percent ->
                                         // The callback runs on an IO thread, keep the state write on main.
                                         scope.launch(Dispatchers.Main) { progress = percent }

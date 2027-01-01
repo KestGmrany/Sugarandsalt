@@ -112,18 +112,27 @@ object UpdateChecker {
         return best
     }
 
-    /** The release page loads its asset list as an HTML fragment; the APK link lives in there. */
+    /**
+     * The release page loads its asset list as an HTML fragment; the APK link lives in there.
+     *
+     * Releases ship one signed APK per ABI plus a universal unsigned one, so the asset picked has
+     * to match the device: an arm64 phone must not be handed the armeabi-v7a file just because
+     * its name happens to be the longest. The universal build is the fallback when the device's
+     * ABI has no matching split.
+     */
     private fun findApkUrl(tag: String): String? {
         val fragment = fetch("$ReleasesPage/expanded_assets/$tag", "text/html", Agent)
-        var best: String? = null
-        Regex("href=\"([^\"]+\\.apk)\"").findAll(fragment).forEach { match ->
-            val href = match.groupValues[1]
-            val currentBest = best
-            if (href.startsWith("/") && (currentBest == null || href.length > currentBest.length)) {
-                best = "https://github.com$href"
-            }
+        val hrefs = Regex("href=\"([^\"]+\\.apk)\"").findAll(fragment)
+            .map { it.groupValues[1] }
+            .filter { it.startsWith("/") }
+            .map { "https://github.com$it" }
+            .toList()
+        if (hrefs.isEmpty()) return null
+        val abis = android.os.Build.SUPPORTED_ABIS
+        for (abi in abis) {
+            hrefs.firstOrNull { it.contains("-$abi-") }?.let { return it }
         }
-        return best
+        return hrefs.firstOrNull { it.contains("-unsigned-") } ?: hrefs.first()
     }
 
     private fun sizeOf(url: String): Long? = runCatching {
