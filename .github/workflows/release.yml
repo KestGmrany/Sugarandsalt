@@ -18,7 +18,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up JDK 21
+      - name: Set up JDK
         uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -27,7 +27,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install NDK, CMake and SDK platforms
+      - name: Install SDK components
         run: |
           # setup-android@v4 runs on Node 24 and ships cmdline-tools 22.0.
           # The Google SDK repo has no cmake;4.5.2, so pin the newest cmake available (4.4.5).
@@ -36,7 +36,7 @@ jobs:
           sdkmanager --version
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
 
-      - name: Decode signing keystore
+      - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
@@ -46,14 +46,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build release APK
+      - name: Build APK
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Name the APK after app, ABI and version
+      - name: Rename APK
         id: apk
         run: |
           # Action name + ABI + version, e.g. Sugarandsalt-arm64-v8a-1.1.apk.
@@ -64,7 +64,7 @@ jobs:
           echo "path=$OUT" >> "$GITHUB_OUTPUT"
           echo "name=$OUT" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK artifact
+      - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           # archive: false uploads the raw file instead of wrapping it in a zip, so the
@@ -73,7 +73,7 @@ jobs:
           path: ${{ steps.apk.outputs.path }}
           archive: false
 
-      - name: Create GitHub Release
+      - name: Create release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
