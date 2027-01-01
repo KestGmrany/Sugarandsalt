@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,6 +10,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Same signing material as the release workflow.
+    environment: keytool
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -32,17 +34,39 @@ jobs:
           sdkmanager --version
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
 
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build debug
-        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Build APK
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Rename APK
+        id: apk
+        run: |
+          # Action name + ABI + version, e.g. Sugarandsalt-arm64-v8a-1.1.apk.
+          VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')"
+          SRC="$(ls app/build/outputs/apk/release/*.apk | head -n1)"
+          OUT="Sugarandsalt-arm64-v8a-${VERSION}.apk"
+          cp "$SRC" "$OUT"
+          echo "path=$OUT" >> "$GITHUB_OUTPUT"
+          echo "name=$OUT" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           # archive: false uploads the raw file instead of wrapping it in a zip, so the
           # downloaded artifact is the .apk itself.
-          name: Sugarandsalt-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.path }}
           archive: false
