@@ -57,6 +57,7 @@
     <string name="settings_update_failed">Update check failed</string>
     <string name="update_dialog_title">New version%1$s</string>
     <string name="update_dialog_size">Package size: %1$s</string>
+    <string name="update_dialog_paused">Paused at %1$d%%, tap to resume</string>
     <string name="update_dialog_later">Not now</string>
     <string name="update_dialog_download">Download and update</string>
     <string name="update_dialog_unknown_size">Unknown</string>

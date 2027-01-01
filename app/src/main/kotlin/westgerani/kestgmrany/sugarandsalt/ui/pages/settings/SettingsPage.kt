@@ -48,6 +48,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -149,6 +150,10 @@ private fun SettingsContent(
     var downloading by remember { mutableStateOf(false) }
     // -1 when idle, 0..100 while the update package is downloading.
     var progress by remember { mutableStateOf(-1) }
+    // Set while a download is paused; the .part file on disk keeps the bytes already fetched.
+    var paused by remember { mutableStateOf(false) }
+    // Flipped to true when the user taps pause; the download loop polls it and returns Paused.
+    val cancelRequested = remember { AtomicBoolean(false) }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     val checkForUpdate: () -> Unit = {
@@ -318,24 +323,53 @@ private fun SettingsContent(
                 packageSize = haveUpdate.packageSize?.let { formatPackageSize(it) },
                 backdrop = backdrop,
                 progress = progress,
+                paused = paused,
                 onDismissRequest = { showUpdateDialog = false },
+                onPause = {
+                    // Flip the flag first, then abort the blocking read so the pause takes
+                    // effect at once instead of waiting for the next chunk.
+                    cancelRequested.set(true)
+                    UpdateDownloader.cancelActive()
+                },
                 onDownload = {
                     val url = haveUpdate.url
                     if (url.isNotBlank() && !downloading) {
                         downloading = true
-                        progress = 0
+                        paused = false
+                        cancelRequested.set(false)
+                        // A paused download keeps its bytes in the .part file, so resuming
+                        // continues from the progress shown instead of restarting at 0.
+                        if (progress < 0) progress = 0
                         scope.launch {
                             val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
                                 ?: "Sugarandsalt-${haveUpdate.latest}.apk"
-                            val result = UpdateDownloader.download(context, url, fileName) { percent ->
+                            val result = UpdateDownloader.download(
+                                context = context,
+                                url = url,
+                                fileName = fileName,
+                                cancelled = { cancelRequested.get() },
+                            ) { percent ->
                                 // The callback runs on an IO thread, keep the state write on main.
-                                scope.launch(Dispatchers.Main) { progress = percent }
+                                scope.launch(Dispatchers.Main) {
+                                    if (!cancelRequested.get()) progress = percent
+                                }
                             }
                             downloading = false
-                            progress = -1
-                            showUpdateDialog = false
-                            if (result is UpdateDownloadResult.Ready) {
-                                UpdateDownloader.install(context, result.file)
+                            when (result) {
+                                is UpdateDownloadResult.Ready -> {
+                                    progress = -1
+                                    paused = false
+                                    showUpdateDialog = false
+                                    UpdateDownloader.install(context, result.file)
+                                }
+                                is UpdateDownloadResult.Paused -> {
+                                    paused = true
+                                }
+                                is UpdateDownloadResult.Failed -> {
+                                    progress = -1
+                                    paused = false
+                                    showUpdateDialog = false
+                                }
                             }
                         }
                     }
