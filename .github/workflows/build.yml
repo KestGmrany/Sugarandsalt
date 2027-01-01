@@ -44,29 +44,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build APK
+      - name: Build APKs
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --no-daemon
+        run: ./gradlew :app:assembleRelease :app:assembleUnsigned --no-daemon
 
-      - name: Rename APK
-        id: apk
+      - name: Rename APKs
         run: |
           # Action name + ABI + version, e.g. Sugarandsalt-arm64-v8a-1.1.apk.
-          VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')"
-          SRC="$(ls app/build/outputs/apk/release/*.apk | head -n1)"
-          OUT="Sugarandsalt-arm64-v8a-${VERSION}.apk"
-          cp "$SRC" "$OUT"
-          echo "path=$OUT" >> "$GITHUB_OUTPUT"
-          echo "name=$OUT" >> "$GITHUB_OUTPUT"
+          VERSION="$(grep -m1 '^        versionName = ' app/build.gradle.kts | sed 's/.*"\\(.*\\)".*/\\1/')"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "app/build/outputs/apk/release/app-${abi}-release.apk" "Sugarandsalt-${abi}-${VERSION}.apk"
+            cp "app/build/outputs/apk/unsigned/app-${abi}-unsigned-unsigned.apk" "Sugarandsalt-${abi}-${VERSION}-unsigned.apk"
+          done
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
-          # archive: false uploads the raw file instead of wrapping it in a zip, so the
-          # downloaded artifact is the .apk itself.
-          name: ${{ steps.apk.outputs.name }}
-          path: ${{ steps.apk.outputs.path }}
+          # archive: false uploads the raw files instead of wrapping them in a zip, so the
+          # downloaded artifacts are the .apk files themselves.
+          name: Sugarandsalt-apks
+          path: Sugarandsalt-*.apk
           archive: false

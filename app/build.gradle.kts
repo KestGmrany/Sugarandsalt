@@ -25,9 +25,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        ndk {
-            abiFilters += "arm64-v8a"
-        }
     }
 
     signingConfigs {
@@ -45,6 +42,17 @@ android {
         }
     }
 
+    // One APK per ABI: the ONNX Runtime native libraries alone are 26-45 MB each, so a single
+    // fat APK would be ~110 MB. Each split keeps just one ABI's libraries.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
@@ -54,6 +62,12 @@ android {
                     includeDefault = true
                 }
             }
+        }
+        // Same as release but left unsigned, for people who want to sign it themselves.
+        create("unsigned") {
+            initWith(getByName("release"))
+            signingConfig = null
+            matchingFallbacks += listOf("release")
         }
     }
 
