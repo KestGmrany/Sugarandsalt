@@ -33,8 +33,6 @@ import java.util.concurrent.TimeUnit
 sealed interface UpdateDownloadResult {
     data class Ready(val file: File) : UpdateDownloadResult
     data class Failed(val reason: String) : UpdateDownloadResult
-    /** The user paused the download; the bytes so far stay in the .part file for a resume. */
-    data object Paused : UpdateDownloadResult
 }
 
 /**
@@ -56,15 +54,6 @@ object UpdateDownloader {
     private const val BufferSize = 64 * 1024
     private const val ProgressStep = 256 * 1024
 
-    /** The call currently streaming, so a pause can abort the blocking read right away. */
-    @Volatile
-    private var activeCall: okhttp3.Call? = null
-
-    /** Aborts the transfer in flight; the download loop then reports Paused. */
-    fun cancelActive() {
-        activeCall?.cancel()
-    }
-
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(ConnectTimeoutSeconds, TimeUnit.SECONDS)
@@ -75,46 +64,34 @@ object UpdateDownloader {
             .build()
     }
 
-    /**
-     * Downloads the release APK.
-     *
-     * [cancelled] is polled between chunks and while waiting between retries; when it turns true
-     * the transfer is abandoned and the bytes already on disk are kept, so the next call with the
-     * same file name resumes with a Range request.
-     */
     suspend fun download(
         context: Context,
         url: String,
         fileName: String,
-        cancelled: () -> Boolean = { false },
         onProgress: (Int) -> Unit = {},
     ): UpdateDownloadResult = withContext(Dispatchers.IO) {
         try {
             val dir = apkDir(context).apply { mkdirs() }
             val target = File(dir, fileName)
             val part = File(dir, "$fileName.part")
-            // A resumed download keeps the percent it paused at; only a fresh one starts at 0.
-            if (!part.exists()) onProgress(0)
+            onProgress(0)
 
             var expected = -1L
             var lastError = "unknown error"
             for (attempt in 1..MaxAttempts) {
-                if (cancelled()) return@withContext UpdateDownloadResult.Paused
                 if (attempt > 1) {
                     try {
                         Thread.sleep(1_000L * attempt)
                     } catch (_: InterruptedException) {
-                        return@withContext UpdateDownloadResult.Paused
+                        return@withContext UpdateDownloadResult.Failed("interrupted")
                     }
                 }
                 when (val outcome = attemptDownload(
                     url = url,
                     part = part,
-                    cancelled = cancelled,
                     onExpectedSize = { size -> if (size > 0) expected = size },
                     onProgress = onProgress,
                 )) {
-                    is Outcome.Cancelled -> return@withContext UpdateDownloadResult.Paused
                     is Outcome.Done -> {
                         if (expected > 0 && part.length() != expected) {
                             lastError = "size mismatch ${part.length()}/$expected"
@@ -139,14 +116,12 @@ object UpdateDownloader {
 
     private sealed interface Outcome {
         data object Done : Outcome
-        data object Cancelled : Outcome
         data class Retry(val reason: String) : Outcome
     }
 
     private fun attemptDownload(
         url: String,
         part: File,
-        cancelled: () -> Boolean,
         onExpectedSize: (Long) -> Unit,
         onProgress: (Int) -> Unit,
     ): Outcome {
@@ -158,9 +133,7 @@ object UpdateDownloader {
             .apply { if (existing > 0L) header("Range", "bytes=$existing-") }
             .build()
         return try {
-            val call = client.newCall(request)
-            activeCall = call
-            call.execute().use { response ->
+            client.newCall(request).execute().use { response ->
                 val code = response.code
                 if (code != 200 && code != 206) {
                     return if (code == 416) Outcome.Done else Outcome.Retry("HTTP $code")
@@ -178,7 +151,6 @@ object UpdateDownloader {
                     java.io.FileOutputStream(part, append).use { output ->
                         val buffer = ByteArray(BufferSize)
                         while (true) {
-                            if (cancelled()) return Outcome.Cancelled
                             val read = input.read(buffer)
                             if (read < 0) break
                             output.write(buffer, 0, read)
@@ -194,9 +166,7 @@ object UpdateDownloader {
                 Outcome.Done
             }
         } catch (error: Throwable) {
-            if (cancelled()) Outcome.Cancelled else Outcome.Retry(error.message ?: error::class.java.simpleName)
-        } finally {
-            activeCall = null
+            Outcome.Retry(error.message ?: error::class.java.simpleName)
         }
     }
 

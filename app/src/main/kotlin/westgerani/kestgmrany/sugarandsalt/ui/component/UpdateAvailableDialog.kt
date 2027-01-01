@@ -62,10 +62,8 @@ fun UpdateAvailableDialog(
     packageSize: String?,
     backdrop: Backdrop?,
     progress: Int = -1,
-    paused: Boolean = false,
     onDismissRequest: () -> Unit,
     onDownload: () -> Unit,
-    onPause: () -> Unit = {},
     onViewChangelog: () -> Unit,
     onDismissFinished: (() -> Unit)? = null,
 ) {
@@ -159,8 +157,7 @@ fun UpdateAvailableDialog(
                 } else {
                     // While downloading the two buttons collapse into one ProgressButton, the
                     // same miuix widget InstallerX uses: a squircle track with the primary fill
-                    // growing from the left, and the percent as its label. Tapping it pauses the
-                    // download; tapping again resumes from the bytes already on disk.
+                    // growing from the left, and the percent as its label.
                     val fraction = progress / 100f
                     val tonal = GlassDialogButtonDefaults.buttonColors(GlassDialogButtonRole.Normal)
                     val labelColor = if (fraction < 0.45f) {
@@ -170,20 +167,22 @@ fun UpdateAvailableDialog(
                     }
                     ProgressButton(
                         progress = fraction,
-                        onClick = { if (paused) onDownload() else onPause() },
+                        onClick = {},
+                        enabled = false,
                         modifier = Modifier.weight(1f),
                         colors = ProgressButtonDefaults.progressButtonColors(
                             trackColor = tonal.color,
                             progressColor = MiuixTheme.colorScheme.primary,
                             contentColor = labelColor,
+                            // Disabled keeps the button non clickable; carry the live colours
+                            // over so the bar and label do not fade out while downloading.
+                            disabledTrackColor = tonal.color,
+                            disabledProgressColor = MiuixTheme.colorScheme.primary,
+                            disabledContentColor = labelColor,
                         ),
                     ) {
                         Text(
-                            text = if (paused) {
-                                stringResource(R.string.update_dialog_paused, progress)
-                            } else {
-                                "$progress%"
-                            },
+                            text = "$progress%",
                             style = MiuixTheme.textStyles.button,
                             color = labelColor,
                             textAlign = TextAlign.Center,
