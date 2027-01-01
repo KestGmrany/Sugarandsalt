@@ -26,13 +26,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.defaultMinSize
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleSurface
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +48,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.R
 
@@ -156,38 +157,40 @@ fun UpdateAvailableDialog(
                         )
                     }
                 } else {
-                    // While downloading the two buttons collapse into one. It keeps the same
-                    // squircle shape as GlassDialogButton (the "got it" button look): the primary
-                    // fill grows from the left with the progress and the label shows the percent.
+                    // While downloading the two buttons collapse into one. It is the very same
+                    // GlassDialogButton as the "got it" button; the progress is painted as a fill
+                    // that grows from the left inside the button's own squircle clip, so the shape
+                    // and metrics stay the component's.
                     val fraction = progress / 100f
+                    val accent = MiuixTheme.colorScheme.primary
                     val labelColor = if (fraction >= 0.5f) {
                         MiuixTheme.colorScheme.onPrimary
                     } else {
                         MiuixTheme.colorScheme.primary
                     }
-                    val accent = MiuixTheme.colorScheme.primary
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 50.dp)
-                            .squircleSurface(
-                                color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                cornerRadius = 16.dp,
+                    Box(modifier = Modifier.weight(1f)) {
+                        GlassDialogButton(
+                            onClick = {},
+                            modifier = Modifier.fillMaxWidth(),
+                            role = GlassDialogButtonRole.Primary,
+                        ) {
+                            Text(
+                                text = "$progress%",
+                                style = MiuixTheme.textStyles.button,
+                                color = labelColor,
+                                textAlign = TextAlign.Center,
                             )
-                            .squircleClip(cornerRadius = 16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                        }
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(fraction)
-                                .fillMaxHeight()
-                                .background(accent),
-                        )
-                        Text(
-                            text = "$progress%",
-                            style = MiuixTheme.textStyles.button,
-                            color = labelColor,
-                            textAlign = TextAlign.Center,
+                                .matchParentSize()
+                                .squircleClip(GlassDialogButtonDefaults.CornerRadius)
+                                .drawBehind {
+                                    drawRect(
+                                        color = accent,
+                                        size = size.copy(width = size.width * fraction),
+                                    )
+                                },
                         )
                     }
                 }
