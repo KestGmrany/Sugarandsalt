@@ -124,7 +124,7 @@ object ModelGraph {
 
     /** Returns (weight dtype, input info). */
     private fun parseGraph(bytes: ByteArray, start: Int, end: Int): Pair<WeightDtype?, InputInfo?> {
-        var weights: WeightDtype? = null
+        val counts = HashMap<WeightDtype, Int>()
         var input: InputInfo? = null
         var i = start
         var initializers = 0
@@ -144,7 +144,7 @@ object ModelGraph {
                         5 -> { // initializer tensor
                             if (initializers < MAX_INITIALIZERS) {
                                 val dtype = parseTensorDtype(bytes, afterLen, stop)
-                                weights = merge(weights, dtype)
+                                if (dtype != null) counts[dtype] = (counts[dtype] ?: 0) + 1
                                 initializers++
                             }
                         }
@@ -152,7 +152,7 @@ object ModelGraph {
                             if (initializers < MAX_INITIALIZERS) {
                                 val dtype = parseConstantNode(bytes, afterLen, stop)
                                 if (dtype != null) {
-                                    weights = merge(weights, dtype)
+                                    counts[dtype] = (counts[dtype] ?: 0) + 1
                                     initializers++
                                 }
                             }
@@ -163,19 +163,31 @@ object ModelGraph {
                     }
                     i = stop
                 }
-                else -> return weights to input
+                else -> return resolve(counts) to input
             }
         }
-        return weights to input
+        return resolve(counts) to input
     }
 
-    private fun merge(a: WeightDtype?, b: WeightDtype?): WeightDtype? {
-        if (b == null) return a
-        if (a == null) return b
-        if (a == b) return a
-        // Mixed graphs are the norm (quantized weights plus float scale tensors, float weights
-        // plus int64 shape constants), so pick the most telling dtype instead of giving up.
-        return if (a.priority <= b.priority) a else b
+    /**
+     * A graph nearly always mixes dtypes (quantized weights plus float scale tensors, float
+     * weights plus int64 shape constants), so pick the most telling bucket: the lowest priority
+     * value wins, and inside that bucket the dtype that occurs most often wins.
+     */
+    private fun resolve(counts: Map<WeightDtype, Int>): WeightDtype? {
+        if (counts.isEmpty()) return null
+        var best: WeightDtype? = null
+        var bestPriority = Int.MAX_VALUE
+        var bestCount = -1
+        for ((dtype, count) in counts) {
+            val priority = dtype.priority
+            if (priority < bestPriority || (priority == bestPriority && count > bestCount)) {
+                best = dtype
+                bestPriority = priority
+                bestCount = count
+            }
+        }
+        return best
     }
 
     /**
