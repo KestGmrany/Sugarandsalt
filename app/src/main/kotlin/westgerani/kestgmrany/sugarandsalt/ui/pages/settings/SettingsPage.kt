@@ -18,8 +18,6 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.pages.settings
 
-import android.widget.Toast
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -43,17 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -153,20 +147,10 @@ private fun SettingsContent(
     var updateState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
+    // -1 when idle, 0..100 while the update package is downloading.
+    var progress by remember { mutableStateOf(-1) }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
-    // Android 13+ needs the runtime notification permission for the download progress notice.
-    val notificationPermission = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { }
-    val ensureNotificationPermission: () -> Unit = {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
     val checkForUpdate: () -> Unit = {
         if (updateState !is UpdateCheckState.Checking) {
             updateState = UpdateCheckState.Checking
@@ -189,11 +173,7 @@ private fun SettingsContent(
                 UpdateDownloader.isAwaitingPermission() &&
                 UpdateDownloader.resumePendingInstall(context)
             ) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.update_dialog_confirm_install),
-                    Toast.LENGTH_LONG,
-                ).show()
+                // The system install sheet is on screen now, nothing else to announce.
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -337,41 +317,25 @@ private fun SettingsContent(
                 version = haveUpdate.latest,
                 packageSize = haveUpdate.packageSize?.let { formatPackageSize(it) },
                 backdrop = backdrop,
+                progress = progress,
                 onDismissRequest = { showUpdateDialog = false },
                 onDownload = {
-                    showUpdateDialog = false
                     val url = haveUpdate.url
                     if (url.isNotBlank() && !downloading) {
                         downloading = true
-                        ensureNotificationPermission()
+                        progress = 0
                         scope.launch {
                             val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
                                 ?: "Sugarandsalt-${haveUpdate.latest}.apk"
-                            val result = UpdateDownloader.download(context, url, fileName)
+                            val result = UpdateDownloader.download(context, url, fileName) { percent ->
+                                // The callback runs on an IO thread, keep the state write on main.
+                                scope.launch(Dispatchers.Main) { progress = percent }
+                            }
                             downloading = false
+                            progress = -1
+                            showUpdateDialog = false
                             if (result is UpdateDownloadResult.Ready) {
-                                when (UpdateDownloader.install(context, result.file)) {
-                                    is UpdateDownloader.InstallOutcome.Started -> Unit
-                                    is UpdateDownloader.InstallOutcome.PermissionRequired ->
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.update_dialog_grant_install),
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                    is UpdateDownloader.InstallOutcome.Failed ->
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.update_dialog_install_failed),
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                }
-                            } else {
-                                val reason = (result as? UpdateDownloadResult.Failed)?.reason.orEmpty()
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.update_dialog_download_failed, reason),
-                                    Toast.LENGTH_LONG,
-                                ).show()
+                                UpdateDownloader.install(context, result.file)
                             }
                         }
                     }

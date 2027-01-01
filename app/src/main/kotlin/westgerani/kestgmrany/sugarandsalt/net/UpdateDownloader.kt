@@ -16,16 +16,11 @@
 
 package westgerani.kestgmrany.sugarandsalt.net
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -73,13 +68,13 @@ object UpdateDownloader {
         context: Context,
         url: String,
         fileName: String,
+        onProgress: (Int) -> Unit = {},
     ): UpdateDownloadResult = withContext(Dispatchers.IO) {
         try {
             val dir = apkDir(context).apply { mkdirs() }
             val target = File(dir, fileName)
             val part = File(dir, "$fileName.part")
-            ensureChannel(context)
-            notifyProgress(context, fileName, 0, -1, "下载中…")
+            onProgress(0)
 
             var expected = -1L
             var lastError = "unknown error"
@@ -88,16 +83,15 @@ object UpdateDownloader {
                     try {
                         Thread.sleep(1_000L * attempt)
                     } catch (_: InterruptedException) {
-                        cancelNotification(context)
                         return@withContext UpdateDownloadResult.Failed("interrupted")
                     }
                 }
                 when (val outcome = attemptDownload(
-                    context = context,
                     url = url,
-                    fileName = fileName,
                     part = part,
-                ) { size -> if (size > 0) expected = size }) {
+                    onExpectedSize = { size -> if (size > 0) expected = size },
+                    onProgress = onProgress,
+                )) {
                     is Outcome.Done -> {
                         if (expected > 0 && part.length() != expected) {
                             lastError = "size mismatch ${part.length()}/$expected"
@@ -108,16 +102,14 @@ object UpdateDownloader {
                             lastError = "rename failed"
                             continue
                         }
-                        notifyProgress(context, fileName, 100, 1000, "下载完成，点击安装")
+                        onProgress(100)
                         return@withContext UpdateDownloadResult.Ready(target)
                     }
                     is Outcome.Retry -> lastError = outcome.reason
                 }
             }
-            cancelNotification(context)
             UpdateDownloadResult.Failed(lastError)
         } catch (error: Throwable) {
-            cancelNotification(context)
             UpdateDownloadResult.Failed(error.message ?: error::class.java.simpleName)
         }
     }
@@ -128,11 +120,10 @@ object UpdateDownloader {
     }
 
     private fun attemptDownload(
-        context: Context,
         url: String,
-        fileName: String,
         part: File,
         onExpectedSize: (Long) -> Unit,
+        onProgress: (Int) -> Unit,
     ): Outcome {
         val existing = if (part.exists()) part.length() else 0L
         val request = Request.Builder()
@@ -166,13 +157,7 @@ object UpdateDownloader {
                             val written = output.channel.size()
                             if (written - lastNotified >= ProgressStep) {
                                 lastNotified = written
-                                notifyProgress(
-                                    context = context,
-                                    fileName = fileName,
-                                    percent = progressPercent(written, total),
-                                    bytes = written,
-                                    text = null,
-                                )
+                                onProgress(progressPercent(written, total))
                             }
                         }
                         output.flush()
@@ -188,46 +173,6 @@ object UpdateDownloader {
     private fun progressPercent(written: Long, total: Long): Int {
         if (total <= 0L) return 0
         return ((written * 100L) / total).toInt().coerceIn(0, 100)
-    }
-
-    private fun ensureChannel(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(
-            ChannelId,
-            "更新下载",
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = "显示更新包的下载进度"
-            setShowBadge(false)
-        }
-        manager.createNotificationChannel(channel)
-    }
-
-    private fun notifyProgress(
-        context: Context,
-        fileName: String,
-        percent: Int,
-        bytes: Long,
-        text: String?,
-    ) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val builder = NotificationCompat.Builder(context, ChannelId)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("正在下载 $fileName")
-            .setContentText(text ?: if (bytes >= 0) "${bytes / 1024 / 1024} MB" else "")
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-        if (bytes >= 0L) {
-            builder.setProgress(100, percent, percent <= 0)
-        } else {
-            builder.setProgress(0, 0, true)
-        }
-        manager.notify(NotificationId, builder.build())
-    }
-
-    private fun cancelNotification(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.cancel(NotificationId)
     }
 
     /**

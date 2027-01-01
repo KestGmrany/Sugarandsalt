@@ -17,10 +17,16 @@
 package westgerani.kestgmrany.sugarandsalt.ui.component
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,8 +46,6 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.R
 
@@ -56,6 +60,7 @@ fun UpdateAvailableDialog(
     version: String,
     packageSize: String?,
     backdrop: Backdrop?,
+    progress: Int = -1,
     onDismissRequest: () -> Unit,
     onDownload: () -> Unit,
     onViewChangelog: () -> Unit,
@@ -123,29 +128,40 @@ fun UpdateAvailableDialog(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(vertical = 6.dp),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            val downloading = progress in 0..100
+            val fraction = if (downloading) progress / 100f else 0f
+            val label = if (downloading) "$progress%" else stringResource(R.string.update_dialog_download)
+            val labelColor = if (downloading && fraction >= 0.5f) {
+                MiuixTheme.colorScheme.onPrimary
+            } else {
+                MiuixTheme.colorScheme.primary
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 20.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable(enabled = !downloading) { onDownload() }
+                    .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                    .height(48.dp),
             ) {
-                GlassDialogButton(
-                    onClick = onDismissRequest,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.update_dialog_later),
-                        style = MiuixTheme.textStyles.button,
-                    )
-                }
-                GlassDialogButton(
-                    onClick = onDownload,
-                    modifier = Modifier.weight(1f),
-                    role = GlassDialogButtonRole.Primary,
-                ) {
-                    Text(
-                        text = stringResource(R.string.update_dialog_download),
-                        style = MiuixTheme.textStyles.button,
-                    )
-                }
+                // The accent bar is anchored to the left and grows with the download progress,
+                // so the button itself is the progress indicator.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .background(MiuixTheme.colorScheme.primary),
+                )
+                Text(
+                    text = label,
+                    style = MiuixTheme.textStyles.button,
+                    color = labelColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth(),
+                )
             }
         }
     }

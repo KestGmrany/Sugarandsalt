@@ -118,7 +118,8 @@ object UpdateChecker {
         var best: String? = null
         Regex("href=\"([^\"]+\\.apk)\"").findAll(fragment).forEach { match ->
             val href = match.groupValues[1]
-            if (href.startsWith("/") && (best == null || href.length > best!!.length)) {
+            val currentBest = best
+            if (href.startsWith("/") && (currentBest == null || href.length > currentBest.length)) {
                 best = "https://github.com$href"
             }
         }
