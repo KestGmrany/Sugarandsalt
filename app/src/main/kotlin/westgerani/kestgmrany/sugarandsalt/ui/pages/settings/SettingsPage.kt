@@ -18,6 +18,8 @@
 
 package westgerani.kestgmrany.sugarandsalt.ui.pages.settings
 
+import android.widget.Toast
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +66,8 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.net.UpdateCheckResult
 import westgerani.kestgmrany.sugarandsalt.net.UpdateChecker
+import westgerani.kestgmrany.sugarandsalt.net.UpdateDownloadResult
+import westgerani.kestgmrany.sugarandsalt.net.UpdateDownloader
 import westgerani.kestgmrany.sugarandsalt.ui.component.UpdateAvailableDialog
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.ui.component.BackNavigationIcon
@@ -139,6 +143,7 @@ private fun SettingsContent(
     }
     var updateState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     val checkForUpdate: () -> Unit = {
@@ -295,10 +300,30 @@ private fun SettingsContent(
                 onDismissRequest = { showUpdateDialog = false },
                 onDownload = {
                     showUpdateDialog = false
-                    haveUpdate.url.takeIf { it.isNotBlank() }?.let { url ->
-                        try {
-                            uriHandler.openUri(url)
-                        } catch (_: Throwable) {
+                    val url = haveUpdate.url
+                    if (url.isNotBlank() && !downloading) {
+                        downloading = true
+                        scope.launch {
+                            val fileName = url.substringAfterLast('/').takeIf { it.endsWith(".apk") }
+                                ?: "Sugarandsalt-${haveUpdate.latest}.apk"
+                            val result = UpdateDownloader.download(context, url, fileName)
+                            downloading = false
+                            if (result is UpdateDownloadResult.Ready) {
+                                if (!UpdateDownloader.install(context, result.file)) {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.update_dialog_install_failed),
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                            } else {
+                                val reason = (result as? UpdateDownloadResult.Failed)?.reason.orEmpty()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.update_dialog_download_failed, reason),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
                         }
                     }
                 },
