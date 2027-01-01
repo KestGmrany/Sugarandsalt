@@ -31,6 +31,7 @@ object ModelGraph {
         BFloat16,
         Float8,
         Float4,
+        Nf4,
         Int8,
         Uint8,
         Int4,
@@ -56,7 +57,7 @@ object ModelGraph {
          */
         val priority: Int
             get() = when (this) {
-                Float4, Int4, Uint4 -> 0
+                Float4, Nf4, Int4, Uint4 -> 0
                 Float8 -> 1
                 Int8, Uint8 -> 2
                 Int16, Uint16 -> 3
@@ -151,6 +152,7 @@ object ModelGraph {
                         1 -> { // node (NodeProto): Constant nodes carry the weights
                             if (initializers < MAX_INITIALIZERS) {
                                 val dtype = parseConstantNode(bytes, afterLen, stop)
+                                    ?: parsePackedQuantNode(bytes, afterLen, stop)
                                 if (dtype != null) {
                                     counts[dtype] = (counts[dtype] ?: 0) + 1
                                     initializers++
@@ -221,6 +223,104 @@ object ModelGraph {
             }
         }
         return if (op == "Constant") dtype else null
+    }
+
+    /**
+     * Packed-quant MatMul ops store several low-bit weights per uint8 byte, so the tensor dtype
+     * alone reads as Uint8 and hides the real precision. MatMulNBits carries a `bits` attribute
+     * (2..8), MatMulBnb4 uses `quant_type` (0 = FP4, 1 = NF4).
+     */
+    private fun parsePackedQuantNode(bytes: ByteArray, start: Int, end: Int): WeightDtype? {
+        var i = start
+        var op = ""
+        var bits = 0L
+        var quantType = -1
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    when (field) {
+                        4 -> op = bytes.decodeToString(afterLen, stop)
+                        5 -> {
+                            val name = attributeName(bytes, afterLen, stop)
+                            if (name == "bits" || name == "quant_type") {
+                                val value = attributeInt(bytes, afterLen, stop)
+                                if (name == "bits") bits = value else quantType = value.toInt()
+                            }
+                        }
+                    }
+                    i = stop
+                }
+                else -> return null
+            }
+        }
+        return when (op) {
+            "MatMulNBits" -> when {
+                bits <= 0L -> null
+                bits <= 4L -> WeightDtype.Int4
+                else -> WeightDtype.Int8
+            }
+            "MatMulBnb4" -> if (quantType == 1) WeightDtype.Nf4 else WeightDtype.Float4
+            else -> null
+        }
+    }
+
+    /** AttributeProto: name (1). */
+    private fun attributeName(bytes: ByteArray, start: Int, end: Int): String {
+        var i = start
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    if (field == 1) return bytes.decodeToString(afterLen, stop)
+                    i = stop
+                }
+                else -> return ""
+            }
+        }
+        return ""
+    }
+
+    /** AttributeProto: i (3) int value. */
+    private fun attributeInt(bytes: ByteArray, start: Int, end: Int): Long {
+        var i = start
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> {
+                    val (value, after) = varint(bytes, i)
+                    i = after
+                    if (field == 3) return value
+                }
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    i = (afterLen + len).toInt().coerceAtMost(end)
+                }
+                else -> return 0L
+            }
+        }
+        return 0L
     }
 
     /** AttributeProto: name (1), tensor value (5). */

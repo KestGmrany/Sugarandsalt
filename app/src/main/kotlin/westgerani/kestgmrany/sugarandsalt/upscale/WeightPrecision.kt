@@ -34,6 +34,8 @@ object WeightPrecision {
 
     const val Float4 = "fp4"
 
+    const val Nf4 = "nf4"
+
     const val Uint8 = "uint8"
 
     const val Int16 = "int16"
@@ -79,6 +81,7 @@ object WeightPrecision {
         "bf16", "bfloat16" -> BFloat16
         "fp8", "float8", "float8e4m3fn", "float8e4m3fnuz", "float8e5m2", "float8e5m2fnuz" -> Float8
         "fp4", "float4", "float4e2m1" -> Float4
+        "nf4", "normalfloat4" -> Nf4
         "int4", "i4" -> Int4
         "uint4", "u4" -> Uint4
         "int16", "i16" -> Int16
@@ -121,6 +124,7 @@ object WeightPrecision {
                 ModelGraph.WeightDtype.BFloat16 -> BFloat16
                 ModelGraph.WeightDtype.Float8 -> Float8
                 ModelGraph.WeightDtype.Float4 -> Float4
+                ModelGraph.WeightDtype.Nf4 -> Nf4
                 ModelGraph.WeightDtype.Int8 -> Int8
                 ModelGraph.WeightDtype.Uint8 -> Uint8
                 ModelGraph.WeightDtype.Int4 -> Int4
