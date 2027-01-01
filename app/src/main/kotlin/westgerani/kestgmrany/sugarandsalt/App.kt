@@ -155,6 +155,11 @@ fun App(
             rememberIgnoredVersion = { version ->
                 state = state.copy(ignoredUpdateVersion = version)
             },
+            offeredVersion = { state.updateOfferedVersion },
+            dismissCountStore = { state.updateDismissCount },
+            rememberDismissState = { version, count ->
+                state = state.copy(updateOfferedVersion = version, updateDismissCount = count)
+            },
         )
     }
 

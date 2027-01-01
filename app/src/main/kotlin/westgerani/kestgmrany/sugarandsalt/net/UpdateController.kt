@@ -18,7 +18,6 @@ package westgerani.kestgmrany.sugarandsalt.net
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +49,9 @@ class UpdateController(
     private val currentVersion: () -> String,
     private val ignoredVersion: () -> String,
     private val rememberIgnoredVersion: (String) -> Unit,
+    private val offeredVersion: () -> String,
+    private val dismissCountStore: () -> Int,
+    private val rememberDismissState: (version: String, count: Int) -> Unit,
 ) {
     var state by mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle)
         private set
@@ -58,16 +60,20 @@ class UpdateController(
     var showDialog by mutableStateOf(false)
         private set
 
-    /** How many times "not now" was tapped for the version currently being offered. */
-    var dismissCount by mutableIntStateOf(0)
-        private set
-
-    private var offeredVersion: String? = null
     private var autoCheckDone = false
+
+    /** How many times "not now" was tapped for the version currently being offered. */
+    val dismissCount: Int
+        get() = if (offeredVersion() == stateVersion()) dismissCountStored() else 0
 
     /** True once "not now" was tapped twice: the button becomes "ignore this version". */
     val ignoreOffered: Boolean
         get() = dismissCount >= DismissCountBeforeIgnore
+
+    private fun stateVersion(): String =
+        (state as? UpdateCheckState.HaveUpdate)?.latest.orEmpty()
+
+    private fun dismissCountStored(): Int = dismissCountStore()
 
     /** Runs the automatic check once per launch. */
     fun autoCheck() {
@@ -98,9 +104,8 @@ class UpdateController(
                 is UpdateCheckResult.Available -> {
                     val latest = result.latest
                     state = UpdateCheckState.HaveUpdate(latest, result.url, result.packageSize)
-                    if (offeredVersion != latest) {
-                        offeredVersion = latest
-                        dismissCount = 0
+                    if (offeredVersion() != latest) {
+                        rememberDismissState(latest, 0)
                     }
                     val ignored = latest == ignoredVersion()
                     if (!silent || !ignored) showDialog = true
@@ -113,11 +118,12 @@ class UpdateController(
 
     /** The "not now" action: the second tap turns into ignoring the offered version. */
     fun onNotNow() {
-        val version = offeredVersion
+        val version = stateVersion()
         showDialog = false
-        if (version == null) return
-        dismissCount++
-        if (ignoreOffered) rememberIgnoredVersion(version)
+        if (version.isEmpty()) return
+        val next = dismissCount + 1
+        rememberDismissState(version, next)
+        if (next >= DismissCountBeforeIgnore) rememberIgnoredVersion(version)
     }
 
     fun dismissDialog() {
@@ -130,8 +136,7 @@ class UpdateController(
 
     fun onDownloadFinished() {
         state = UpdateCheckState.Idle
-        offeredVersion = null
-        dismissCount = 0
+        rememberDismissState("", 0)
     }
 
     companion object {
