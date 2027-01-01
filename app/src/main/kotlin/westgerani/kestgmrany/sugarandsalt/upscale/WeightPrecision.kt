@@ -44,6 +44,10 @@ object WeightPrecision {
 
     const val Int4 = "int4"
 
+    const val Int3 = "int3"
+
+    const val Int2 = "int2"
+
     const val Uint4 = "uint4"
 
     const val Int32 = "int32"
@@ -83,6 +87,8 @@ object WeightPrecision {
         "fp4", "float4", "float4e2m1" -> Float4
         "nf4", "normalfloat4" -> Nf4
         "int4", "i4" -> Int4
+        "int3", "i3" -> Int3
+        "int2", "i2" -> Int2
         "uint4", "u4" -> Uint4
         "int16", "i16" -> Int16
         "uint16", "u16" -> Uint16
@@ -128,6 +134,8 @@ object WeightPrecision {
                 ModelGraph.WeightDtype.Int8 -> Int8
                 ModelGraph.WeightDtype.Uint8 -> Uint8
                 ModelGraph.WeightDtype.Int4 -> Int4
+                ModelGraph.WeightDtype.Int3 -> Int3
+                ModelGraph.WeightDtype.Int2 -> Int2
                 ModelGraph.WeightDtype.Uint4 -> Uint4
                 ModelGraph.WeightDtype.Int16 -> Int16
                 ModelGraph.WeightDtype.Uint16 -> Uint16

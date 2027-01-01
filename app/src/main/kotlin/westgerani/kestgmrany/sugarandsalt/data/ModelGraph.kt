@@ -35,6 +35,8 @@ object ModelGraph {
         Int8,
         Uint8,
         Int4,
+        Int3,
+        Int2,
         Uint4,
         Int16,
         Uint16,
@@ -57,7 +59,7 @@ object ModelGraph {
          */
         val priority: Int
             get() = when (this) {
-                Float4, Nf4, Int4, Uint4 -> 0
+                Float4, Nf4, Int4, Int3, Int2, Uint4 -> 0
                 Float8 -> 1
                 Int8, Uint8 -> 2
                 Int16, Uint16 -> 3
@@ -263,10 +265,12 @@ object ModelGraph {
             }
         }
         return when (op) {
-            "MatMulNBits" -> when {
-                bits <= 0L -> null
-                bits <= 4L -> WeightDtype.Int4
-                else -> WeightDtype.Int8
+            "MatMulNBits" -> when (bits) {
+                2L -> WeightDtype.Int2
+                3L -> WeightDtype.Int3
+                4L -> WeightDtype.Int4
+                in 5L..8L -> WeightDtype.Int8
+                else -> null
             }
             "MatMulBnb4" -> if (quantType == 1) WeightDtype.Nf4 else WeightDtype.Float4
             else -> null
