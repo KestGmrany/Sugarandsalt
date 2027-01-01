@@ -76,9 +76,16 @@ class UpdateController(
         check(silent = true)
     }
 
-    /** Settings row: always checks and raises the dialog when a newer release is found. */
-    fun manualCheck() {
-        check(silent = false)
+    /**
+     * Settings row tap: when the update is already known the dialog is raised straight away, so
+     * the row does not show the spinner and re-fetch on every tap. Otherwise a check runs.
+     */
+    fun onRowClick() {
+        if (state is UpdateCheckState.HaveUpdate) {
+            showDialog = true
+        } else {
+            check(silent = false)
+        }
     }
 
     private fun check(silent: Boolean) {

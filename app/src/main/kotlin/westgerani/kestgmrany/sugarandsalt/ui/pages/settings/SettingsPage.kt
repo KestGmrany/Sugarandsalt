@@ -160,7 +160,7 @@ private fun SettingsContent(
     // Once a newer version is already known, tapping the row reopens the dialog directly instead
     // of running another round of the spinner and network check.
     val onUpdateRowClick: () -> Unit = {
-        controller?.manualCheck()
+        controller?.onRowClick()
     }
 
     val contentPadding = pageContentPadding(padding, padding)
