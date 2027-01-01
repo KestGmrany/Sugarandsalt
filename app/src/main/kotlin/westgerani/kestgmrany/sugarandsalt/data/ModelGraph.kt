@@ -25,7 +25,50 @@ import java.io.File
  */
 object ModelGraph {
 
-    enum class WeightDtype { Float32, Float16, Int8, Mixed }
+    enum class WeightDtype {
+        Float32,
+        Float16,
+        BFloat16,
+        Float8,
+        Float4,
+        Int8,
+        Uint8,
+        Int4,
+        Uint4,
+        Int16,
+        Uint16,
+        Int32,
+        Int64,
+        Uint32,
+        Uint64,
+        Float64,
+        Bool,
+        String,
+        Complex64,
+        Complex128,
+        Mixed,
+        ;
+
+        /**
+         * How telling this dtype is when several share a graph. Lower values win, so a quantized
+         * graph (int8 weights + float scale tensors) reports Int8, and a float graph that also
+         * contains int64 shape constants reports Float32.
+         */
+        val priority: Int
+            get() = when (this) {
+                Float4, Int4, Uint4 -> 0
+                Float8 -> 1
+                Int8, Uint8 -> 2
+                Int16, Uint16 -> 3
+                Float16, BFloat16 -> 4
+                Float32 -> 5
+                Float64 -> 6
+                Int32, Int64, Uint32, Uint64 -> 7
+                Bool, String -> 8
+                Complex64, Complex128 -> 9
+                Mixed -> 10
+            }
+    }
 
     data class InputInfo(
         val dtype: String,
@@ -130,11 +173,9 @@ object ModelGraph {
         if (b == null) return a
         if (a == null) return b
         if (a == b) return a
-        // Quantized graphs mix int8 weights with float scale / zero-point tensors; report the
-        // quantized dtype instead of falling back to "unknown".
-        if (a == WeightDtype.Int8 || b == WeightDtype.Int8) return WeightDtype.Int8
-        if (a == WeightDtype.Float16 || b == WeightDtype.Float16) return WeightDtype.Float16
-        return WeightDtype.Float32
+        // Mixed graphs are the norm (quantized weights plus float scale tensors, float weights
+        // plus int64 shape constants), so pick the most telling dtype instead of giving up.
+        return if (a.priority <= b.priority) a else b
     }
 
     /**
@@ -216,8 +257,25 @@ object ModelGraph {
                     if (field == 2) {
                         return when (value.toInt()) {
                             1 -> WeightDtype.Float32
-                            10, 16 -> WeightDtype.Float16
-                            2, 3 -> WeightDtype.Int8
+                            2 -> WeightDtype.Uint8
+                            3 -> WeightDtype.Int8
+                            4 -> WeightDtype.Uint16
+                            5 -> WeightDtype.Int16
+                            6 -> WeightDtype.Int32
+                            7 -> WeightDtype.Int64
+                            8 -> WeightDtype.String
+                            9 -> WeightDtype.Bool
+                            10 -> WeightDtype.Float16
+                            11 -> WeightDtype.Float64
+                            12 -> WeightDtype.Uint32
+                            13 -> WeightDtype.Uint64
+                            14 -> WeightDtype.Complex64
+                            15 -> WeightDtype.Complex128
+                            16 -> WeightDtype.BFloat16
+                            17, 18, 19, 20 -> WeightDtype.Float8
+                            21 -> WeightDtype.Uint4
+                            22 -> WeightDtype.Int4
+                            23 -> WeightDtype.Float4
                             else -> null
                         }
                     }

@@ -27,6 +27,41 @@ object WeightPrecision {
 
     const val Int8 = "int8"
 
+    /** Everything else the graph reader can see (bfloat16, fp8, int4, ...). */
+    const val BFloat16 = "bf16"
+
+    const val Float8 = "fp8"
+
+    const val Float4 = "fp4"
+
+    const val Uint8 = "uint8"
+
+    const val Int16 = "int16"
+
+    const val Uint16 = "uint16"
+
+    const val Int4 = "int4"
+
+    const val Uint4 = "uint4"
+
+    const val Int32 = "int32"
+
+    const val Int64 = "int64"
+
+    const val Uint32 = "uint32"
+
+    const val Uint64 = "uint64"
+
+    const val Fp64 = "fp64"
+
+    const val Bool = "bool"
+
+    const val String = "string"
+
+    const val Complex64 = "complex64"
+
+    const val Complex128 = "complex128"
+
     private const val ScanLimit = 4L * 1024L * 1024L
 
     private val OnnxQuantizedOps = listOf(
@@ -39,7 +74,24 @@ object WeightPrecision {
     fun normalize(value: String?): String? = when (value?.trim()?.lowercase()) {
         "fp32", "float32", "f32", "float" -> Fp32
         "fp16", "float16", "f16", "half", "fp16s" -> Fp16
-        "int8", "i8", "uint8", "qint8", "quantized" -> Int8
+        "int8", "i8", "qint8", "quantized" -> Int8
+        "uint8", "u8" -> Uint8
+        "bf16", "bfloat16" -> BFloat16
+        "fp8", "float8", "float8e4m3fn", "float8e4m3fnuz", "float8e5m2", "float8e5m2fnuz" -> Float8
+        "fp4", "float4", "float4e2m1" -> Float4
+        "int4", "i4" -> Int4
+        "uint4", "u4" -> Uint4
+        "int16", "i16" -> Int16
+        "uint16", "u16" -> Uint16
+        "int32", "i32" -> Int32
+        "int64", "i64" -> Int64
+        "uint32", "u32" -> Uint32
+        "uint64", "u64" -> Uint64
+        "fp64", "float64", "f64", "double" -> Fp64
+        "bool", "boolean" -> Bool
+        "string", "str" -> String
+        "complex64" -> Complex64
+        "complex128" -> Complex128
         else -> null
     }
 
@@ -63,10 +115,27 @@ object WeightPrecision {
         // A real ONNX graph carries the weight data types in its initializers.
         if (modelFile.name.endsWith(".onnx", ignoreCase = true)) {
             val info = ModelGraph.inspect(modelFile) ?: return null
-            return when (info.weights) {
+            return when (val weights = info.weights) {
                 ModelGraph.WeightDtype.Float32 -> Fp32
                 ModelGraph.WeightDtype.Float16 -> Fp16
+                ModelGraph.WeightDtype.BFloat16 -> BFloat16
+                ModelGraph.WeightDtype.Float8 -> Float8
+                ModelGraph.WeightDtype.Float4 -> Float4
                 ModelGraph.WeightDtype.Int8 -> Int8
+                ModelGraph.WeightDtype.Uint8 -> Uint8
+                ModelGraph.WeightDtype.Int4 -> Int4
+                ModelGraph.WeightDtype.Uint4 -> Uint4
+                ModelGraph.WeightDtype.Int16 -> Int16
+                ModelGraph.WeightDtype.Uint16 -> Uint16
+                ModelGraph.WeightDtype.Int32 -> Int32
+                ModelGraph.WeightDtype.Int64 -> Int64
+                ModelGraph.WeightDtype.Uint32 -> Uint32
+                ModelGraph.WeightDtype.Uint64 -> Uint64
+                ModelGraph.WeightDtype.Float64 -> Fp64
+                ModelGraph.WeightDtype.Bool -> Bool
+                ModelGraph.WeightDtype.String -> String
+                ModelGraph.WeightDtype.Complex64 -> Complex64
+                ModelGraph.WeightDtype.Complex128 -> Complex128
                 ModelGraph.WeightDtype.Mixed -> null
                 null -> fallbackScan(modelFile)
             }
