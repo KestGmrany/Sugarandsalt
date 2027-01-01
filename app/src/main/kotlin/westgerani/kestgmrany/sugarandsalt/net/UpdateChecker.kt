@@ -63,8 +63,10 @@ object UpdateChecker {
                 if (tag.isEmpty()) continue
                 if (latestTag == null || compareVersions(tag, latestTag) > 0) {
                     latestTag = tag
-                    latestUrl = release.optString("html_url").takeIf { it.startsWith("http") }
-                    latestSize = largestAssetSize(release.optJSONArray("assets"))
+                    val assets = release.optJSONArray("assets")
+                    latestUrl = assetDownloadUrl(assets)
+                        ?: release.optString("html_url").takeIf { it.startsWith("http") }
+                    latestSize = largestAssetSize(assets)
                 }
             }
             if (latestTag == null) {
@@ -85,6 +87,22 @@ object UpdateChecker {
         } finally {
             connection?.disconnect()
         }
+    }
+
+    /**
+     * Direct download link of the APK attached to the release, so the update button starts the
+     * download instead of opening the release web page. Falls back to null when no APK is attached.
+     */
+    private fun assetDownloadUrl(assets: JSONArray?): String? {
+        if (assets == null) return null
+        for (index in 0 until assets.length()) {
+            val asset = assets.optJSONObject(index) ?: continue
+            val name = asset.optString("name")
+            if (!name.endsWith(".apk", ignoreCase = true)) continue
+            val url = asset.optString("browser_download_url")
+            if (url.startsWith("http")) return url
+        }
+        return null
     }
 
     private fun largestAssetSize(assets: JSONArray?): Long? {
