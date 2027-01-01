@@ -129,7 +129,12 @@ object ModelGraph {
     private fun merge(a: WeightDtype?, b: WeightDtype?): WeightDtype? {
         if (b == null) return a
         if (a == null) return b
-        return if (a == b) a else WeightDtype.Mixed
+        if (a == b) return a
+        // Quantized graphs mix int8 weights with float scale / zero-point tensors; report the
+        // quantized dtype instead of falling back to "unknown".
+        if (a == WeightDtype.Int8 || b == WeightDtype.Int8) return WeightDtype.Int8
+        if (a == WeightDtype.Float16 || b == WeightDtype.Float16) return WeightDtype.Float16
+        return WeightDtype.Float32
     }
 
     /**
@@ -254,6 +259,7 @@ object ModelGraph {
         val range = typeRange ?: return null
         var dtype = 1
         var dims = emptyList<Long>()
+        // TypeProto: tensor_type (1) -> TypeProto.Tensor { elem_type (1), shape (2) }.
         i = range.first
         while (i < range.last + 1) {
             val (tag, next) = varint(bytes, i)
@@ -261,17 +267,37 @@ object ModelGraph {
             val wire = (tag and 7).toInt()
             i = next
             when {
-                wire == 0 -> {
-                    val (value, after) = varint(bytes, i)
-                    i = after
-                    if (field == 1) dtype = value.toInt()
-                }
+                wire == 0 -> i = skipVarint(bytes, i)
                 wire == 1 -> i += 8
                 wire == 5 -> i += 4
                 wire == 2 -> {
                     val (len, afterLen) = varint(bytes, i)
                     val stop = (afterLen + len).toInt().coerceAtMost(range.last + 1)
-                    if (field == 2) dims = parseShape(bytes, afterLen, stop)
+                    if (field == 1) {
+                        var j = afterLen
+                        while (j < stop) {
+                            val (tag2, next2) = varint(bytes, j)
+                            val field2 = (tag2 ushr 3).toInt()
+                            val wire2 = (tag2 and 7).toInt()
+                            j = next2
+                            when {
+                                wire2 == 0 -> {
+                                    val (value, after) = varint(bytes, j)
+                                    j = after
+                                    if (field2 == 1) dtype = value.toInt()
+                                }
+                                wire2 == 1 -> j += 8
+                                wire2 == 5 -> j += 4
+                                wire2 == 2 -> {
+                                    val (len2, afterLen2) = varint(bytes, j)
+                                    val stop2 = (afterLen2 + len2).toInt().coerceAtMost(stop)
+                                    if (field2 == 2) dims = parseShape(bytes, afterLen2, stop2)
+                                    j = stop2
+                                }
+                                else -> break
+                            }
+                        }
+                    }
                     i = stop
                 }
                 else -> break
