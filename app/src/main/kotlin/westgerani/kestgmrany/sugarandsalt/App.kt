@@ -156,9 +156,9 @@ fun App(
                 state = state.copy(ignoredUpdateVersion = version)
             },
             offeredVersion = { state.updateOfferedVersion },
-            dismissCountStore = { state.updateDismissCount },
-            rememberDismissState = { version, count ->
-                state = state.copy(updateOfferedVersion = version, updateDismissCount = count)
+            promptCountStore = { state.updatePromptCount },
+            rememberPromptCount = { version, count ->
+                state = state.copy(updateOfferedVersion = version, updatePromptCount = count)
             },
         )
     }
@@ -320,7 +320,9 @@ private fun AppShell(padding: PaddingValues) {
                         } else {
                             ""
                         },
-                        onDismissRequest = { controller.onNotNow() },
+                        onDismissRequest = {
+                            if (controller.ignoreOffered) controller.onIgnoreVersion() else controller.onNotNow()
+                        },
                         onDownload = {
                             val url = haveUpdate.url
                             if (url.isNotBlank() && !downloading) {

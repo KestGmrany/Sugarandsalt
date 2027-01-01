@@ -50,8 +50,8 @@ class UpdateController(
     private val ignoredVersion: () -> String,
     private val rememberIgnoredVersion: (String) -> Unit,
     private val offeredVersion: () -> String,
-    private val dismissCountStore: () -> Int,
-    private val rememberDismissState: (version: String, count: Int) -> Unit,
+    private val promptCountStore: () -> Int,
+    private val rememberPromptCount: (version: String, count: Int) -> Unit,
 ) {
     var state by mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle)
         private set
@@ -62,24 +62,30 @@ class UpdateController(
 
     private var autoCheckDone = false
 
-    /** How many times "not now" was tapped for the version currently being offered. */
-    val dismissCount: Int
-        get() = if (offeredVersion() == stateVersion()) dismissCountStored() else 0
+    /**
+     * How many launches have shown the prompt for the version currently being offered. The
+     * count is persisted, so it keeps growing across process restarts.
+     */
+    val promptCount: Int
+        get() = if (offeredVersion() == stateVersion()) promptCountStored() else 0
 
-    /** True once "not now" was tapped twice: the button becomes "ignore this version". */
+    /**
+     * True on the third launch for the same version: the button turns into "ignore this
+     * version" from then on, and stays that way until the user accepts it or a new one appears.
+     */
     val ignoreOffered: Boolean
-        get() = dismissCount >= DismissCountBeforeIgnore
+        get() = promptCount >= IgnoreAfterLaunches
 
     private fun stateVersion(): String =
         (state as? UpdateCheckState.HaveUpdate)?.latest.orEmpty()
 
-    private fun dismissCountStored(): Int = dismissCountStore()
+    private fun promptCountStored(): Int = promptCountStore()
 
     /** Runs the automatic check once per launch. */
     fun autoCheck() {
         if (autoCheckDone) return
         autoCheckDone = true
-        check(silent = true)
+        check(silent = true, launch = true)
     }
 
     /**
@@ -94,7 +100,7 @@ class UpdateController(
         }
     }
 
-    private fun check(silent: Boolean) {
+    private fun check(silent: Boolean, launch: Boolean = false) {
         if (state is UpdateCheckState.Checking) return
         state = UpdateCheckState.Checking
         val version = currentVersion()
@@ -104,11 +110,20 @@ class UpdateController(
                 is UpdateCheckResult.Available -> {
                     val latest = result.latest
                     state = UpdateCheckState.HaveUpdate(latest, result.url, result.packageSize)
-                    if (offeredVersion() != latest) {
-                        rememberDismissState(latest, 0)
+                    val sameVersion = offeredVersion() == latest
+                    if (!sameVersion) {
+                        // A new version starts its own count from zero.
+                        rememberPromptCount(latest, 0)
                     }
                     val ignored = latest == ignoredVersion()
-                    if (!silent || !ignored) showDialog = true
+                    if (!silent || !ignored) {
+                        if (launch) {
+                            // Only an automatic launch prompt advances the count, so a manual
+                            // check from the settings row cannot push the button to "ignore".
+                            rememberPromptCount(latest, if (sameVersion) promptCount + 1 else 1)
+                        }
+                        showDialog = true
+                    }
                 }
                 is UpdateCheckResult.Latest -> state = UpdateCheckState.UpToDate
                 is UpdateCheckResult.Failed -> state = UpdateCheckState.Failed(result.reason)
@@ -116,14 +131,16 @@ class UpdateController(
         }
     }
 
-    /** The "not now" action: the second tap turns into ignoring the offered version. */
+    /** "Not now": just close it, the next launch prompts again. */
     fun onNotNow() {
-        val version = stateVersion()
         showDialog = false
-        if (version.isEmpty()) return
-        val next = dismissCount + 1
-        rememberDismissState(version, next)
-        if (next >= DismissCountBeforeIgnore) rememberIgnoredVersion(version)
+    }
+
+    /** "Ignore this version": stop the automatic prompt until a newer release shows up. */
+    fun onIgnoreVersion() {
+        showDialog = false
+        val version = stateVersion()
+        if (version.isNotEmpty()) rememberIgnoredVersion(version)
     }
 
     fun dismissDialog() {
@@ -136,11 +153,11 @@ class UpdateController(
 
     fun onDownloadFinished() {
         state = UpdateCheckState.Idle
-        rememberDismissState("", 0)
+        rememberPromptCount("", 0)
     }
 
     companion object {
-        /** "Not now" twice, then the button turns into "ignore this version". */
-        const val DismissCountBeforeIgnore = 2
+        /** The third launch for the same version turns the button into "ignore this version". */
+        const val IgnoreAfterLaunches = 3
     }
 }

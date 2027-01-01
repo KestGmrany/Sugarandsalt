@@ -83,11 +83,11 @@ data class State(
     /** Release version the user asked not to be prompted about again. */
     val ignoredUpdateVersion: String = "",
 
-    /** Version the "not now" counter below refers to. */
+    /** Version the prompt counter below refers to. */
     val updateOfferedVersion: String = "",
 
-    /** How many times "not now" was tapped for [updateOfferedVersion]. */
-    val updateDismissCount: Int = 0,
+    /** How many launches have prompted for [updateOfferedVersion]. */
+    val updatePromptCount: Int = 0,
 
     val language: Int = 0,
 )
