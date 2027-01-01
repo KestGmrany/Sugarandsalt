@@ -162,7 +162,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
 import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
-import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
@@ -1101,13 +1100,6 @@ fun HomePage(
                                             segmentClosing = false
                                             segmentRunning = true
                                             segmentSource = shownBitmap
-                                            if (appState.upscaleBackend == UpscaleBackend.Xnnpack.ordinal) {
-                                                Toast.makeText(
-                                                    context,
-                                                    context.getString(R.string.segment_xnnpack_fallback),
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
-                                            }
                                         }
                                         else -> runToken += 1
                                     }

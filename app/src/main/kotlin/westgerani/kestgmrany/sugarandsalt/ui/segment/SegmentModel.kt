@@ -25,6 +25,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import westgerani.kestgmrany.sugarandsalt.data.MattingSpec
+import westgerani.kestgmrany.sugarandsalt.diagnostics.DiagLog
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleBackend
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.upscale.onnx.buildOnnxSessionOptions
@@ -64,6 +65,18 @@ class SegmentModel(
         val width = shape.getOrNull(3) ?: 0L
         if (height in 1..8192 && width in 1..8192 && height == width) height.toInt() else null
     }.getOrNull()
+
+    init {
+        // The matting graph cannot run on XNNPACK (its MaxPool nodes use ceil mode and dynamic
+        // shapes), so it always stays on the CPU provider. Note it once per session for the log.
+        if (config.backend == UpscaleBackend.Xnnpack) {
+            DiagLog.event(
+                "onnx",
+                "matting model runs on the CPU provider (XNNPACK is not supported) " +
+                    "model=${File(modelPath).name}",
+            )
+        }
+    }
 
     suspend fun segment(source: Bitmap, onProgress: (Float) -> Unit = {}): SegmentSubject? =
         withContext(Dispatchers.Default) {
