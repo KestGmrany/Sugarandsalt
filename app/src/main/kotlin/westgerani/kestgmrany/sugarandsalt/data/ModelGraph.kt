@@ -105,6 +105,15 @@ object ModelGraph {
                                 initializers++
                             }
                         }
+                        1 -> { // node (NodeProto): Constant nodes carry the weights
+                            if (initializers < MAX_INITIALIZERS) {
+                                val dtype = parseConstantNode(bytes, afterLen, stop)
+                                if (dtype != null) {
+                                    weights = merge(weights, dtype)
+                                    initializers++
+                                }
+                            }
+                        }
                         11 -> { // input ValueInfoProto (first one is the model input)
                             if (input == null) input = parseInput(bytes, afterLen, stop)
                         }
@@ -121,6 +130,70 @@ object ModelGraph {
         if (b == null) return a
         if (a == null) return b
         return if (a == b) a else WeightDtype.Mixed
+    }
+
+    /**
+     * NodeProto: op_type (4), attribute (5). Constant stores its data in a value tensor
+     * attribute (AttributeProto: name (1), tensor (5)). Returns the tensor dtype when the node is
+     * a Constant with a value tensor, null otherwise.
+     */
+    private fun parseConstantNode(bytes: ByteArray, start: Int, end: Int): WeightDtype? {
+        var i = start
+        var op = ""
+        var dtype: WeightDtype? = null
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    when (field) {
+                        4 -> op = bytes.decodeToString(afterLen, stop)
+                        5 -> if (dtype == null) dtype = parseConstantAttribute(bytes, afterLen, stop)
+                    }
+                    i = stop
+                }
+                else -> return null
+            }
+        }
+        return if (op == "Constant") dtype else null
+    }
+
+    /** AttributeProto: name (1), tensor value (5). */
+    private fun parseConstantAttribute(bytes: ByteArray, start: Int, end: Int): WeightDtype? {
+        var i = start
+        var name = ""
+        var tensorRange: IntRange? = null
+        while (i < end) {
+            val (tag, next) = varint(bytes, i)
+            val field = (tag ushr 3).toInt()
+            val wire = (tag and 7).toInt()
+            i = next
+            when {
+                wire == 0 -> i = skipVarint(bytes, i)
+                wire == 1 -> i += 8
+                wire == 5 -> i += 4
+                wire == 2 -> {
+                    val (len, afterLen) = varint(bytes, i)
+                    val stop = (afterLen + len).toInt().coerceAtMost(end)
+                    when (field) {
+                        1 -> name = bytes.decodeToString(afterLen, stop)
+                        5 -> tensorRange = afterLen..stop
+                    }
+                    i = stop
+                }
+                else -> return null
+            }
+        }
+        if (name != "value") return null
+        val range = tensorRange ?: return null
+        return parseTensorDtype(bytes, range.first, range.last)
     }
 
     /** TensorProto.data_type: 1 float32, 2 uint8, 3 int8, 10 float16, 16 bfloat16. */
