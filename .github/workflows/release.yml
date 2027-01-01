@@ -27,9 +27,10 @@ jobs:
 
       - name: Install NDK, CMake and SDK platforms
         run: |
-          # setup-android@v4 runs on Node 24, puts sdkmanager on PATH and ships cmdline-tools 20.0.
+          # setup-android@v4 runs on Node 24 and ships cmdline-tools 22.0.
+          # The Google SDK repo has no cmake;4.5.2, so pin the newest cmake available (4.4.5).
           yes | sdkmanager --licenses > /dev/null
-          sdkmanager --install "ndk;30.0.16248370" "cmake;4.5.2" "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager --install "ndk;30.0.16248370" "cmake;4.4.5" "platforms;android-37.2" "build-tools;37.0.0"
           sdkmanager --version
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
 
