@@ -25,14 +25,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.defaultMinSize
-import top.yukonga.miuix.kmp.squircle.squircleClip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -157,40 +155,37 @@ fun UpdateAvailableDialog(
                         )
                     }
                 } else {
-                    // While downloading the two buttons collapse into one. It is the very same
-                    // GlassDialogButton as the "got it" button; the progress is painted as a fill
-                    // that grows from the left inside the button's own squircle clip, so the shape
-                    // and metrics stay the component's.
+                    // While downloading the two buttons collapse into one ProgressButton, the
+                    // same miuix widget InstallerX uses: a squircle track with the primary fill
+                    // growing from the left, and the percent as its label.
                     val fraction = progress / 100f
-                    val accent = MiuixTheme.colorScheme.primary
-                    val labelColor = if (fraction >= 0.5f) {
-                        MiuixTheme.colorScheme.onPrimary
+                    val tonal = GlassDialogButtonDefaults.buttonColors(GlassDialogButtonRole.Normal)
+                    val labelColor = if (fraction < 0.45f) {
+                        tonal.contentColor
                     } else {
-                        MiuixTheme.colorScheme.primary
+                        MiuixTheme.colorScheme.onPrimary
                     }
-                    Box(modifier = Modifier.weight(1f)) {
-                        GlassDialogButton(
-                            onClick = {},
-                            modifier = Modifier.fillMaxWidth(),
-                            role = GlassDialogButtonRole.Primary,
-                        ) {
-                            Text(
-                                text = "$progress%",
-                                style = MiuixTheme.textStyles.button,
-                                color = labelColor,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .squircleClip(GlassDialogButtonDefaults.CornerRadius)
-                                .drawBehind {
-                                    drawRect(
-                                        color = accent,
-                                        size = size.copy(width = size.width * fraction),
-                                    )
-                                },
+                    ProgressButton(
+                        progress = fraction,
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.weight(1f),
+                        colors = ProgressButtonDefaults.progressButtonColors(
+                            trackColor = tonal.color,
+                            progressColor = MiuixTheme.colorScheme.primary,
+                            contentColor = labelColor,
+                            // Disabled keeps the button non clickable; carry the live colours
+                            // over so the bar and label do not fade out while downloading.
+                            disabledTrackColor = tonal.color,
+                            disabledProgressColor = MiuixTheme.colorScheme.primary,
+                            disabledContentColor = labelColor,
+                        ),
+                    ) {
+                        Text(
+                            text = "$progress%",
+                            style = MiuixTheme.textStyles.button,
+                            color = labelColor,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
