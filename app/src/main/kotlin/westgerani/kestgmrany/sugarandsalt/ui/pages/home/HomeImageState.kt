@@ -34,8 +34,6 @@ class HomeImageState {
     var mimeType by mutableStateOf<String?>(null)
     var mattingBase by mutableStateOf<Bitmap?>(null)
     var originalBitmap by mutableStateOf<Bitmap?>(null)
-    /** Result kept while the image is undone, so Redo can restore it. */
-    var redoBitmap by mutableStateOf<Bitmap?>(null)
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }

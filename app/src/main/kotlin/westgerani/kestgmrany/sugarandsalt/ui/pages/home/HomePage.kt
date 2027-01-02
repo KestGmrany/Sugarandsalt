@@ -298,9 +298,6 @@ fun HomePage(
     var showModelMenu by remember { mutableStateOf(false) }
     // 0 = upscale, 1 = downscale. Owned here so the bottom bar can swap with the tab.
     var homeTab by remember { mutableIntStateOf(0) }
-    // Downscale preview: factor k (1..16). The image is really resampled to 1/k resolution and
-    // shown scaled back up, so the blur is missing detail rather than a blur filter.
-    var downscaleFactor by remember { mutableFloatStateOf(1f) }
     val modelMenuOnTop by remember(navScope) { computedStateOf { navScope.relativeDepth == 0f } }
     LaunchedEffect(modelMenuOnTop) {
         if (modelMenuOnTop && modelsLoaded) modelsRefresh++
@@ -669,20 +666,15 @@ fun HomePage(
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var shownSource by remember { mutableStateOf<String?>(null) }
-    // Downscaled preview of the shown bitmap. Recomputes only when the factor (rounded to whole
-    // steps) or the source bitmap changes; runs on the default dispatcher off the UI path.
-    val downscalePreview = remember(shownBitmap, downscaleFactor) {
-        val source = shownBitmap
-        if (source == null || downscaleFactor <= 1.01f) {
-            null
+    // Cutout edit view: once a cutout result is ready, the "edit" tab hides the photo behind it and
+    // shows the isolated subject on a plain surface instead.
+    val editingCutout = homeTab == 1 && segmentResult != null
+    val editFade = remember { Animatable(0f) }
+    LaunchedEffect(editingCutout) {
+        if (editingCutout) {
+            editFade.animateTo(1f, tween(ImageFadeMillis, easing = LinearEasing))
         } else {
-            val k = downscaleFactor.roundToInt().coerceIn(2, 16)
-            val sw = max(1, source.width / k)
-            val sh = max(1, source.height / k)
-            val small = Bitmap.createScaledBitmap(source, sw, sh, true)
-            // Scale back up to the original size so the layout doesn't jump; bilinear upsample of
-            // a low-res bitmap is the visible "lower resolution" look.
-            Bitmap.createScaledBitmap(small, source.width, source.height, true)
+            editFade.animateTo(0f, tween(ImageFadeMillis, easing = LinearEasing))
         }
     }
     val segmentModel = remember(models, selectedModel, selectedVariant) {
@@ -696,8 +688,6 @@ fun HomePage(
     var undoRequest by remember { mutableIntStateOf(0) }
     var undoSwap by remember { mutableStateOf(false) }
     var undoOverlay by remember { mutableStateOf<Bitmap?>(null) }
-    var redoRequest by remember { mutableIntStateOf(0) }
-    var redoSwap by remember { mutableStateOf(false) }
     val undoAlpha = remember { Animatable(0f) }
     LaunchedEffect(undoRequest) {
         if (undoRequest == 0) return@LaunchedEffect
@@ -711,27 +701,12 @@ fun HomePage(
         undoAlpha.snapTo(1f)
         undoOverlay = shownBitmap
         undoSwap = true
-        // Keep the processed result so Redo can put it back after this undo.
-        imageState.redoBitmap = shownBitmap ?: imageState.bitmap
         imageState.bitmap = original
         imageState.revealed = false
         imageState.processed = false
         undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
         undoOverlay = null
         imageState.mattingBase = null
-    }
-    LaunchedEffect(redoRequest) {
-        if (redoRequest == 0) return@LaunchedEffect
-        val redone = imageState.redoBitmap ?: return@LaunchedEffect
-        undoAlpha.snapTo(1f)
-        undoOverlay = shownBitmap
-        redoSwap = true
-        imageState.bitmap = redone
-        imageState.revealed = true
-        imageState.processed = true
-        imageState.redoBitmap = null
-        undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
-        undoOverlay = null
     }
     var shownPick by remember { mutableIntStateOf(0) }
     LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
@@ -744,7 +719,6 @@ fun HomePage(
             shownBitmap = null
             shownSource = null
             imageState.originalBitmap = null
-            imageState.redoBitmap = null
             imageState.mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
@@ -752,9 +726,8 @@ fun HomePage(
             return@LaunchedEffect
         }
         val ratio = target.width.toFloat() / target.height
-        if (undoSwap || redoSwap) {
+        if (undoSwap) {
             undoSwap = false
-            redoSwap = false
             shownBitmap = target
             shownSource = sceneSource
             sceneRatio.snapTo(ratio)
@@ -800,7 +773,6 @@ fun HomePage(
             // Switched from the processing list with an already decoded bitmap: show it at once
             // instead of morphing the aspect ratio, so the image never flashes the previous one.
             imageState.mattingBase = null
-            imageState.redoBitmap = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             shownBitmap = target
@@ -815,7 +787,6 @@ fun HomePage(
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (repick || sceneSource != shownSource) {
             imageState.mattingBase = null
-            imageState.redoBitmap = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
@@ -870,8 +841,6 @@ fun HomePage(
                 onSelectTab = { homeTab = it },
                 canRemove = imageState.uri != null,
                 ready = modelsLoaded,
-                canRedo = imageState.redoBitmap != null,
-                onRedo = { redoRequest += 1 },
                 onRemove = {
                     pendingDialog = PendingDialog.Delete
                     toolbarVisible = false
@@ -952,7 +921,11 @@ fun HomePage(
                                     .graphicsLayer { alpha = scenePlaceholder.value },
                             )
                             imageState.mattingBase?.let { base ->
-                                Box(modifier = Modifier.fillMaxSize()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer { alpha = 1f - editFade.value },
+                                ) {
                                     Image(
                                         bitmap = base.asImageBitmap(),
                                         contentDescription = null,
@@ -970,7 +943,7 @@ fun HomePage(
                                 }
                             }
                             Image(
-                                bitmap = (if (homeTab == 1) downscalePreview ?: bitmap else bitmap).asImageBitmap(),
+                                bitmap = bitmap.asImageBitmap(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 colorFilter = if (mattingBright.value > 0.001f) {
@@ -984,10 +957,23 @@ fun HomePage(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
-                                        alpha = sceneAlpha.value
+                                        alpha = sceneAlpha.value * (1f - editFade.value)
                                         clip = true
                                     },
                             )
+                            segmentResult?.takeIf { editFade.value > 0.001f }?.let { subject ->
+                                Image(
+                                    bitmap = subject.asImageBitmap(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            alpha = editFade.value
+                                            clip = true
+                                        },
+                                )
+                            }
                             undoOverlay?.let { overlay ->
                                 Image(
                                     bitmap = overlay.asImageBitmap(),
@@ -1011,7 +997,9 @@ fun HomePage(
                                     model = segmentModel,
                                     config = appState.toUpscaleConfig(),
                                     closing = segmentClosing,
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer { alpha = 1f - editFade.value },
                                     onResult = { result ->
                                         segmentResult = result
                                         segmentRunning = false
@@ -1154,39 +1142,6 @@ fun HomePage(
                                 }
                             }
                         }
-                    }
-                }
-            }
-            AnimatedVisibility(
-                visible = homeTab == 1,
-                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeIn(tween(ToolbarShiftMillis)),
-                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeOut(tween(ToolbarShiftMillis)),
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(bottom = 32.dp)
-                        .padding(horizontal = 24.dp)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "降分辨率 ×${downscaleFactor.roundToInt()}",
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurface,
-                        )
-                        Slider(
-                            value = downscaleFactor,
-                            onValueChange = { downscaleFactor = it },
-                            valueRange = 1f..16f,
-                            steps = 14,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                        )
                     }
                 }
             }
@@ -1510,8 +1465,6 @@ private fun HomeTopBar(
     onSelectTab: (Int) -> Unit,
     canRemove: Boolean,
     ready: Boolean,
-    canRedo: Boolean,
-    onRedo: () -> Unit,
     onRemove: () -> Unit,
     processed: Boolean,
     onSave: () -> Unit,
@@ -1645,17 +1598,17 @@ private fun HomeTopBar(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     GlassTipIconButton(
-                        onClick = onRedo,
+                        onClick = { },
                         tooltip = stringResource(R.string.home_redo),
                         size = GlassTopAppBarDefaults.ButtonSize,
-                        enabled = canRedo,
+                        enabled = false,
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.Redo.toImageVector(),
                             contentDescription = stringResource(R.string.home_redo),
                             modifier = Modifier
                                 .size(28.dp)
-                                .alpha(if (canRedo) 1f else 0.38f),
+                                .alpha(0.38f),
                         )
                     }
                 }
