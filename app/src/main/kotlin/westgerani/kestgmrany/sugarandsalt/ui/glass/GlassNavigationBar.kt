@@ -170,10 +170,10 @@ object GlassNavigationBarDefaults {
     val IconSize: Dp = 25.dp
 
     /** Caption size in dp. */
-    val LabelSize: Dp = 11.dp
+    val LabelSize: Dp = 14.dp
 
     /** Caption size used when the system font scale reaches 1.6. */
-    val LargeLabelSize: Dp = 16.dp
+    val LargeLabelSize: Dp = 18.dp
 
     /** Space above and below each icon-and-caption group. */
     val ContentPaddingVertical: Dp = 6.dp
