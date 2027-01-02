@@ -72,6 +72,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -683,15 +685,18 @@ fun HomePage(
     // Cutout edit view: once a cutout result is ready, the "edit" tab hides the photo behind it and
     // shows the isolated subject on a plain surface instead.
     val editingCutout = homeTab == 1 && segmentResult != null
-    // The upscaler's second tab is a details tab: it shows the facts and hides the photo. The
-    // matting model keeps the cutout editor view on that tab instead.
-    val detailsTab = homeTab == 1 && !mattingModel
-    val detailsHide = remember { Animatable(0f) }
-    LaunchedEffect(detailsTab) {
-        if (detailsTab) {
-            detailsHide.animateTo(1f, tween(ImageFadeMillis, easing = LinearEasing))
-        } else {
-            detailsHide.animateTo(0f, tween(ImageFadeMillis, easing = LinearEasing))
+    // Upscaler tabs are pages of a HorizontalPager, like the Miuix example app: swiping and the
+    // tab bar stay in sync. The matting model keeps its own cutout editor view instead.
+    val detailsPagerState = rememberPagerState(pageCount = { 2 })
+    LaunchedEffect(homeTab) {
+        if (!mattingModel && detailsPagerState.currentPage != homeTab) {
+            detailsPagerState.animateScrollToPage(homeTab)
+        }
+    }
+    LaunchedEffect(detailsPagerState) {
+        if (mattingModel) return@LaunchedEffect
+        snapshotFlow { detailsPagerState.settledPage }.collect { page ->
+            if (homeTab != page) homeTab = page
         }
     }
     val editFade = remember { Animatable(0f) }
@@ -904,144 +909,168 @@ fun HomePage(
                     .fillMaxSize()
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .clipToBounds()
-                        .graphicsLayer { alpha = 1f - detailsHide.value },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AnimatedVisibility(
-                        visible = shownBitmap == null,
-                        enter = fadeIn(tween(ImageFadeMillis)),
-                        exit = fadeOut(tween(ImageFadeMillis)),
+                val photoPage: @Composable () -> Unit = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding)
+                            .clipToBounds(),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        AnimatedVisibility(
+                            visible = shownBitmap == null,
+                            enter = fadeIn(tween(ImageFadeMillis)),
+                            exit = fadeOut(tween(ImageFadeMillis)),
                         ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.size(96.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.home_no_image),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.size(96.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_no_image),
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
                         }
-                    }
-                    shownBitmap?.let { bitmap ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(sceneRatio.value),
-                        ) {
+                        shownBitmap?.let { bitmap ->
                             Box(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(MiuixTheme.colorScheme.surfaceContainer)
-                                    .graphicsLayer { alpha = scenePlaceholder.value },
-                            )
-                            imageState.mattingBase?.let { base ->
+                                    .fillMaxWidth()
+                                    .aspectRatio(sceneRatio.value),
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .graphicsLayer { alpha = 1f - editFade.value },
-                                ) {
+                                        .background(MiuixTheme.colorScheme.surfaceContainer)
+                                        .graphicsLayer { alpha = scenePlaceholder.value },
+                                )
+                                imageState.mattingBase?.let { base ->
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer { alpha = 1f - editFade.value },
+                                    ) {
+                                        Image(
+                                            bitmap = base.asImageBitmap(),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .graphicsLayer { clip = true },
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .graphicsLayer { alpha = mattingDim.value }
+                                                .background(Color.Black.copy(alpha = 0.6f)),
+                                        )
+                                    }
+                                }
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    colorFilter = if (mattingBright.value > 0.001f) {
+                                        val scale = 1f + MattingBrightGain * mattingBright.value
+                                        ColorFilter.colorMatrix(
+                                            ColorMatrix().apply { setToScale(scale, scale, scale, 1f) },
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            alpha = sceneAlpha.value * (1f - editFade.value)
+                                            clip = true
+                                        },
+                                )
+                                segmentResult?.takeIf { editFade.value > 0.001f }?.let { subject ->
                                     Image(
-                                        bitmap = base.asImageBitmap(),
+                                        bitmap = subject.asImageBitmap(),
                                         contentDescription = null,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .graphicsLayer { clip = true },
+                                            .graphicsLayer {
+                                                alpha = editFade.value
+                                                clip = true
+                                            },
                                     )
-                                    Box(
+                                }
+                                undoOverlay?.let { overlay ->
+                                    Image(
+                                        bitmap = overlay.asImageBitmap(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .graphicsLayer { alpha = mattingDim.value }
-                                            .background(Color.Black.copy(alpha = 0.6f)),
+                                            .graphicsLayer {
+                                                alpha = undoAlpha.value
+                                                clip = true
+                                            },
+                                    )
+                                }
+                                SegmentProcessingOverlay(
+                                    active = running || processingPresence.value > 0.001f,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                segmentSource?.let { source ->
+                                    SegmentOverlay(
+                                        source = source,
+                                        model = segmentModel,
+                                        config = appState.toUpscaleConfig(),
+                                        closing = segmentClosing,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer { alpha = 1f - editFade.value },
+                                        onResult = { result ->
+                                            segmentResult = result
+                                            segmentRunning = false
+                                        },
+                                        onClosed = {
+                                            segmentSource = null
+                                            segmentClosing = false
+                                            segmentRunning = false
+                                        },
+                                        onDismiss = {
+                                            segmentRunning = false
+                                            segmentClosing = false
+                                            segmentSource = null
+                                        },
                                     )
                                 }
                             }
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                colorFilter = if (mattingBright.value > 0.001f) {
-                                    val scale = 1f + MattingBrightGain * mattingBright.value
-                                    ColorFilter.colorMatrix(
-                                        ColorMatrix().apply { setToScale(scale, scale, scale, 1f) },
-                                    )
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        alpha = sceneAlpha.value * (1f - editFade.value)
-                                        clip = true
-                                    },
+                        }
+                    }
+                }
+                if (mattingModel) {
+                    photoPage()
+                } else {
+                    HorizontalPager(
+                        state = detailsPagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.Top,
+                    ) { page ->
+                        if (page == 0) {
+                            photoPage()
+                        } else {
+                            HomeDetailsPanel(
+                                backdrop = backdrop,
+                                original = imageState.originalBitmap,
+                                originalBytes = imageState.originalBytes,
+                                result = segmentResult ?: imageState.bitmap.takeIf { imageState.processed },
+                                mimeType = imageState.mimeType,
+                                title = imageTitle,
+                                modifier = Modifier.padding(contentPadding),
                             )
-                            segmentResult?.takeIf { editFade.value > 0.001f }?.let { subject ->
-                                Image(
-                                    bitmap = subject.asImageBitmap(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            alpha = editFade.value
-                                            clip = true
-                                        },
-                                )
-                            }
-                            undoOverlay?.let { overlay ->
-                                Image(
-                                    bitmap = overlay.asImageBitmap(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            alpha = undoAlpha.value
-                                            clip = true
-                                        },
-                                )
-                            }
-                            SegmentProcessingOverlay(
-                                active = running || processingPresence.value > 0.001f,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            segmentSource?.let { source ->
-                                SegmentOverlay(
-                                    source = source,
-                                    model = segmentModel,
-                                    config = appState.toUpscaleConfig(),
-                                    closing = segmentClosing,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer { alpha = 1f - editFade.value },
-                                    onResult = { result ->
-                                        segmentResult = result
-                                        segmentRunning = false
-                                    },
-                                    onClosed = {
-                                        segmentSource = null
-                                        segmentClosing = false
-                                        segmentRunning = false
-                                    },
-                                    onDismiss = {
-                                        segmentRunning = false
-                                        segmentClosing = false
-                                        segmentSource = null
-                                    },
-                                )
-                            }
                         }
                     }
                 }
@@ -1170,23 +1199,6 @@ fun HomePage(
                         }
                     }
                 }
-            }
-            AnimatedVisibility(
-                visible = detailsTab,
-                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeIn(tween(ToolbarShiftMillis)),
-                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
-                    fadeOut(tween(ToolbarShiftMillis)),
-                modifier = Modifier.align(Alignment.Center),
-            ) {
-                HomeDetailsPanel(
-                    backdrop = backdrop,
-                    original = imageState.originalBitmap,
-                    originalBytes = imageState.originalBytes,
-                    result = segmentResult ?: imageState.bitmap.takeIf { imageState.processed },
-                    mimeType = imageState.mimeType,
-                    title = imageTitle,
-                )
             }
             TopLayer {
                 GlassIconDropdownMenu(
@@ -1506,13 +1518,14 @@ private fun HomeDetailsPanel(
     result: Bitmap?,
     mimeType: String?,
     title: String?,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val format = remember(mimeType) {
         mimeType?.substringAfter('/', missingDelimiterValue = "")?.uppercase()?.takeIf { it.isNotEmpty() }
     }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
