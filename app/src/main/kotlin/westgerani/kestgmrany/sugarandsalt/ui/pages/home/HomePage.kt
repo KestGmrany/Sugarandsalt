@@ -709,14 +709,21 @@ fun HomePage(
     // tab bar stay in sync. The matting model keeps its own cutout editor view instead.
     val detailsPagerState = rememberPagerState(pageCount = { 2 })
     LaunchedEffect(homeTab) {
-        if (!mattingModel && detailsPagerState.currentPage != homeTab) {
+        if (detailsPagerState.currentPage != homeTab) {
             detailsPagerState.animateScrollToPage(homeTab)
         }
     }
     LaunchedEffect(detailsPagerState) {
-        if (mattingModel) return@LaunchedEffect
         snapshotFlow { detailsPagerState.currentPage }.collect { page ->
             if (homeTab != page) homeTab = page
+        }
+    }
+    // Leaving the cutout page after it finished: drop the overlay source so returning does not
+    // mount the SegmentOverlay again and re-run the inference for an already computed result.
+    LaunchedEffect(detailsPagerState.currentPage, segmentResult) {
+        if (mattingModel && detailsPagerState.currentPage != 0 && segmentResult != null) {
+            segmentSource = null
+            segmentClosing = false
         }
     }
     val editFade = remember { Animatable(0f) }
@@ -929,7 +936,7 @@ fun HomePage(
                     .fillMaxSize()
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
-                val photoPage: @Composable () -> Unit = {
+                val photoPage: @Composable (Boolean) -> Unit = { showOverlay ->
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1038,11 +1045,13 @@ fun HomePage(
                                             },
                                     )
                                 }
-                                SegmentProcessingOverlay(
-                                    active = running || processingPresence.value > 0.001f,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                segmentSource?.let { source ->
+                                if (showOverlay) {
+                                    SegmentProcessingOverlay(
+                                        active = running || processingPresence.value > 0.001f,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                if (showOverlay) segmentSource?.let { source ->
                                     SegmentOverlay(
                                         source = source,
                                         model = segmentModel,
@@ -1071,28 +1080,26 @@ fun HomePage(
                         }
                     }
                 }
-                if (mattingModel) {
-                    photoPage()
-                } else {
-                    HorizontalPager(
-                        state = detailsPagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.Top,
-                    ) { page ->
-                        if (page == 0) {
-                            photoPage()
-                        } else {
-                            HomeDetailsPanel(
-                                backdrop = backdrop,
-                                original = imageState.originalBitmap,
-                                originalBytes = imageState.originalBytes,
-                                result = segmentResult ?: imageState.bitmap.takeIf { imageState.processed },
-                                mimeType = imageState.mimeType,
-                                outputFormat = effectiveFormat,
-                                outputQuality = appState.outputQuality,
-                                modifier = Modifier.padding(contentPadding),
-                            )
-                        }
+                HorizontalPager(
+                    state = detailsPagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.Top,
+                ) { page ->
+                    if (mattingModel || page == 0) {
+                        // Matting keeps the cutout editor on page 1 instead of the details panel;
+                        // only the visible page may host the cutout overlay.
+                        photoPage(page == detailsPagerState.currentPage)
+                    } else {
+                        HomeDetailsPanel(
+                            backdrop = backdrop,
+                            original = imageState.originalBitmap,
+                            originalBytes = imageState.originalBytes,
+                            result = segmentResult ?: imageState.bitmap.takeIf { imageState.processed },
+                            mimeType = imageState.mimeType,
+                            outputFormat = effectiveFormat,
+                            outputQuality = appState.outputQuality,
+                            modifier = Modifier.padding(contentPadding),
+                        )
                     }
                 }
             }
