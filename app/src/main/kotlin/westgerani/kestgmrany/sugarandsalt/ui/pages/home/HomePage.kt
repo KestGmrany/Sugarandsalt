@@ -44,6 +44,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.pow
 import kotlin.math.sin
 import androidx.compose.animation.core.tween
@@ -120,6 +122,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -292,6 +295,9 @@ fun HomePage(
     var showModelMenu by remember { mutableStateOf(false) }
     // 0 = upscale, 1 = downscale. Owned here so the bottom bar can swap with the tab.
     var homeTab by remember { mutableIntStateOf(0) }
+    // Downscale preview: factor k (1..16). The image is really resampled to 1/k resolution and
+    // shown scaled back up, so the blur is missing detail rather than a blur filter.
+    var downscaleFactor by remember { mutableFloatStateOf(1f) }
     val modelMenuOnTop by remember(navScope) { computedStateOf { navScope.relativeDepth == 0f } }
     LaunchedEffect(modelMenuOnTop) {
         if (modelMenuOnTop && modelsLoaded) modelsRefresh++
@@ -660,6 +666,22 @@ fun HomePage(
     val sceneSource = imageState.decodedUri?.toString()
     var shownBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var shownSource by remember { mutableStateOf<String?>(null) }
+    // Downscaled preview of the shown bitmap. Recomputes only when the factor (rounded to whole
+    // steps) or the source bitmap changes; runs on the default dispatcher off the UI path.
+    val downscalePreview = remember(shownBitmap, downscaleFactor) {
+        val source = shownBitmap
+        if (source == null || downscaleFactor <= 1.01f) {
+            null
+        } else {
+            val k = downscaleFactor.roundToInt().coerceIn(2, 16)
+            val sw = max(1, source.width / k)
+            val sh = max(1, source.height / k)
+            val small = Bitmap.createScaledBitmap(source, sw, sh, true)
+            // Scale back up to the original size so the layout doesn't jump; bilinear upsample of
+            // a low-res bitmap is the visible "lower resolution" look.
+            Bitmap.createScaledBitmap(small, source.width, source.height, true)
+        }
+    }
     val segmentModel = remember(models, selectedModel, selectedVariant) {
         models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant)?.takeIf { it.isMatting }
             ?: models.asSequence().flatMap { it.models.asSequence() }.firstOrNull { it.isMatting }
@@ -900,7 +922,7 @@ fun HomePage(
                                 }
                             }
                             Image(
-                                bitmap = bitmap.asImageBitmap(),
+                                bitmap = (if (homeTab == 1) downscalePreview ?: bitmap else bitmap).asImageBitmap(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 colorFilter = if (mattingBright.value > 0.001f) {
@@ -1144,6 +1166,39 @@ fun HomePage(
                                 }
                             }
                         }
+                    }
+                }
+            }
+            AnimatedVisibility(
+                visible = homeTab == 1,
+                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeIn(tween(ToolbarShiftMillis)),
+                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeOut(tween(ToolbarShiftMillis)),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(bottom = 32.dp)
+                        .padding(horizontal = 24.dp)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "降分辨率 ×${downscaleFactor.roundToInt()}",
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                        Slider(
+                            value = downscaleFactor,
+                            onValueChange = { downscaleFactor = it },
+                            valueRange = 1f..16f,
+                            steps = 14,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                        )
                     }
                 }
             }
