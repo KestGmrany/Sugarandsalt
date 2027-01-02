@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
@@ -44,6 +45,9 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassShadow
+import top.yukonga.miuix.kmp.material.GlassShadows
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -91,6 +95,8 @@ fun GlassTipIconButton(
             },
         ) {
             val slotProgress = LocalTopBarButtonProgress.current
+            val density = LocalDensity.current
+            val shadowOutsets = remember(density) { with(density) { barTransitionOutsets(GlassShadows.Regular) } }
             val toggleModifier = if (slotProgress != null) {
                 Modifier.graphicsLayer {
                     val value = slotProgress.value.coerceIn(0f, 1f)
@@ -99,7 +105,7 @@ fun GlassTipIconButton(
                     scaleY = scale
                     val blur = ((1f - value) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
                     renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
-                    outsets = if (value < 1f) LayerOutsets(left = 24.dp, top = 24.dp, right = 24.dp, bottom = 24.dp) else LayerOutsets.Zero
+                    outsets = if (value < 1f) shadowOutsets else LayerOutsets.Zero
                 }
             } else {
                 Modifier
@@ -171,9 +177,10 @@ fun AdaptiveDropdownPreference(
 
 /**
  * Miuix's GlassTopAppBar button-slot toggle (copied because the original is private to
- * Miuix's GlassTopAppBar). Mirrors `showAlternateButtons`: the regular and alternate slots
- * swap with a spring-driven scale (0.6 -> 1) and self-blur (18dp -> 0); the leaving slot
- * keeps its layout space so the bar does not jump, and taps during the swap are swallowed.
+ * Miuix's GlassTopAppBar). Mirrors `showAlternateButtons`: the slot fades with a spring-driven
+ * alpha and reserves outsets for the self-blur, while GlassTipIconButton applies the scale
+ * (0.6 -> 1) and self-blur (18dp -> 0) itself. The leaving slot keeps its layout space so the
+ * bar does not jump, and taps during the swap are swallowed.
  */
 @Composable
 fun ToggleTopBarButtonSlot(
@@ -221,14 +228,13 @@ private fun TopBarButtonVisibility(
         enter = EnterTransition.None,
         exit = ExitTransition.None,
     ) {
+        val density = LocalDensity.current
+        val shadow = GlassShadows.Regular
+        val bounds = remember(density, shadow) { with(density) { barTransitionOutsets(shadow) } }
         Box(
             pressGuard.graphicsLayer {
-                val value = progress.value.coerceIn(0f, 1f)
-                val scale = GlassMotion.NAV_HIDE_SCALE + (1f - GlassMotion.NAV_HIDE_SCALE) * value
-                scaleX = scale
-                scaleY = scale
-                val blur = ((1f - value) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
-                renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
+                alpha = progress.value.coerceIn(0f, 1f)
+                outsets = if (alpha < 1f) bounds else LayerOutsets.Zero
             },
         ) {
             CompositionLocalProvider(LocalTopBarButtonProgress provides progress, content = content)
@@ -257,4 +263,31 @@ private fun rememberVisibilityPressGuard(visible: Boolean): Modifier {
             }
         }
     }
+}
+
+/** Copy of Miuix's internal bar transition outsets (shadow reach plus self-blur). */
+private fun Density.barTransitionOutsets(shadow: GlassShadow?): LayerOutsets {
+    val bounds = popupShadowOutsets(shadow)
+    val blur = GlassMotion.NAV_HIDE_BLUR_DP.dp
+    return LayerOutsets(
+        left = bounds.left + blur,
+        top = bounds.top + blur,
+        right = bounds.right + blur,
+        bottom = bounds.bottom + blur,
+    )
+}
+
+/** Copy of Miuix's internal popup shadow outsets. */
+private fun Density.popupShadowOutsets(shadow: GlassShadow?): LayerOutsets {
+    if (shadow == null) return LayerOutsets.Zero
+    val sourceScale = density / GlassDefaults.SourceDensity
+    val reach = (shadow.radius * sourceScale).coerceAtLeast(1f)
+    val x = shadow.offsetX * sourceScale
+    val y = shadow.offsetY * sourceScale
+    return LayerOutsets(
+        left = (reach - x).coerceAtLeast(0f).toDp(),
+        top = (reach - y).coerceAtLeast(0f).toDp(),
+        right = (reach + x).coerceAtLeast(0f).toDp(),
+        bottom = (reach + y).coerceAtLeast(0f).toDp(),
+    )
 }
