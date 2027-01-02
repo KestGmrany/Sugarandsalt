@@ -187,6 +187,7 @@ fun ToggleTopBarButtonSlot(
     showAlternate: Boolean,
     alignEnd: Boolean,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
     regular: @Composable () -> Unit,
     alternate: @Composable () -> Unit,
 ) {
@@ -194,15 +195,31 @@ fun ToggleTopBarButtonSlot(
         modifier = modifier,
         contentAlignment = if (alignEnd) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        TopBarButtonVisibility(visible = !showAlternate, alignEnd = alignEnd) { regular() }
-        TopBarButtonVisibility(visible = showAlternate, alignEnd = alignEnd) { alternate() }
+        TopBarButtonVisibility(visible = visible && !showAlternate, alignEnd = alignEnd) { regular() }
+        TopBarButtonVisibility(visible = visible && showAlternate, alignEnd = alignEnd) { alternate() }
     }
+}
+
+/**
+ * Single top-bar button slot that fades in and out with Miuix's glass visibility motion, the same
+ * one [ToggleTopBarButtonSlot] uses. Keeps the button's layout space while leaving so the bar
+ * does not jump, and swallows taps during the swap.
+ */
+@Composable
+fun TopBarButtonSlot(
+    visible: Boolean,
+    alignEnd: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    TopBarButtonVisibility(visible = visible, alignEnd = alignEnd, modifier = modifier, content = content)
 }
 
 @Composable
 private fun TopBarButtonVisibility(
     visible: Boolean,
     alignEnd: Boolean,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val pressGuard = rememberVisibilityPressGuard(visible)
@@ -213,18 +230,20 @@ private fun TopBarButtonVisibility(
     ) { if (it) 1f else 0f }
     AnimatedVisibility(
         visible = visible,
-        modifier = if (visible) {
-            Modifier.zIndex(1f)
-        } else {
-            Modifier
-                .layout { measurable, constraints ->
-                    val child = measurable.measure(constraints)
-                    layout(constraints.minWidth, child.height) {
-                        child.placeRelative(if (alignEnd) constraints.minWidth - child.width else 0, 0)
+        modifier = modifier.then(
+            if (visible) {
+                Modifier.zIndex(1f)
+            } else {
+                Modifier
+                    .layout { measurable, constraints ->
+                        val child = measurable.measure(constraints)
+                        layout(constraints.minWidth, child.height) {
+                            child.placeRelative(if (alignEnd) constraints.minWidth - child.width else 0, 0)
+                        }
                     }
-                }
-                .focusProperties { canFocus = false }
-        },
+                    .focusProperties { canFocus = false }
+            },
+        ),
         enter = EnterTransition.None,
         exit = ExitTransition.None,
     ) {

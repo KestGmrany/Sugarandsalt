@@ -1493,8 +1493,12 @@ private fun HomeTopBar(
     onMore: () -> Unit,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val upsampleLabel = stringResource(R.string.home_tab_upscale)
-    val downsampleLabel = stringResource(R.string.home_tab_downscale)
+    val upsampleLabel = stringResource(
+        if (mattingModel) R.string.home_tab_cutout else R.string.home_tab_upscale,
+    )
+    val downsampleLabel = stringResource(
+        if (mattingModel) R.string.home_tab_edit else R.string.home_tab_downscale,
+    )
     val barItems = remember(upsampleLabel, downsampleLabel) {
         listOf(
             GlassNavigationItem(label = upsampleLabel),
@@ -1517,39 +1521,38 @@ private fun HomeTopBar(
             height = 40.dp,
             capsuleMaxWidth = 132.dp,
         )
-        if (canRemove) {
-            ToggleTopBarButtonSlot(
-                showAlternate = processed,
-                alignEnd = false,
-                modifier = Modifier.align(Alignment.CenterStart),
-                regular = {
-                    GlassTipIconButton(
-                        onClick = onRemove,
-                        tooltip = stringResource(R.string.home_delete_image),
-                        size = GlassTopAppBarDefaults.ButtonSize,
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                            contentDescription = stringResource(R.string.home_delete_image),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                },
-                alternate = {
-                    GlassTipIconButton(
-                        onClick = onSave,
-                        tooltip = stringResource(R.string.home_save_image),
-                        size = GlassTopAppBarDefaults.ButtonSize,
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Save.toImageVector(),
-                            contentDescription = stringResource(R.string.home_save_image),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                },
-            )
-        }
+        ToggleTopBarButtonSlot(
+            showAlternate = processed,
+            alignEnd = false,
+            visible = canRemove,
+            modifier = Modifier.align(Alignment.CenterStart),
+            regular = {
+                GlassTipIconButton(
+                    onClick = onRemove,
+                    tooltip = stringResource(R.string.home_delete_image),
+                    size = GlassTopAppBarDefaults.ButtonSize,
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                        contentDescription = stringResource(R.string.home_delete_image),
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            },
+            alternate = {
+                GlassTipIconButton(
+                    onClick = onSave,
+                    tooltip = stringResource(R.string.home_save_image),
+                    size = GlassTopAppBarDefaults.ButtonSize,
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Save.toImageVector(),
+                        contentDescription = stringResource(R.string.home_save_image),
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            },
+        )
         ToggleTopBarButtonSlot(
             showAlternate = processed,
             alignEnd = true,

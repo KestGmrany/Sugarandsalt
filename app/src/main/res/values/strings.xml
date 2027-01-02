@@ -124,6 +124,8 @@
     <string name="home_no_image">No image uploaded</string>
     <string name="home_tab_upscale">Upscale</string>
     <string name="home_tab_downscale">Downscale</string>
+    <string name="home_tab_cutout">Cut out</string>
+    <string name="home_tab_edit">Edit</string>
     <string name="home_action_delete">Delete</string>
     <string name="home_action_save">Save</string>
     <string name="home_action_replace">Replace</string>
