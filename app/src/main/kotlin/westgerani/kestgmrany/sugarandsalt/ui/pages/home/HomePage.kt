@@ -1486,7 +1486,7 @@ private fun HomeTopBar(
             modifier = Modifier.align(Alignment.CenterStart),
             defaultWindowInsetsPadding = false,
             height = 40.dp,
-            capsuleMaxWidth = 160.dp,
+            capsuleMaxWidth = 132.dp,
         )
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),
