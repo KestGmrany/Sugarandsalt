@@ -127,6 +127,7 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassActionBar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
@@ -290,6 +291,25 @@ fun HomePage(
     }
 
     var showModelMenu by remember { mutableStateOf(false) }
+    // 0 = upscale, 1 = downscale. Owned here so the bottom bar can swap with the tab.
+    var homeTab by remember { mutableIntStateOf(0) }
+    // Placeholder action bar for the downscale tab; its real actions are not decided yet.
+    val downscaleActions = remember {
+        listOf(
+            top.yukonga.miuix.kmp.glass.GlassNavigationItem(
+                MiuixIcons.Symbol.Add.toImageVector(),
+                contentDescription = "1",
+            ),
+            top.yukonga.miuix.kmp.glass.GlassNavigationItem(
+                MiuixIcons.Symbol.Add.toImageVector(),
+                contentDescription = "2",
+            ),
+            top.yukonga.miuix.kmp.glass.GlassNavigationItem(
+                MiuixIcons.Symbol.Add.toImageVector(),
+                contentDescription = "3",
+            ),
+        )
+    }
     val modelMenuOnTop by remember(navScope) { computedStateOf { navScope.relativeDepth == 0f } }
     LaunchedEffect(modelMenuOnTop) {
         if (modelMenuOnTop && modelsLoaded) modelsRefresh++
@@ -819,6 +839,8 @@ fun HomePage(
                 tunePopupAnchor = tunePopupAnchor,
                 moreMenuAnchor = moreMenuAnchor,
                 mattingModel = mattingModel,
+                selectedTab = homeTab,
+                onSelectTab = { homeTab = it },
                 onTune = { if (!mattingModel) showTunePopup = !showTunePopup },
                 onMore = { showMoreMenu = !showMoreMenu },
             )
@@ -959,7 +981,7 @@ fun HomePage(
                 }
             }
             AnimatedVisibility(
-                visible = toolbarVisible,
+                visible = toolbarVisible && homeTab == 0,
                 enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
                     fadeIn(tween(ToolbarShiftMillis)),
                 exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
@@ -1143,6 +1165,17 @@ fun HomePage(
                     }
                 }
             }
+            // Downscale tab: the toolbar above slides away and this GlassActionBar takes its
+            // place (same swap pattern as the Glass Component demo's navigation/action bar).
+            GlassActionBar(
+                items = downscaleActions,
+                onAction = {},
+                backdrop = backdrop,
+                visible = toolbarVisible && homeTab == 1,
+                enterDelayMillis = 100L,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                height = 64.dp,
+            )
             TopLayer {
                 GlassIconDropdownMenu(
                     show = showTunePopup,
@@ -1459,10 +1492,11 @@ private fun HomeTopBar(
     tunePopupAnchor: GlassPopupAnchor,
     moreMenuAnchor: GlassPopupAnchor,
     mattingModel: Boolean,
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
     onTune: () -> Unit,
     onMore: () -> Unit,
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val upsampleLabel = stringResource(R.string.home_tab_upscale)
     val downsampleLabel = stringResource(R.string.home_tab_downscale)
@@ -1481,7 +1515,7 @@ private fun HomeTopBar(
         GlassNavigationBar(
             items = barItems,
             selectedIndex = selectedTab,
-            onSelect = { selectedTab = it },
+            onSelect = onSelectTab,
             backdrop = backdrop,
             modifier = Modifier.align(Alignment.CenterStart),
             defaultWindowInsetsPadding = false,
