@@ -107,7 +107,7 @@ import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ai
-import top.yukonga.miuix.kmp.icon.symbol.AiScan
+import top.yukonga.miuix.kmp.icon.symbol.AiImageGeneration
 import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
@@ -115,7 +115,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.FolderFill
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.icon.symbol.Hd
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
@@ -955,11 +955,11 @@ private fun ModelCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ModelBadge(
-                    icon = if (model.task == ModelTask.Matting) MiuixIcons.Symbol.Cutout.toImageVector() else MiuixIcons.Symbol.AiScan.toImageVector(),
+                    icon = if (model.task == ModelTask.Matting) MiuixIcons.Symbol.Cutout.toImageVector() else MiuixIcons.Symbol.AiImageGeneration.toImageVector(),
                     text = stringResource(model.task.labelRes),
                 )
                 if (model.task == ModelTask.Upscale) {
-                    ModelBadge(icon = MiuixIcons.Symbol.Photos.toImageVector(), text = "x" + model.scales)
+                    ModelBadge(icon = MiuixIcons.Symbol.Hd.toImageVector(), text = "x" + model.scales)
                 }
                 ModelBadge(icon = MiuixIcons.Symbol.Ai.toImageVector(), text = stringResource(R.string.models_variant_count, model.variants))
             }

@@ -33,6 +33,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,6 +42,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import kotlin.math.PI
@@ -94,6 +96,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -206,6 +209,7 @@ private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
+private const val TabTransitionMillis = 260
 private const val ProcessingExitMillis = 120
 private const val ProcessingEnterMillis = 260
 private const val MattingDimEnterMillis = 360
@@ -732,9 +736,9 @@ fun HomePage(
     val editFade = remember { Animatable(0f) }
     LaunchedEffect(editingCutout) {
         if (editingCutout) {
-            editFade.animateTo(1f, tween(ImageFadeMillis, easing = LinearEasing))
+            editFade.animateTo(1f, tween(TabTransitionMillis, easing = FastOutSlowInEasing))
         } else {
-            editFade.animateTo(0f, tween(ImageFadeMillis, easing = LinearEasing))
+            editFade.animateTo(0f, tween(TabTransitionMillis, easing = FastOutSlowInEasing))
         }
     }
     val segmentModel = remember(models, selectedModel, selectedVariant) {
@@ -744,6 +748,28 @@ fun HomePage(
     val sceneAlpha = remember { Animatable(0f) }
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
+    // Bounds of the displayed photo box, in window space, so the cutout result can fly from
+    // its place in the photo over to the edit view instead of popping there.
+    var sceneBox by remember { mutableStateOf(Rect.Zero) }
+    // The edit view shows the cutout on a plain surface; when the edit tab goes away, the cutout
+    // keeps its last photo-relative frame so it can fly back instead of vanishing at once.
+    var editSubject by remember { mutableStateOf<Bitmap?>(null) }
+    var editSubjectVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(segmentResult) {
+        val result = segmentResult
+        if (result != null) {
+            editSubject = result
+            editSubjectVisible = true
+        }
+    }
+    // Once the edit tab has fully faded out, drop the cached cutout so the next photo never
+    // flashes the previous subject.
+    LaunchedEffect(editFade.value) {
+        if (editFade.value <= 0.001f && segmentResult == null) {
+            editSubject = null
+            editSubjectVisible = false
+        }
+    }
 
     var undoRequest by remember { mutableIntStateOf(0) }
     var undoSwap by remember { mutableStateOf(false) }
@@ -973,7 +999,10 @@ fun HomePage(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(sceneRatio.value),
+                                    .aspectRatio(sceneRatio.value)
+                                    .onGloballyPositioned { coordinates ->
+                                        sceneBox = coordinates.boundsInWindow()
+                                    },
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -1022,7 +1051,16 @@ fun HomePage(
                                             clip = true
                                         },
                                 )
-                                segmentResult?.takeIf { editFade.value > 0.001f }?.let { subject ->
+                                val subjectCurrent = segmentResult ?: editSubject
+                                subjectCurrent?.takeIf { editSubjectVisible || segmentResult != null }?.let { subject ->
+                                    // While the edit tab comes in, the cutout result flies from where it
+                                    // sits inside the photo over to the edit view: the target frame
+                                    // interpolates between the photo box and the edit box, so the tab
+                                    // change reads as a move instead of a cut.
+                                    val from = photoFrame(bitmap, sceneBox.size, sceneBox)
+                                    val to = fitFrame(subject, sceneBox)
+                                    val target = lerp(from, to, editFade.value)
+                                    val relative = target.translate(-sceneBox.topLeft)
                                     Image(
                                         bitmap = subject.asImageBitmap(),
                                         contentDescription = null,
@@ -1032,6 +1070,10 @@ fun HomePage(
                                             .graphicsLayer {
                                                 alpha = editFade.value
                                                 clip = true
+                                                translationX = relative.center.x - size.width / 2f
+                                                translationY = relative.center.y - size.height / 2f
+                                                scaleX = relative.width / size.width.toFloat()
+                                                scaleY = relative.height / size.height.toFloat()
                                             },
                                     )
                                 }
@@ -1541,6 +1583,41 @@ private fun cropAlphaBounds(bitmap: Bitmap): Bitmap {
     val bounds = alphaBounds(bitmap) ?: return bitmap
     return Bitmap.createBitmap(bitmap, bounds[0], bounds[1], bounds[2], bounds[3])
 }
+
+/**
+ * Where a Fit-scaled photo lands inside the scene box.
+ */
+private fun photoFrame(bitmap: Bitmap, container: Size, origin: Rect): Rect {
+    if (container.width <= 0f || container.height <= 0f) return origin
+    val scale = minOf(
+        container.width / bitmap.width.toFloat(),
+        container.height / bitmap.height.toFloat(),
+    )
+    val width = bitmap.width * scale
+    val height = bitmap.height * scale
+    val left = origin.left + (container.width - width) / 2f
+    val top = origin.top + (container.height - height) / 2f
+    return Rect(left, top, left + width, top + height)
+}
+
+/**
+ * Where the cutout result sits on the edit tab: centered in the photo area, scaled to fit, so
+ * the subject keeps its aspect ratio instead of being stretched to the edit frame.
+ */
+private fun fitFrame(bitmap: Bitmap, container: Rect): Rect {
+    if (container.width <= 0f || container.height <= 0f) return container
+    val scale = minOf(
+        container.width / bitmap.width.toFloat(),
+        container.height / bitmap.height.toFloat(),
+    )
+    val width = bitmap.width * scale
+    val height = bitmap.height * scale
+    val left = container.left + (container.width - width) / 2f
+    val top = container.top + (container.height - height) / 2f
+    return Rect(left, top, left + width, top + height)
+}
+
+private fun lerpRect(from: Rect, to: Rect, fraction: Float): Rect = lerp(from, to, fraction)
 
 private fun Context.findActivity(): Activity? {
     var current = this
