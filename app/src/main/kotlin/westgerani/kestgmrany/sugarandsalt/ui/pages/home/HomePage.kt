@@ -130,7 +130,6 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.glass.GlassActionBar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
@@ -813,48 +812,6 @@ fun HomePage(
     val hasModel = models.getOrNull(selectedModel)?.models?.getOrNull(selectedVariant) != null
     val canRun = !hasImage || running || segmentRunning || hasModel
     val canSave = hasImage && !running && !segmentRunning && (imageState.processed || segmentResult != null)
-    // Toolbar actions for GlassActionBar: 0 = save, 1 = replace, 2 = main action
-    // (add / run / stop / undo). Remove lives at the top-left, next to the tab bar.
-    val toolbarMainAction = when {
-        segmentResult != null && !running && !segmentRunning -> ToolbarAction.Undo
-        imageState.processed && !running -> ToolbarAction.Undo
-        imageState.uri == null -> ToolbarAction.Add
-        running || segmentRunning -> ToolbarAction.Pause
-        else -> ToolbarAction.Play
-    }
-    val toolbarActions = listOf(
-        top.yukonga.miuix.kmp.glass.GlassNavigationItem(
-            icon = MiuixIcons.Symbol.Save.toImageVector(),
-            contentDescription = resources.getString(R.string.home_save_image),
-            label = resources.getString(R.string.home_action_save),
-        ),
-        top.yukonga.miuix.kmp.glass.GlassNavigationItem(
-            icon = MiuixIcons.Symbol.Replace.toImageVector(),
-            contentDescription = resources.getString(R.string.home_replace_image),
-            label = resources.getString(R.string.home_action_replace),
-        ),
-        top.yukonga.miuix.kmp.glass.GlassNavigationItem(
-            icon = when (toolbarMainAction) {
-                ToolbarAction.Add -> MiuixIcons.Symbol.Add.toImageVector()
-                ToolbarAction.Play -> MiuixIcons.Symbol.Play.toImageVector()
-                ToolbarAction.Pause -> MiuixIcons.Symbol.Pause.toImageVector()
-                ToolbarAction.Undo -> MiuixIcons.Symbol.Undo.toImageVector()
-            },
-            contentDescription = when (toolbarMainAction) {
-                ToolbarAction.Add -> resources.getString(R.string.home_upload_image)
-                ToolbarAction.Play -> resources.getString(R.string.home_run)
-                ToolbarAction.Pause -> resources.getString(R.string.home_stop_running)
-                ToolbarAction.Undo -> resources.getString(R.string.home_undo)
-            },
-            label = when (toolbarMainAction) {
-                ToolbarAction.Add -> resources.getString(R.string.home_action_add)
-                ToolbarAction.Play -> resources.getString(R.string.home_action_run)
-                ToolbarAction.Pause -> resources.getString(R.string.home_action_stop)
-                ToolbarAction.Undo -> resources.getString(R.string.home_action_undo)
-            },
-        ),
-    )
-
     // Hold the screen on while a model is running so a long inference never dims mid-work.
     val keepScreenOn = running || segmentRunning
     val activity = context.findActivity()
@@ -1031,69 +988,191 @@ fun HomePage(
                     }
                 }
             }
-            GlassActionBar(
-                items = toolbarActions,
-                onAction = { index ->
-                    when (index) {
-                        0 -> {
-                            if (canSave) {
-                                toolbarVisible = false
-                            }
-                        }
-                        1 -> {
-                            if (imageState.uri != null && !running) {
-                                mediaPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            AnimatedVisibility(
+                visible = toolbarVisible && homeTab == 0,
+                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeIn(tween(ToolbarShiftMillis)),
+                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeOut(tween(ToolbarShiftMillis)),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                Row(
+                    modifier = Modifier.padding(bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlassFloatingToolbar(
+                        backdrop = backdrop,
+                        cornerRadius = 24.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TooltipIconButton(
+                                tooltip = stringResource(R.string.home_delete_image),
+                                onClick = {
+                                    pendingDialog = PendingDialog.Delete
+                                    toolbarVisible = false
+                                },
+                                enabled = imageState.uri != null && !running,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                                    contentDescription = stringResource(R.string.home_delete_image),
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
                                 )
                             }
-                        }
-                        2 -> {
-                            when (toolbarMainAction) {
-                                ToolbarAction.Undo -> {
-                                    if (segmentResult != null && !running && !segmentRunning) {
-                                        segmentResult = null
-                                        if (segmentSource != null) {
-                                            segmentClosing = true
-                                        } else {
-                                            undoRequest += 1
+                            TooltipIconButton(
+                                tooltip = stringResource(R.string.home_save_image),
+                                onClick = {
+                                    pendingDialog = PendingDialog.Save
+                                    toolbarVisible = false
+                                },
+                                enabled = canSave,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.Save.toImageVector(),
+                                    contentDescription = stringResource(R.string.home_save_image),
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alpha(if (canSave) 1f else 0.38f),
+                                )
+                            }
+                            TooltipIconButton(
+                                tooltip = stringResource(R.string.home_replace_image),
+                                onClick = {
+                                    mediaPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                enabled = imageState.uri != null && !running,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.Replace.toImageVector(),
+                                    contentDescription = stringResource(R.string.home_replace_image),
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
+                                )
+                            }
+                            TooltipIconButton(
+                                tooltip = when {
+                                    segmentResult != null && !running && !segmentRunning ->
+                                        stringResource(R.string.home_undo)
+                                    imageState.processed && !running -> stringResource(R.string.home_undo)
+                                    imageState.uri == null -> stringResource(R.string.home_add_image)
+                                    running || segmentRunning -> stringResource(R.string.home_stop_processing)
+                                    mattingModel -> stringResource(R.string.home_cutout)
+                                    else -> stringResource(R.string.home_start)
+                                },
+                                onClick = {
+                                    when {
+                                        segmentResult != null && !running && !segmentRunning -> {
+                                            segmentResult = null
+                                            if (segmentSource != null) {
+                                                segmentClosing = true
+                                            } else {
+                                                // The overlay is gone, restore the original directly.
+                                                undoRequest += 1
+                                            }
                                         }
-                                    } else {
-                                        undoRequest += 1
+                                        imageState.processed && !running -> undoRequest += 1
+                                        imageState.uri == null -> mediaPicker.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                        running || segmentRunning -> {
+                                            runToken = 0
+                                            running = false
+                                            segmentRunning = false
+                                            processingAlive = false
+                                            processingSwap = false
+                                            activeRun?.cancel()
+                                            activeRun = null
+                                            // Drop the cutout overlay at once: leaving it composed keeps
+                                            // the inference effect alive, so the result would still
+                                            // arrive after the stop and overwrite the image.
+                                            segmentResult = null
+                                            segmentClosing = false
+                                            segmentSource = null
+                                        }
+                                        mattingModel -> {
+                                            segmentResult = null
+                                            segmentClosing = false
+                                            segmentRunning = true
+                                            segmentSource = shownBitmap
+                                        }
+                                        else -> runToken += 1
                                     }
-                                }
-                                ToolbarAction.Add -> mediaPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                                ToolbarAction.Pause -> {
-                                    runToken = 0
-                                    running = false
-                                    segmentRunning = false
-                                    processingAlive = false
-                                    processingSwap = false
-                                    activeRun?.cancel()
-                                    activeRun = null
-                                    segmentResult = null
-                                    segmentClosing = false
-                                    segmentSource = null
-                                }
-                                ToolbarAction.Play -> {
-                                    if (mattingModel) {
-                                        segmentResult = null
-                                        segmentClosing = false
-                                        segmentRunning = true
-                                        segmentSource = shownBitmap
-                                    } else {
-                                        runToken += 1
+                                },
+                                enabled = if (
+                                    (imageState.processed && !running) ||
+                                    (segmentResult != null && !running && !segmentRunning)
+                                ) {
+                                    true
+                                } else {
+                                    canRun
+                                },
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(28.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AnimatedContent(
+                                        targetState = when {
+                                            segmentResult != null && !running && !segmentRunning ->
+                                                ToolbarAction.Undo
+                                            imageState.processed && !running -> ToolbarAction.Undo
+                                            imageState.uri == null -> ToolbarAction.Add
+                                            running || segmentRunning -> ToolbarAction.Pause
+                                            else -> ToolbarAction.Play
+                                        },
+                                        transitionSpec = {
+                                            (
+                                                fadeIn(tween(220)) +
+                                                    scaleIn(initialScale = 0.7f, animationSpec = tween(220))
+                                                ) togetherWith (
+                                                fadeOut(tween(140)) +
+                                                    scaleOut(targetScale = 0.7f, animationSpec = tween(140))
+                                                )
+                                        },
+                                        contentAlignment = Alignment.Center,
+                                    ) { action ->
+                                        Icon(
+                                            imageVector = when (action) {
+                                                ToolbarAction.Add -> MiuixIcons.Symbol.Add.toImageVector()
+                                                ToolbarAction.Play -> MiuixIcons.Symbol.Play.toImageVector()
+                                                ToolbarAction.Pause -> MiuixIcons.Symbol.Pause.toImageVector()
+                                                ToolbarAction.Undo -> MiuixIcons.Symbol.Undo.toImageVector()
+                                            },
+                                            contentDescription = when (action) {
+                                                ToolbarAction.Add -> stringResource(R.string.home_upload_image)
+                                                ToolbarAction.Play -> stringResource(R.string.home_run)
+                                                ToolbarAction.Pause -> stringResource(R.string.home_stop_running)
+                                                ToolbarAction.Undo -> stringResource(R.string.home_undo)
+                                            },
+                                            tint = MiuixTheme.colorScheme.onSurface,
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .alpha(
+                                                    if (imageState.processed && !running) 1f
+                                                    else if (canRun) 1f
+                                                    else 0.38f,
+                                                ),
+                                        )
                                     }
                                 }
                             }
                         }
                     }
-                },
-                backdrop = backdrop,
-                visible = toolbarVisible && homeTab == 0,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+                }
+            }
             AnimatedVisibility(
                 visible = homeTab == 1,
                 enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
@@ -1465,15 +1544,22 @@ private fun HomeTopBar(
             .padding(top = statusBarTop)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Row(
-            modifier = Modifier.align(Alignment.CenterStart),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        GlassNavigationBar(
+            items = barItems,
+            selectedIndex = selectedTab,
+            onSelect = onSelectTab,
+            backdrop = backdrop,
+            modifier = Modifier.align(Alignment.Center),
+            defaultWindowInsetsPadding = false,
+            height = 40.dp,
+            capsuleMaxWidth = 132.dp,
+        )
+        if (canRemove) {
             GlassTipIconButton(
                 onClick = onRemove,
                 tooltip = stringResource(R.string.home_delete_image),
                 size = GlassTopAppBarDefaults.ButtonSize,
-                modifier = Modifier.alpha(if (canRemove) 1f else 0.38f),
+                modifier = Modifier.align(Alignment.CenterStart),
             ) {
                 Icon(
                     imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
@@ -1481,16 +1567,6 @@ private fun HomeTopBar(
                     modifier = Modifier.size(28.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            GlassNavigationBar(
-                items = barItems,
-                selectedIndex = selectedTab,
-                onSelect = onSelectTab,
-                backdrop = backdrop,
-                defaultWindowInsetsPadding = false,
-                height = 40.dp,
-                capsuleMaxWidth = 132.dp,
-            )
         }
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),
