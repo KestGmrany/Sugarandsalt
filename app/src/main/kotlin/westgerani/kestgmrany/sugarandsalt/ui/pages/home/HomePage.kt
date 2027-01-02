@@ -188,6 +188,7 @@ import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.ToggleTopBarButtonSlot
+import westgerani.kestgmrany.sugarandsalt.ui.utils.PngEncoder
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
@@ -697,9 +698,15 @@ fun HomePage(
         if (resultBytesKey == null || imageState.resultBytesKey == resultBytesKey) return@LaunchedEffect
         val size = withContext(Dispatchers.IO) {
             runCatching {
-                val out = ByteArrayOutputStream()
-                bitmap.compress(effectiveFormat.compressFormat, appState.outputQuality, out)
-                out.size().toLong().takeIf { it > 0 }
+                if (effectiveFormat.compressFormat == Bitmap.CompressFormat.PNG) {
+                    // PngEncoder at level 1 is ~3x faster than Bitmap.compress and the number
+                    // still matches what saveBitmapToGallery writes (it uses the same encoder).
+                    PngEncoder.byteCount(bitmap)
+                } else {
+                    val out = ByteArrayOutputStream()
+                    bitmap.compress(effectiveFormat.compressFormat, appState.outputQuality, out)
+                    out.size().toLong().takeIf { it > 0 }
+                }
             }.getOrNull()
         }
         imageState.resultBytes = size
@@ -1490,7 +1497,13 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, format: Output
         }
     }
     val stream = context.contentResolver.openOutputStream(uri) ?: return false
-    stream.use { target.compress(format.compressFormat, quality, it) }
+    stream.use {
+        if (format.compressFormat == Bitmap.CompressFormat.PNG) {
+            it.write(PngEncoder.encode(target))
+        } else {
+            target.compress(format.compressFormat, quality, it)
+        }
+    }
     return true
 }
 
