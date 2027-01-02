@@ -52,6 +52,7 @@ fun GlassTipIconButton(
     size: Dp = GlassTopAppBarDefaults.ButtonSize,
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = null,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
@@ -61,14 +62,14 @@ fun GlassTipIconButton(
             modifier = Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
-                    pressed = true
+                    pressed = enabled
                     waitForUpOrCancellation()
                     pressed = false
                 }
             },
         ) {
             GlassIconButton(
-                onClick = onClick,
+                onClick = { if (enabled) onClick() },
                 backdrop = backdrop,
                 size = size,
                 modifier = modifier,

@@ -157,7 +157,9 @@ import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Replace
 import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.Redo
 import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
@@ -189,6 +191,7 @@ import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentProcessingOverlay
 private val ToolbarBottomInset = 56.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
+private const val ToggleButtonMillis = 200
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingExitMillis = 120
@@ -844,10 +847,27 @@ fun HomePage(
                 mattingModel = mattingModel,
                 selectedTab = homeTab,
                 onSelectTab = { homeTab = it },
-                canRemove = imageState.uri != null && !running,
+                canRemove = imageState.uri != null,
                 onRemove = {
                     pendingDialog = PendingDialog.Delete
                     toolbarVisible = false
+                },
+                processed = (imageState.processed || segmentResult != null) && !running,
+                onSave = {
+                    pendingDialog = PendingDialog.Save
+                    toolbarVisible = false
+                },
+                onUndo = {
+                    if (segmentResult != null && !running && !segmentRunning) {
+                        segmentResult = null
+                        if (segmentSource != null) {
+                            segmentClosing = true
+                        } else {
+                            undoRequest += 1
+                        }
+                    } else {
+                        undoRequest += 1
+                    }
                 },
                 onTune = { if (!mattingModel) showTunePopup = !showTunePopup },
                 onMore = { showMoreMenu = !showMoreMenu },
@@ -1010,23 +1030,6 @@ fun HomePage(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TooltipIconButton(
-                                tooltip = stringResource(R.string.home_delete_image),
-                                onClick = {
-                                    pendingDialog = PendingDialog.Delete
-                                    toolbarVisible = false
-                                },
-                                enabled = imageState.uri != null && !running,
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                                    contentDescription = stringResource(R.string.home_delete_image),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .alpha(if (imageState.uri != null && !running) 1f else 0.38f),
-                                )
-                            }
                             TooltipIconButton(
                                 tooltip = stringResource(R.string.home_save_image),
                                 onClick = {
@@ -1526,6 +1529,9 @@ private fun HomeTopBar(
     onSelectTab: (Int) -> Unit,
     canRemove: Boolean,
     onRemove: () -> Unit,
+    processed: Boolean,
+    onSave: () -> Unit,
+    onUndo: () -> Unit,
     onTune: () -> Unit,
     onMore: () -> Unit,
 ) {
@@ -1555,60 +1561,121 @@ private fun HomeTopBar(
             capsuleMaxWidth = 132.dp,
         )
         if (canRemove) {
-            GlassTipIconButton(
-                onClick = onRemove,
-                tooltip = stringResource(R.string.home_delete_image),
-                size = GlassTopAppBarDefaults.ButtonSize,
+            AnimatedContent(
+                targetState = processed,
+                transitionSpec = {
+                    (fadeIn(tween(ToggleButtonMillis)) + scaleIn(initialScale = 0.8f, animationSpec = tween(ToggleButtonMillis))) togetherWith
+                        (fadeOut(tween(ToggleButtonMillis)) + scaleOut(targetScale = 0.8f, animationSpec = tween(ToggleButtonMillis)))
+                },
                 modifier = Modifier.align(Alignment.CenterStart),
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                    contentDescription = stringResource(R.string.home_delete_image),
-                    modifier = Modifier.size(28.dp),
-                )
+                contentAlignment = Alignment.Center,
+                label = "homeLeftToggle",
+            ) { showSave ->
+                if (showSave) {
+                    GlassTipIconButton(
+                        onClick = onSave,
+                        tooltip = stringResource(R.string.home_save_image),
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Save.toImageVector(),
+                            contentDescription = stringResource(R.string.home_save_image),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                } else {
+                    GlassTipIconButton(
+                        onClick = onRemove,
+                        tooltip = stringResource(R.string.home_delete_image),
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                            contentDescription = stringResource(R.string.home_delete_image),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
             }
         }
-        Row(
+        AnimatedContent(
+            targetState = processed,
+            transitionSpec = {
+                (fadeIn(tween(ToggleButtonMillis)) + scaleIn(initialScale = 0.8f, animationSpec = tween(ToggleButtonMillis))) togetherWith
+                    (fadeOut(tween(ToggleButtonMillis)) + scaleOut(targetScale = 0.8f, animationSpec = tween(ToggleButtonMillis)))
+            },
             modifier = Modifier.align(Alignment.CenterEnd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GlassTipIconButton(
-                onClick = { if (!mattingModel) onTune() },
-                tooltip = stringResource(R.string.home_output_settings),
-                size = GlassTopAppBarDefaults.ButtonSize,
-                modifier = Modifier.glassPopupAnchor(
-                    anchor = tunePopupAnchor,
-                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                    floating = true,
-                ),
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
-                    contentDescription = "Tune",
-                    modifier = Modifier
-                        .size(28.dp)
-                        .alpha(if (mattingModel) 0.38f else 1f)
-                        .glassPopupAnchorContent(tunePopupAnchor),
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            GlassTipIconButton(
-                onClick = { onMore() },
-                tooltip = stringResource(R.string.common_more),
-                size = GlassTopAppBarDefaults.ButtonSize,
-                modifier = Modifier.glassPopupAnchor(
-                    anchor = moreMenuAnchor,
-                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                    floating = true,
-                ),
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                    contentDescription = "More",
-                    modifier = Modifier
-                        .size(28.dp)
-                        .glassPopupAnchorContent(moreMenuAnchor),
-                )
+            contentAlignment = Alignment.Center,
+            label = "homeRightToggle",
+        ) { done ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (done) {
+                    GlassTipIconButton(
+                        onClick = onUndo,
+                        tooltip = stringResource(R.string.home_undo),
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Undo.toImageVector(),
+                            contentDescription = stringResource(R.string.home_undo),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    GlassTipIconButton(
+                        onClick = { },
+                        tooltip = "Redo",
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                        enabled = false,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Redo.toImageVector(),
+                            contentDescription = "Redo",
+                            modifier = Modifier
+                                .size(28.dp)
+                                .alpha(0.38f),
+                        )
+                    }
+                } else {
+                    GlassTipIconButton(
+                        onClick = { if (!mattingModel) onTune() },
+                        tooltip = stringResource(R.string.home_output_settings),
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                        modifier = Modifier.glassPopupAnchor(
+                            anchor = tunePopupAnchor,
+                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                            floating = true,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
+                            contentDescription = "Tune",
+                            modifier = Modifier
+                                .size(28.dp)
+                                .alpha(if (mattingModel) 0.38f else 1f)
+                                .glassPopupAnchorContent(tunePopupAnchor),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    GlassTipIconButton(
+                        onClick = { onMore() },
+                        tooltip = stringResource(R.string.common_more),
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                        modifier = Modifier.glassPopupAnchor(
+                            anchor = moreMenuAnchor,
+                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                            floating = true,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                            contentDescription = "More",
+                            modifier = Modifier
+                                .size(28.dp)
+                                .glassPopupAnchorContent(moreMenuAnchor),
+                        )
+                    }
+                }
             }
         }
     }
