@@ -736,9 +736,38 @@ fun HomePage(
     }
     val editFade = remember { Animatable(0f) }
     val editLanded = remember { Animatable(0f) }
+    // cutoutFlight is a separate progress from editFade: editFade also fades the photo behind the
+    // cutout, so driving the flight with it let the photo fade while the subject was still
+    // landing and both frames showed two subjects at once.
+    val cutoutFlight = remember { Animatable(0f) }
+    // editSubject keeps a copy of the cutout bitmap: the edit tab clears segmentResult when it
+    // opens, so the return flight needs its own reference or the subject pops away at once. It
+    // is only used while the return flight is running, otherwise a stale copy would sit on top
+    // of the photo and read as a second subject.
+    var editSubject by remember { mutableStateOf<Bitmap?>(null) }
+    val cutoutSubject = segmentResult ?: editSubject?.takeIf { cutoutFlight.value > 0.001f }
+    LaunchedEffect(segmentResult, editingCutout) {
+        val result = segmentResult
+        if (result != null) editSubject = result
+        if (editingCutout) {
+            cutoutFlight.snapTo(0f)
+            cutoutFlight.animateTo(1f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
+        } else if (cutoutFlight.value > 0f) {
+            cutoutFlight.animateTo(0f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
+        }
+    }
+    // Once the return flight is over, forget the copy so the next photo never flashes the old
+    // subject.
+    LaunchedEffect(cutoutFlight.value, editingCutout) {
+        if (!editingCutout && cutoutFlight.value <= 0.001f && segmentResult == null) {
+            editSubject = null
+        }
+    }
     LaunchedEffect(editingCutout) {
         if (editingCutout) {
             editLanded.snapTo(0f)
+            // The photo fades out with the same tween as the flight, so it is gone exactly when
+            // the subject reaches the edit view.
             editFade.animateTo(1f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
             // The subject has landed: only now fade in the plain surface behind it.
             editLanded.animateTo(1f, tween(EditLandMillis))
@@ -1004,7 +1033,7 @@ fun HomePage(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(MiuixTheme.colorScheme.surfaceContainer)
-                                        .graphicsLayer { alpha = editLanded.value },
+                                        .graphicsLayer { alpha = if (editLanded.value >= 1f) 1f else 0f },
                                 )
                                 imageState.mattingBase?.let { base ->
                                     Box(
@@ -1047,7 +1076,7 @@ fun HomePage(
                                             clip = true
                                         },
                                 )
-                                segmentResult?.let { subject ->
+                                cutoutSubject?.let { subject ->
                                     // The cutout result flies between the two tabs: the frame is a Rect
                                     // interpolated between where the subject sits in the photo and the
                                     // centred edit view, so the change of tab reads as a move and a
@@ -1055,7 +1084,7 @@ fun HomePage(
                                     // element size space, which is what graphicsLayer sizes.
                                     val from = subjectFrame(bitmap, subject, sceneBox.size, sceneBox)
                                     val to = fitFrame(subject, sceneBox)
-                                    val target = lerp(from, to, editFade.value)
+                                    val target = lerp(from, to, cutoutFlight.value)
                                     val relative = target.translate(-sceneBox.left, -sceneBox.top)
                                     Image(
                                         bitmap = subject.asImageBitmap(),
@@ -1064,7 +1093,7 @@ fun HomePage(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .graphicsLayer {
-                                                alpha = if (editFade.value <= 0.001f) 0f else 1f
+                                                alpha = if (cutoutFlight.value <= 0.001f) 0f else 1f
                                                 clip = true
                                                 translationX = relative.center.x - size.width / 2f
                                                 translationY = relative.center.y - size.height / 2f
