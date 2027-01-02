@@ -125,6 +125,10 @@
     <string name="home_no_image">No image uploaded</string>
     <string name="home_tab_upscale">Upscale</string>
     <string name="home_tab_cutout">Cut out</string>
+    <string name="home_tab_details">Details</string>
+    <string name="details_original">Original</string>
+    <string name="details_result">Result</string>
+    <string name="details_none">—</string>
     <string name="home_tab_edit">Edit</string>
     <string name="edit_toolbar_cut">Cut</string>
     <string name="edit_toolbar_tune">Tune</string>

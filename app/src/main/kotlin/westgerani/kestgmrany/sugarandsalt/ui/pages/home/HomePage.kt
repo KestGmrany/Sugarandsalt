@@ -556,6 +556,13 @@ fun HomePage(
                 }
             }.getOrNull()
         }
+        imageState.originalBytes = withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { fd ->
+                    fd.length.takeIf { it > 0 }
+                }
+            }.getOrNull()
+        }
         imageState.mimeType = withContext(Dispatchers.IO) { context.contentResolver.getType(uri) }
         imageState.decodedUri = uri
         imageState.bitmap = decoded
@@ -1153,38 +1160,20 @@ fun HomePage(
                 }
             }
             AnimatedVisibility(
-                visible = toolbarVisible && homeTab == 1,
+                visible = homeTab == 1,
                 enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
                     fadeIn(tween(ToolbarShiftMillis)),
                 exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
                     fadeOut(tween(ToolbarShiftMillis)),
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                HomeEditToolbar(
+                HomeDetailsPanel(
                     backdrop = backdrop,
-                    matting = mattingModel,
-                    hasImage = hasImage,
-                    onCut = {
-                        if (imageState.uri == null) {
-                            mediaPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                            )
-                        } else if (mattingModel && !running && !segmentRunning) {
-                            segmentResult = null
-                            segmentClosing = false
-                            segmentRunning = true
-                            segmentSource = shownBitmap
-                        }
-                    },
-                    onTune = { showTunePopup = !showTunePopup },
-                    onLocalRedraw = {
-                        if (imageState.uri != null && !running && !segmentRunning) {
-                            segmentResult = null
-                            segmentClosing = false
-                            segmentRunning = true
-                            segmentSource = shownBitmap
-                        }
-                    },
+                    original = imageState.originalBitmap,
+                    originalBytes = imageState.originalBytes,
+                    result = segmentResult ?: imageState.bitmap.takeIf { imageState.processed },
+                    mimeType = imageState.mimeType,
+                    title = imageTitle,
                 )
             }
             TopLayer {
@@ -1494,59 +1483,115 @@ private fun Context.findActivity(): Activity? {
 
 
 /**
- * Bottom toolbar of the edit tab: a bare GlassNavigationBar (no capsule surface) so the two
- * actions keep the bar's press feedback without painting a background. Matting models swap the
- * middle action for the local redraw so the cutout can be re-run from the editor.
+ * Details tab: the facts about the picked photo. Once a run produced a new image the panel
+ * switches to a two-column comparison (original vs result), including the pixel and byte sizes.
  */
 @Composable
-private fun HomeEditToolbar(
+private fun HomeDetailsPanel(
     backdrop: Backdrop?,
-    matting: Boolean,
-    hasImage: Boolean,
-    onCut: () -> Unit,
-    onTune: () -> Unit,
-    onLocalRedraw: () -> Unit,
+    original: Bitmap?,
+    originalBytes: Long?,
+    result: Bitmap?,
+    mimeType: String?,
+    title: String?,
 ) {
-    var lastIndex by remember { mutableIntStateOf(0) }
-    val cutLabel = stringResource(R.string.edit_toolbar_cut)
-    val middleLabel = stringResource(
-        if (matting) R.string.edit_toolbar_local_redraw else R.string.edit_toolbar_tune,
-    )
-    val items = remember(matting, cutLabel, middleLabel) {
-        listOf(
-            GlassNavigationItem(
-                icon = MiuixIcons.Symbol.Cut.toImageVector(),
-                label = cutLabel,
-                contentDescription = cutLabel,
-            ),
-            GlassNavigationItem(
-                icon = (if (matting) MiuixIcons.Symbol.LocalRedraw else MiuixIcons.Symbol.Tune).toImageVector(),
-                label = middleLabel,
-                contentDescription = middleLabel,
-            ),
-        )
+    val context = LocalContext.current
+    val format = remember(mimeType) {
+        mimeType?.substringAfter('/', missingDelimiterValue = "")?.uppercase()?.takeIf { it.isNotEmpty() }
     }
-    GlassNavigationBar(
-        items = items,
-        selectedIndex = lastIndex,
-        onSelect = { index ->
-            lastIndex = index
-            when (index) {
-                0 -> onCut()
-                1 -> if (matting) onLocalRedraw() else onTune()
-            }
-        },
-        backdrop = backdrop,
-        modifier = Modifier.alpha(if (hasImage || matting.not()) 1f else 0.38f),
-        defaultWindowInsetsPadding = false,
-        height = 64.dp,
-        capsuleMaxWidth = 280.dp,
-        indicatorColor = Color.Transparent,
-        indicatorPressedColor = GlassNavigationBarDefaults.indicatorPressedColor(),
-        selectedColor = MiuixTheme.colorScheme.onSurface,
-        unselectedColor = MiuixTheme.colorScheme.onSurface,
-        bare = true,
-    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (title != null) {
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            DetailCard(
+                modifier = Modifier.weight(1f),
+                heading = stringResource(R.string.details_original),
+                bitmap = original,
+                bytes = originalBytes,
+                format = format,
+            )
+            DetailCard(
+                modifier = Modifier.weight(1f),
+                heading = stringResource(R.string.details_result),
+                bitmap = result,
+                bytes = null,
+                format = if (result != null) format else null,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailCard(
+    heading: String,
+    bitmap: Bitmap?,
+    bytes: Long?,
+    format: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = heading,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        if (bitmap == null) {
+            Text(
+                text = stringResource(R.string.details_none),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            return@Column
+        }
+        Text(
+            text = "${bitmap.width} × ${bitmap.height}",
+            style = MiuixTheme.textStyles.title4,
+            color = MiuixTheme.colorScheme.onSurface,
+        )
+        if (format != null) {
+            Text(
+                text = format,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+        if (bytes != null) {
+            Text(
+                text = formatBytes(bytes),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
+}
+
+private fun formatBytes(bytes: Long): String {
+    val kb = bytes / 1024.0
+    if (kb < 1024) return "%.0f KB".format(kb)
+    val mb = kb / 1024.0
+    if (mb < 1024) return "%.1f MB".format(mb)
+    return "%.2f GB".format(mb / 1024.0)
 }
 
 /**
@@ -1574,7 +1619,7 @@ private fun HomeTopBar(
     val runLabel = stringResource(
         if (mattingModel) R.string.home_tab_cutout else R.string.home_tab_upscale,
     )
-    val editLabel = stringResource(R.string.home_tab_edit)
+    val editLabel = stringResource(R.string.home_tab_details)
     val barItems = remember(runLabel, editLabel) {
         listOf(
             GlassNavigationItem(label = runLabel),

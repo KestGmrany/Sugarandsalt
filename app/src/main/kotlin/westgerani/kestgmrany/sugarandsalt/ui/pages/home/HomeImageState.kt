@@ -34,6 +34,8 @@ class HomeImageState {
     var mimeType by mutableStateOf<String?>(null)
     var mattingBase by mutableStateOf<Bitmap?>(null)
     var originalBitmap by mutableStateOf<Bitmap?>(null)
+    /** Byte size of the picked source file, when the provider reports one. */
+    var originalBytes by mutableStateOf<Long?>(null)
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }
