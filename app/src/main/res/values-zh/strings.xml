@@ -122,6 +122,8 @@
     <string name="segment_no_subject">未识别到主体</string>
     <string name="segment_no_model">请先安装抠图模型</string>
     <string name="home_no_image">还没有上传图片</string>
+    <string name="home_tab_upscale">超分</string>
+    <string name="home_tab_downscale">降分</string>
     <string name="home_image_list">处理列表</string>
     <string name="home_replace_image">更换图片</string>
     <string name="home_no_model">未选择模型</string>

@@ -130,6 +130,12 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
@@ -165,8 +171,6 @@ import westgerani.kestgmrany.sugarandsalt.data.ModelStore
 import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
-import westgerani.kestgmrany.sugarandsalt.ui.utils.AdaptiveTopAppBar
-import westgerani.kestgmrany.sugarandsalt.ui.utils.BlurredBar
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayer
@@ -810,57 +814,14 @@ fun HomePage(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop, blurActive) {
-                AdaptiveTopAppBar(
-                    title = imageTitle.orEmpty(),
-                    showTopAppBar = true,
-                    isWideScreen = isWideScreen,
-                    expandable = false,
-                    scrollBehavior = scrollBehavior,
-                    isContentScrolled = contentUnderTopBar,
-                    color = barColor,
-                    actions = {
-                        GlassTipIconButton(
-                            onClick = { if (!mattingModel) showTunePopup = !showTunePopup },
-                            tooltip = stringResource(R.string.home_output_settings),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.glassPopupAnchor(
-                                anchor = tunePopupAnchor,
-                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                floating = true,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
-                                contentDescription = "Tune",
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .alpha(if (mattingModel) 0.38f else 1f)
-                                    .glassPopupAnchorContent(tunePopupAnchor),
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        GlassTipIconButton(
-                            onClick = { showMoreMenu = !showMoreMenu },
-                            tooltip = stringResource(R.string.common_more),
-                            size = GlassTopAppBarDefaults.ButtonSize,
-                            modifier = Modifier.glassPopupAnchor(
-                                anchor = moreMenuAnchor,
-                                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                                floating = true,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                                contentDescription = "More",
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .glassPopupAnchorContent(moreMenuAnchor),
-                            )
-                        }
-                    },
-                )
-            }
+            HomeTopBar(
+                backdrop = backdrop,
+                tunePopupAnchor = tunePopupAnchor,
+                moreMenuAnchor = moreMenuAnchor,
+                mattingModel = mattingModel,
+                onTune = { if (!mattingModel) showTunePopup = !showTunePopup },
+                onMore = { showMoreMenu = !showMoreMenu },
+            )
         },
     ) { innerPadding ->
         val outsideBottom = GlassFloatingToolbarDefaults.OutSidePadding.calculateBottomPadding()
@@ -1485,4 +1446,99 @@ private fun Context.findActivity(): Activity? {
         current = current.baseContext
     }
     return current as? Activity
+}
+
+
+/** Blank 1x1 icon: GlassNavigationItem requires an icon but the bar is text-only. */
+private val TextOnlyIcon: ImageVector = ImageVector.Builder(
+    name = "TextOnly",
+    defaultWidth = 1.dp,
+    defaultHeight = 1.dp,
+    viewportWidth = 1f,
+    viewportHeight = 1f,
+).build()
+
+/**
+ * Home title strip: a short GlassNavigationBar with two text-only items (upscale / downscale),
+ * plus the existing Tune and More buttons anchored at the top-right like the old app bar.
+ */
+@Composable
+private fun HomeTopBar(
+    backdrop: Backdrop?,
+    tunePopupAnchor: GlassPopupAnchor,
+    moreMenuAnchor: GlassPopupAnchor,
+    mattingModel: Boolean,
+    onTune: () -> Unit,
+    onMore: () -> Unit,
+) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val upsampleLabel = stringResource(R.string.home_tab_upscale)
+    val downsampleLabel = stringResource(R.string.home_tab_downscale)
+    val barItems = remember(upsampleLabel, downsampleLabel) {
+        listOf(
+            GlassNavigationItem(icon = TextOnlyIcon, label = upsampleLabel),
+            GlassNavigationItem(icon = TextOnlyIcon, label = downsampleLabel),
+        )
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = statusBarTop)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        GlassNavigationBar(
+            items = barItems,
+            selectedIndex = selectedTab,
+            onSelect = { selectedTab = it },
+            backdrop = backdrop,
+            modifier = Modifier.align(Alignment.CenterStart),
+            defaultWindowInsetsPadding = false,
+            height = 40.dp,
+            capsuleMaxWidth = 160.dp,
+        )
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassTipIconButton(
+                onClick = { if (!mattingModel) onTune() },
+                tooltip = stringResource(R.string.home_output_settings),
+                size = GlassTopAppBarDefaults.ButtonSize,
+                modifier = Modifier.glassPopupAnchor(
+                    anchor = tunePopupAnchor,
+                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                    floating = true,
+                ),
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
+                    contentDescription = "Tune",
+                    modifier = Modifier
+                        .size(28.dp)
+                        .alpha(if (mattingModel) 0.38f else 1f)
+                        .glassPopupAnchorContent(tunePopupAnchor),
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            GlassTipIconButton(
+                onClick = { onMore() },
+                tooltip = stringResource(R.string.common_more),
+                size = GlassTopAppBarDefaults.ButtonSize,
+                modifier = Modifier.glassPopupAnchor(
+                    anchor = moreMenuAnchor,
+                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                    floating = true,
+                ),
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                    contentDescription = "More",
+                    modifier = Modifier
+                        .size(28.dp)
+                        .glassPopupAnchorContent(moreMenuAnchor),
+                )
+            }
+        }
+    }
 }
