@@ -36,6 +36,9 @@ class HomeImageState {
     var originalBitmap by mutableStateOf<Bitmap?>(null)
     /** Byte size of the picked source file, when the provider reports one. */
     var originalBytes by mutableStateOf<Long?>(null)
+    /** Encoded size of the processed image, cached per (bitmap, format, quality). */
+    var resultBytes by mutableStateOf<Long?>(null)
+    var resultBytesKey by mutableStateOf<String?>(null)
 }
 
 val LocalHomeImageState = staticCompositionLocalOf { HomeImageState() }

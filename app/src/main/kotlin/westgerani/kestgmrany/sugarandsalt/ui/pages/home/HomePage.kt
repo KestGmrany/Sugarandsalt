@@ -1526,17 +1526,27 @@ private fun HomeDetailsPanel(
     val originalFormat = remember(mimeType) {
         mimeType?.substringAfter('/', missingDelimiterValue = "")?.uppercase()?.takeIf { it.isNotEmpty() }
     }
-    // The processed bitmap lives in memory only, so its size is the encoded output size.
-    var resultBytes by remember(result, outputFormat, outputQuality) { mutableStateOf<Long?>(null) }
-    LaunchedEffect(result, outputFormat, outputQuality) {
+    // The processed bitmap lives in memory only, so its size is the encoded output size. The
+    // result is cached on the image state, otherwise every visit to this page re-encodes it.
+    val imageState = LocalHomeImageState.current
+    val bytesKey = result?.let { "${System.identityHashCode(it)}-${outputFormat.label}-$outputQuality" }
+    val resultBytes = if (bytesKey != null && imageState.resultBytesKey == bytesKey) {
+        imageState.resultBytes
+    } else {
+        null
+    }
+    LaunchedEffect(bytesKey) {
         val bitmap = result ?: return@LaunchedEffect
-        resultBytes = withContext(Dispatchers.IO) {
+        if (bytesKey == null || imageState.resultBytesKey == bytesKey) return@LaunchedEffect
+        val size = withContext(Dispatchers.IO) {
             runCatching {
                 val out = ByteArrayOutputStream()
                 bitmap.compress(outputFormat.compressFormat, outputQuality, out)
                 out.size().toLong().takeIf { it > 0 }
             }.getOrNull()
         }
+        imageState.resultBytes = size
+        imageState.resultBytesKey = bytesKey
     }
     val pixelGain = if (original != null && result != null) {
         (result.width.toLong() * result.height) to (original.width.toLong() * original.height)
@@ -1546,6 +1556,7 @@ private fun HomeDetailsPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .padding(top = 16.dp)
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
