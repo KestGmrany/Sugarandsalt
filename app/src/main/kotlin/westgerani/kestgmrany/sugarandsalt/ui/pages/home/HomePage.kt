@@ -695,7 +695,7 @@ fun HomePage(
     }
     LaunchedEffect(detailsPagerState) {
         if (mattingModel) return@LaunchedEffect
-        snapshotFlow { detailsPagerState.settledPage }.collect { page ->
+        snapshotFlow { detailsPagerState.currentPage }.collect { page ->
             if (homeTab != page) homeTab = page
         }
     }
@@ -1076,7 +1076,7 @@ fun HomePage(
                 }
             }
             AnimatedVisibility(
-                visible = toolbarVisible && homeTab == 0,
+                visible = toolbarVisible,
                 enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
                     fadeIn(tween(ToolbarShiftMillis)),
                 exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
@@ -1708,18 +1708,17 @@ private fun HomeTopBar(
             modifier = Modifier.align(Alignment.CenterEnd),
             regular = {
                 Row(
-                    modifier = Modifier.glassPopupAnchor(
-                        anchor = tunePopupAnchor,
-                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                        floating = true,
-                    ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     GlassTipIconButton(
                         onClick = { if (!mattingModel) onTune() },
                         tooltip = stringResource(R.string.home_output_settings),
                         size = GlassTopAppBarDefaults.ButtonSize,
-                        modifier = Modifier.glassPopupAnchorContent(tunePopupAnchor),
+                        modifier = Modifier.glassPopupAnchor(
+                            anchor = tunePopupAnchor,
+                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                            floating = true,
+                        ),
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
