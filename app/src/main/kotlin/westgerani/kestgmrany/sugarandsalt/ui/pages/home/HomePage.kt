@@ -155,7 +155,7 @@ import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Cut
-import top.yukonga.miuix.kmp.icon.symbol.AiScan
+import top.yukonga.miuix.kmp.icon.symbol.AiImageGeneration
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.More
@@ -164,6 +164,7 @@ import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.icon.symbol.Hd
 import top.yukonga.miuix.kmp.icon.symbol.Replace
 import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.Redo
@@ -388,7 +389,7 @@ fun HomePage(
         if (modelPackage.manifest.task.equals("matting", ignoreCase = true)) {
             MiuixIcons.Symbol.Cutout.toImageVector()
         } else {
-            MiuixIcons.Symbol.AiScan.toImageVector()
+            MiuixIcons.Symbol.AiImageGeneration.toImageVector()
         }
     val modelMenuSecondaryBackdrop = remember(backdrop, modelMenuPrimaryBackdrop) {
         backdrop?.let { scene ->
@@ -618,9 +619,17 @@ fun HomePage(
         failure?.let { DiagLog.event("upscale", "failed: $it") }
         if (job.isCancelled) return@LaunchedEffect
         if (output != null) {
+            // Auto crop applies to the result itself, not only to the saved file, so the toggle
+            // has a visible effect. Trim the transparent border once, right when the cutout lands.
+            val produced = output!!
+            val cropped = if (model.isMatting && appState.mattingAutoCrop) {
+                withContext(Dispatchers.Default) { cropAlphaBounds(produced) }
+            } else {
+                produced
+            }
             processingSwap = true
             imageState.mattingBase = if (model.isMatting) source else null
-            imageState.bitmap = output
+            imageState.bitmap = cropped
             imageState.revealed = true
             imageState.processed = true
         } else {
@@ -662,14 +671,8 @@ fun HomePage(
         val source = imageState.bitmap
         if (ready == null && source == null) return@LaunchedEffect
         val format = effectiveFormat
-        val bitmap = ready ?: run {
-            val base = source!!
-            if (mattingModel && appState.mattingAutoCrop) {
-                withContext(Dispatchers.Default) { cropAlphaBounds(base) }
-            } else {
-                base
-            }
-        }
+        // The cutout path already cropped the result when it landed, so save as is here.
+        val bitmap = ready ?: source!!
         val saved = withContext(Dispatchers.IO) {
             runCatching { saveBitmapToGallery(context, bitmap, format, appState.outputQuality) }.getOrDefault(false)
         }
@@ -1059,8 +1062,17 @@ fun HomePage(
                                             .fillMaxSize()
                                             .graphicsLayer { alpha = 1f - editFade.value },
                                         onResult = { result ->
-                                            segmentResult = result
-                                            segmentRunning = false
+                                            // Auto crop must also reach the cutout editor, which keeps
+                                            // the subject in segmentResult rather than imageState. Run the
+                                            // trim off the main thread so the reveal is not stalled.
+                                            scope.launch {
+                                                segmentResult = if (appState.mattingAutoCrop) {
+                                                    withContext(Dispatchers.Default) { cropAlphaBounds(result) }
+                                                } else {
+                                                    result
+                                                }
+                                                segmentRunning = false
+                                            }
                                         },
                                         onClosed = {
                                             segmentSource = null
@@ -1542,7 +1554,7 @@ private fun Context.findActivity(): Activity? {
 
 /**
  * Details tab: the facts about the picked photo. Once a run produced a new image the panel
- * switches to a two-column comparison (original vs result), including the pixel and byte sizes.
+ * switches to a two-column comparison (original vs result) with the resolution and byte sizes.
  */
 @Composable
 private fun HomeDetailsPanel(
@@ -1566,11 +1578,6 @@ private fun HomeDetailsPanel(
     } else {
         null
     }
-    val pixelGain = if (original != null && result != null) {
-        (result.width.toLong() * result.height) to (original.width.toLong() * original.height)
-    } else {
-        null
-    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1579,37 +1586,6 @@ private fun HomeDetailsPanel(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (pixelGain != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MiuixTheme.colorScheme.surfaceContainerHigh)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column {
-                    Text(
-                        text = stringResource(R.string.details_pixels),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                    Text(
-                        text = formatPixels(pixelGain.second) + " → " + formatPixels(pixelGain.first),
-                        style = MiuixTheme.textStyles.title4,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
-                }
-                Text(
-                    text = "×" + "%.2f".format(
-                        pixelGain.first.toDouble() / pixelGain.second.coerceAtLeast(1L),
-                    ).trimEnd('0').trimEnd('.'),
-                    style = MiuixTheme.textStyles.title3,
-                    color = MiuixTheme.colorScheme.primary,
-                )
-            }
-        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1617,6 +1593,7 @@ private fun HomeDetailsPanel(
             DetailCard(
                 modifier = Modifier.weight(1f),
                 heading = stringResource(R.string.details_original),
+                icon = MiuixIcons.Symbol.Photos.toImageVector(),
                 bitmap = original,
                 bytes = originalBytes,
                 format = originalFormat,
@@ -1624,6 +1601,7 @@ private fun HomeDetailsPanel(
             DetailCard(
                 modifier = Modifier.weight(1f),
                 heading = stringResource(R.string.details_result),
+                icon = MiuixIcons.Symbol.Hd.toImageVector(),
                 bitmap = result,
                 bytes = resultBytes,
                 format = if (result != null) outputFormat.label else null,
@@ -1635,6 +1613,7 @@ private fun HomeDetailsPanel(
 @Composable
 private fun DetailCard(
     heading: String,
+    icon: ImageVector,
     bitmap: Bitmap?,
     bytes: Long?,
     format: String?,
@@ -1647,11 +1626,22 @@ private fun DetailCard(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            text = heading,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = heading,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
         if (bitmap == null) {
             Text(
                 text = stringResource(R.string.details_none),
@@ -1664,11 +1654,6 @@ private fun DetailCard(
             text = "${bitmap.width} × ${bitmap.height}",
             style = MiuixTheme.textStyles.title4,
             color = MiuixTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = formatPixels(bitmap.width.toLong() * bitmap.height),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         if (format != null) {
             Text(
