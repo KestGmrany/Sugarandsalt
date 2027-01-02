@@ -683,6 +683,17 @@ fun HomePage(
     // Cutout edit view: once a cutout result is ready, the "edit" tab hides the photo behind it and
     // shows the isolated subject on a plain surface instead.
     val editingCutout = homeTab == 1 && segmentResult != null
+    // The upscaler's second tab is a details tab: it shows the facts and hides the photo. The
+    // matting model keeps the cutout editor view on that tab instead.
+    val detailsTab = homeTab == 1 && !mattingModel
+    val detailsHide = remember { Animatable(0f) }
+    LaunchedEffect(detailsTab) {
+        if (detailsTab) {
+            detailsHide.animateTo(1f, tween(ImageFadeMillis, easing = LinearEasing))
+        } else {
+            detailsHide.animateTo(0f, tween(ImageFadeMillis, easing = LinearEasing))
+        }
+    }
     val editFade = remember { Animatable(0f) }
     LaunchedEffect(editingCutout) {
         if (editingCutout) {
@@ -897,7 +908,8 @@ fun HomePage(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
-                        .clipToBounds(),
+                        .clipToBounds()
+                        .graphicsLayer { alpha = 1f - detailsHide.value },
                     contentAlignment = Alignment.Center,
                 ) {
                     AnimatedVisibility(
@@ -1160,12 +1172,12 @@ fun HomePage(
                 }
             }
             AnimatedVisibility(
-                visible = homeTab == 1,
+                visible = detailsTab,
                 enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
                     fadeIn(tween(ToolbarShiftMillis)),
                 exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
                     fadeOut(tween(ToolbarShiftMillis)),
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.align(Alignment.Center),
             ) {
                 HomeDetailsPanel(
                     backdrop = backdrop,
@@ -1619,7 +1631,9 @@ private fun HomeTopBar(
     val runLabel = stringResource(
         if (mattingModel) R.string.home_tab_cutout else R.string.home_tab_upscale,
     )
-    val editLabel = stringResource(R.string.home_tab_details)
+    val editLabel = stringResource(
+        if (mattingModel) R.string.home_tab_edit else R.string.home_tab_details,
+    )
     val barItems = remember(runLabel, editLabel) {
         listOf(
             GlassNavigationItem(label = runLabel),
