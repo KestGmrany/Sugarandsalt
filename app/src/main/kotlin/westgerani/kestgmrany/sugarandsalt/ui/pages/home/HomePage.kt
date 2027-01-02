@@ -210,6 +210,7 @@ private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val CutoutFlightMillis = 320
+private const val EditLandMillis = 200
 private const val ProcessingExitMillis = 120
 private const val ProcessingEnterMillis = 260
 private const val MattingDimEnterMillis = 360
@@ -734,10 +735,15 @@ fun HomePage(
         }
     }
     val editFade = remember { Animatable(0f) }
+    val editLanded = remember { Animatable(0f) }
     LaunchedEffect(editingCutout) {
         if (editingCutout) {
+            editLanded.snapTo(0f)
             editFade.animateTo(1f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
+            // The subject has landed: only now fade in the plain surface behind it.
+            editLanded.animateTo(1f, tween(EditLandMillis))
         } else {
+            editLanded.animateTo(0f, tween(EditLandMillis))
             editFade.animateTo(0f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
         }
     }
@@ -991,6 +997,15 @@ fun HomePage(
                                         .background(MiuixTheme.colorScheme.surfaceContainer)
                                         .graphicsLayer { alpha = scenePlaceholder.value },
                                 )
+                                // The plain edit surface is only revealed when the cutout has
+                                // landed on the edit tab, so the subject never floats over a
+                                // surface that was already there.
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MiuixTheme.colorScheme.surfaceContainer)
+                                        .graphicsLayer { alpha = editLanded.value },
+                                )
                                 imageState.mattingBase?.let { base ->
                                     Box(
                                         modifier = Modifier
@@ -1038,7 +1053,7 @@ fun HomePage(
                                     // centred edit view, so the change of tab reads as a move and a
                                     // scale instead of a cut. The offset/scale is applied in the image
                                     // element size space, which is what graphicsLayer sizes.
-                                    val from = photoFrame(bitmap, sceneBox.size, sceneBox)
+                                    val from = subjectFrame(bitmap, subject, sceneBox.size, sceneBox)
                                     val to = fitFrame(subject, sceneBox)
                                     val target = lerp(from, to, editFade.value)
                                     val relative = target.translate(-sceneBox.left, -sceneBox.top)
@@ -1578,6 +1593,23 @@ private fun photoFrame(bitmap: Bitmap, container: Size, origin: Rect): Rect {
     val height = bitmap.height * scale
     val left = origin.left + (container.width - width) / 2f
     val top = origin.top + (container.height - height) / 2f
+    return Rect(left, top, left + width, top + height)
+}
+
+/**
+ * Where the cutout subject itself sits inside the photo frame: the cropped result keeps the
+ * position the subject had in the original photo, so the flight starts from the exact spot the
+ * subject occupies in the source image instead of the centre of the photo frame.
+ */
+private fun subjectFrame(bitmap: Bitmap, subject: Bitmap, container: Size, origin: Rect): Rect {
+    val photo = photoFrame(bitmap, container, origin)
+    if (photo.width <= 0f || photo.height <= 0f) return photo
+    val scaleX = photo.width / bitmap.width.toFloat()
+    val scaleY = photo.height / bitmap.height.toFloat()
+    val width = subject.width * scaleX
+    val height = subject.height * scaleY
+    val left = photo.left + (photo.width - width) / 2f
+    val top = photo.top + (photo.height - height) / 2f
     return Rect(left, top, left + width, top + height)
 }
 
