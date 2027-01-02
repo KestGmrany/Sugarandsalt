@@ -114,6 +114,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1068,7 +1069,8 @@ fun HomePage(
                                 originalBytes = imageState.originalBytes,
                                 result = segmentResult ?: imageState.bitmap.takeIf { imageState.processed },
                                 mimeType = imageState.mimeType,
-                                title = imageTitle,
+                                outputFormat = effectiveFormat,
+                                outputQuality = appState.outputQuality,
                                 modifier = Modifier.padding(contentPadding),
                             )
                         }
@@ -1076,7 +1078,7 @@ fun HomePage(
                 }
             }
             AnimatedVisibility(
-                visible = toolbarVisible,
+                visible = toolbarVisible && homeTab == 0,
                 enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
                     fadeIn(tween(ToolbarShiftMillis)),
                 exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
@@ -1517,27 +1519,67 @@ private fun HomeDetailsPanel(
     originalBytes: Long?,
     result: Bitmap?,
     mimeType: String?,
-    title: String?,
+    outputFormat: OutputFormat,
+    outputQuality: Int,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val format = remember(mimeType) {
+    val originalFormat = remember(mimeType) {
         mimeType?.substringAfter('/', missingDelimiterValue = "")?.uppercase()?.takeIf { it.isNotEmpty() }
+    }
+    // The processed bitmap lives in memory only, so its size is the encoded output size.
+    var resultBytes by remember(result, outputFormat, outputQuality) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(result, outputFormat, outputQuality) {
+        val bitmap = result ?: return@LaunchedEffect
+        resultBytes = withContext(Dispatchers.IO) {
+            runCatching {
+                val out = ByteArrayOutputStream()
+                bitmap.compress(outputFormat.compressFormat, outputQuality, out)
+                out.size().toLong().takeIf { it > 0 }
+            }.getOrNull()
+        }
+    }
+    val pixelGain = if (original != null && result != null) {
+        (result.width.toLong() * result.height) to (original.width.toLong() * original.height)
+    } else {
+        null
     }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (title != null) {
-            Text(
-                text = title,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
+        if (pixelGain != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column {
+                    Text(
+                        text = stringResource(R.string.details_pixels),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Text(
+                        text = formatPixels(pixelGain.second) + " → " + formatPixels(pixelGain.first),
+                        style = MiuixTheme.textStyles.title4,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                }
+                Text(
+                    text = "×" + "%.2f".format(
+                        pixelGain.first.toDouble() / pixelGain.second.coerceAtLeast(1L),
+                    ).trimEnd('0').trimEnd('.'),
+                    style = MiuixTheme.textStyles.title3,
+                    color = MiuixTheme.colorScheme.primary,
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1548,14 +1590,14 @@ private fun HomeDetailsPanel(
                 heading = stringResource(R.string.details_original),
                 bitmap = original,
                 bytes = originalBytes,
-                format = format,
+                format = originalFormat,
             )
             DetailCard(
                 modifier = Modifier.weight(1f),
                 heading = stringResource(R.string.details_result),
                 bitmap = result,
-                bytes = null,
-                format = if (result != null) format else null,
+                bytes = resultBytes,
+                format = if (result != null) outputFormat.label else null,
             )
         }
     }
@@ -1594,6 +1636,11 @@ private fun DetailCard(
             style = MiuixTheme.textStyles.title4,
             color = MiuixTheme.colorScheme.onSurface,
         )
+        Text(
+            text = formatPixels(bitmap.width.toLong() * bitmap.height),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
         if (format != null) {
             Text(
                 text = format,
@@ -1609,6 +1656,11 @@ private fun DetailCard(
             )
         }
     }
+}
+
+private fun formatPixels(pixels: Long): String {
+    val mp = pixels / 1_000_000.0
+    return if (mp >= 1.0) "%.1f MP".format(mp) else "${pixels} px"
 }
 
 private fun formatBytes(bytes: Long): String {
