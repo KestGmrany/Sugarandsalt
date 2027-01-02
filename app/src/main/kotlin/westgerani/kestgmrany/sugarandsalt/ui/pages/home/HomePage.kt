@@ -130,8 +130,6 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
-import top.yukonga.miuix.kmp.glass.GlassNavigationBar
-import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -164,6 +162,8 @@ import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
+import westgerani.kestgmrany.sugarandsalt.ui.glass.GlassNavigationBar
+import westgerani.kestgmrany.sugarandsalt.ui.glass.GlassNavigationItem
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
 import westgerani.kestgmrany.sugarandsalt.LocalUpdateState
@@ -1449,15 +1449,6 @@ private fun Context.findActivity(): Activity? {
 }
 
 
-/** Blank 1x1 icon: GlassNavigationItem requires an icon but the bar is text-only. */
-private val TextOnlyIcon: ImageVector = ImageVector.Builder(
-    name = "TextOnly",
-    defaultWidth = 1.dp,
-    defaultHeight = 1.dp,
-    viewportWidth = 1f,
-    viewportHeight = 1f,
-).build()
-
 /**
  * Home title strip: a short GlassNavigationBar with two text-only items (upscale / downscale),
  * plus the existing Tune and More buttons anchored at the top-right like the old app bar.
@@ -1477,8 +1468,8 @@ private fun HomeTopBar(
     val downsampleLabel = stringResource(R.string.home_tab_downscale)
     val barItems = remember(upsampleLabel, downsampleLabel) {
         listOf(
-            GlassNavigationItem(icon = TextOnlyIcon, label = upsampleLabel),
-            GlassNavigationItem(icon = TextOnlyIcon, label = downsampleLabel),
+            GlassNavigationItem(label = upsampleLabel),
+            GlassNavigationItem(label = downsampleLabel),
         )
     }
     Box(
