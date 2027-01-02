@@ -296,7 +296,7 @@ fun HomePage(
     }
 
     var showModelMenu by remember { mutableStateOf(false) }
-    // 0 = upscale, 1 = downscale. Owned here so the bottom bar can swap with the tab.
+    // 0 = run the model, 1 = edit the result. Owned here so the bottom bar can swap with the tab.
     var homeTab by remember { mutableIntStateOf(0) }
     val modelMenuOnTop by remember(navScope) { computedStateOf { navScope.relativeDepth == 0f } }
     LaunchedEffect(modelMenuOnTop) {
@@ -1452,7 +1452,7 @@ private fun Context.findActivity(): Activity? {
 
 
 /**
- * Home title strip: a short GlassNavigationBar with two text-only items (upscale / downscale),
+ * Home title strip: a short GlassNavigationBar with two text-only items (run / edit),
  * plus the existing Tune and More buttons anchored at the top-right like the old app bar.
  */
 @Composable
@@ -1473,16 +1473,14 @@ private fun HomeTopBar(
     onMore: () -> Unit,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val upsampleLabel = stringResource(
+    val runLabel = stringResource(
         if (mattingModel) R.string.home_tab_cutout else R.string.home_tab_upscale,
     )
-    val downsampleLabel = stringResource(
-        if (mattingModel) R.string.home_tab_edit else R.string.home_tab_downscale,
-    )
-    val barItems = remember(upsampleLabel, downsampleLabel) {
+    val editLabel = stringResource(R.string.home_tab_edit)
+    val barItems = remember(runLabel, editLabel) {
         listOf(
-            GlassNavigationItem(label = upsampleLabel),
-            GlassNavigationItem(label = downsampleLabel),
+            GlassNavigationItem(label = runLabel),
+            GlassNavigationItem(label = editLabel),
         )
     }
     Box(
