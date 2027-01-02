@@ -33,7 +33,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,7 +41,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import kotlin.math.PI
@@ -96,7 +94,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -209,8 +206,6 @@ private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
-private const val CutoutFlightMillis = 320
-private const val EditLandMillis = 200
 private const val ProcessingExitMillis = 120
 private const val ProcessingEnterMillis = 260
 private const val MattingDimEnterMillis = 360
@@ -735,45 +730,11 @@ fun HomePage(
         }
     }
     val editFade = remember { Animatable(0f) }
-    val editLanded = remember { Animatable(0f) }
-    // cutoutFlight is a separate progress from editFade: editFade also fades the photo behind the
-    // cutout, so driving the flight with it let the photo fade while the subject was still
-    // landing and both frames showed two subjects at once.
-    val cutoutFlight = remember { Animatable(0f) }
-    // editSubject keeps a copy of the cutout bitmap: the edit tab clears segmentResult when it
-    // opens, so the return flight needs its own reference or the subject pops away at once. It
-    // is only used while the return flight is running, otherwise a stale copy would sit on top
-    // of the photo and read as a second subject.
-    var editSubject by remember { mutableStateOf<Bitmap?>(null) }
-    val cutoutSubject = segmentResult ?: editSubject?.takeIf { cutoutFlight.value > 0.001f }
-    LaunchedEffect(segmentResult, editingCutout) {
-        val result = segmentResult
-        if (result != null) editSubject = result
-        if (editingCutout) {
-            cutoutFlight.snapTo(0f)
-            cutoutFlight.animateTo(1f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
-        } else if (cutoutFlight.value > 0f) {
-            cutoutFlight.animateTo(0f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
-        }
-    }
-    // Once the return flight is over, forget the copy so the next photo never flashes the old
-    // subject.
-    LaunchedEffect(cutoutFlight.value, editingCutout) {
-        if (!editingCutout && cutoutFlight.value <= 0.001f && segmentResult == null) {
-            editSubject = null
-        }
-    }
     LaunchedEffect(editingCutout) {
         if (editingCutout) {
-            editLanded.snapTo(0f)
-            // The photo fades out with the same tween as the flight, so it is gone exactly when
-            // the subject reaches the edit view.
-            editFade.animateTo(1f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
-            // The subject has landed: only now fade in the plain surface behind it.
-            editLanded.animateTo(1f, tween(EditLandMillis))
+            editFade.animateTo(1f, tween(ImageFadeMillis, easing = LinearEasing))
         } else {
-            editLanded.animateTo(0f, tween(EditLandMillis))
-            editFade.animateTo(0f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
+            editFade.animateTo(0f, tween(ImageFadeMillis, easing = LinearEasing))
         }
     }
     val segmentModel = remember(models, selectedModel, selectedVariant) {
@@ -783,9 +744,6 @@ fun HomePage(
     val sceneAlpha = remember { Animatable(0f) }
     val sceneRatio = remember { Animatable(1f) }
     val scenePlaceholder = remember { Animatable(0f) }
-    // Bounds of the displayed photo box, in window space, so the cutout result can fly from
-    // its place in the photo over to the edit view instead of popping there.
-    var sceneBox by remember { mutableStateOf(Rect.Zero) }
 
     var undoRequest by remember { mutableIntStateOf(0) }
     var undoSwap by remember { mutableStateOf(false) }
@@ -1015,25 +973,13 @@ fun HomePage(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(sceneRatio.value)
-                                    .onGloballyPositioned { coordinates ->
-                                        sceneBox = coordinates.boundsInWindow()
-                                    },
+                                    .aspectRatio(sceneRatio.value),
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(MiuixTheme.colorScheme.surfaceContainer)
                                         .graphicsLayer { alpha = scenePlaceholder.value },
-                                )
-                                // The plain edit surface is only revealed when the cutout has
-                                // landed on the edit tab, so the subject never floats over a
-                                // surface that was already there.
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MiuixTheme.colorScheme.surfaceContainer)
-                                        .graphicsLayer { alpha = if (editLanded.value >= 1f) 1f else 0f },
                                 )
                                 imageState.mattingBase?.let { base ->
                                     Box(
@@ -1076,16 +1022,7 @@ fun HomePage(
                                             clip = true
                                         },
                                 )
-                                cutoutSubject?.let { subject ->
-                                    // The cutout result flies between the two tabs: the frame is a Rect
-                                    // interpolated between where the subject sits in the photo and the
-                                    // centred edit view, so the change of tab reads as a move and a
-                                    // scale instead of a cut. The offset/scale is applied in the image
-                                    // element size space, which is what graphicsLayer sizes.
-                                    val from = subjectFrame(bitmap, subject, sceneBox.size, sceneBox)
-                                    val to = fitFrame(subject, sceneBox)
-                                    val target = lerp(from, to, cutoutFlight.value)
-                                    val relative = target.translate(-sceneBox.left, -sceneBox.top)
+                                segmentResult?.takeIf { editFade.value > 0.001f }?.let { subject ->
                                     Image(
                                         bitmap = subject.asImageBitmap(),
                                         contentDescription = null,
@@ -1093,12 +1030,8 @@ fun HomePage(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .graphicsLayer {
-                                                alpha = if (cutoutFlight.value <= 0.001f) 0f else 1f
+                                                alpha = editFade.value
                                                 clip = true
-                                                translationX = relative.center.x - size.width / 2f
-                                                translationY = relative.center.y - size.height / 2f
-                                                scaleX = relative.width / size.width.toFloat()
-                                                scaleY = relative.height / size.height.toFloat()
                                             },
                                     )
                                 }
@@ -1608,58 +1541,6 @@ private fun cropAlphaBounds(bitmap: Bitmap): Bitmap {
     val bounds = alphaBounds(bitmap) ?: return bitmap
     return Bitmap.createBitmap(bitmap, bounds[0], bounds[1], bounds[2], bounds[3])
 }
-
-/**
- * Where a Fit-scaled photo lands inside the scene box.
- */
-private fun photoFrame(bitmap: Bitmap, container: Size, origin: Rect): Rect {
-    if (container.width <= 0f || container.height <= 0f) return origin
-    val scale = minOf(
-        container.width / bitmap.width.toFloat(),
-        container.height / bitmap.height.toFloat(),
-    )
-    val width = bitmap.width * scale
-    val height = bitmap.height * scale
-    val left = origin.left + (container.width - width) / 2f
-    val top = origin.top + (container.height - height) / 2f
-    return Rect(left, top, left + width, top + height)
-}
-
-/**
- * Where the cutout subject itself sits inside the photo frame: the cropped result keeps the
- * position the subject had in the original photo, so the flight starts from the exact spot the
- * subject occupies in the source image instead of the centre of the photo frame.
- */
-private fun subjectFrame(bitmap: Bitmap, subject: Bitmap, container: Size, origin: Rect): Rect {
-    val photo = photoFrame(bitmap, container, origin)
-    if (photo.width <= 0f || photo.height <= 0f) return photo
-    val scaleX = photo.width / bitmap.width.toFloat()
-    val scaleY = photo.height / bitmap.height.toFloat()
-    val width = subject.width * scaleX
-    val height = subject.height * scaleY
-    val left = photo.left + (photo.width - width) / 2f
-    val top = photo.top + (photo.height - height) / 2f
-    return Rect(left, top, left + width, top + height)
-}
-
-/**
- * Where the cutout result sits on the edit tab: centered in the photo area, scaled to fit, so
- * the subject keeps its aspect ratio instead of being stretched to the edit frame.
- */
-private fun fitFrame(bitmap: Bitmap, container: Rect): Rect {
-    if (container.width <= 0f || container.height <= 0f) return container
-    val scale = minOf(
-        container.width / bitmap.width.toFloat(),
-        container.height / bitmap.height.toFloat(),
-    )
-    val width = bitmap.width * scale
-    val height = bitmap.height * scale
-    val left = container.left + (container.width - width) / 2f
-    val top = container.top + (container.height - height) / 2f
-    return Rect(left, top, left + width, top + height)
-}
-
-private fun lerpRect(from: Rect, to: Rect, fraction: Float): Rect = lerp(from, to, fraction)
 
 private fun Context.findActivity(): Activity? {
     var current = this
