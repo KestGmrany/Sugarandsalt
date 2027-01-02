@@ -285,6 +285,7 @@ fun GlassNavigationBar(
     unselectedColor: Color = MiuixTheme.colorScheme.onBackground,
     capsuleMaxWidth: Dp = Dp.Unspecified,
     trailingAction: (@Composable () -> Unit)? = null,
+    bare: Boolean = false,
 ) {
     if (items.isEmpty()) return
     val index = selectedIndex.coerceIn(0, items.lastIndex)
@@ -391,6 +392,7 @@ fun GlassNavigationBar(
     }
     val hasTrailingAction = trailingAction != null
     val shadowOutsets = remember(density, shadow, hasTrailingAction) {
+        if (bare) return@remember LayerOutsets.Zero
         with(density) {
             val capsule = barTransitionOutsets(shadow)
             if (hasTrailingAction) {
@@ -439,16 +441,22 @@ fun GlassNavigationBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = height)
-                .glassPanel(
-                    backdrop = backdrop,
-                    shape = shape,
-                    style = style,
-                    alpha = alpha,
-                    material = material,
-                    stroke = stroke,
-                    shadow = shadow,
-                    shading = false,
-                    fallback = glassBarFallback(backdrop),
+                .then(
+                    if (bare) {
+                        Modifier
+                    } else {
+                        Modifier.glassPanel(
+                            backdrop = backdrop,
+                            shape = shape,
+                            style = style,
+                            alpha = alpha,
+                            material = material,
+                            stroke = stroke,
+                            shadow = shadow,
+                            shading = false,
+                            fallback = glassBarFallback(backdrop),
+                        )
+                    },
                 )
                 .onSizeChanged { barWidthState.intValue = it.width }
                 .then(

@@ -174,6 +174,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import westgerani.kestgmrany.sugarandsalt.LocalState
 import westgerani.kestgmrany.sugarandsalt.LocalIsWideScreen
 import westgerani.kestgmrany.sugarandsalt.ui.glass.GlassNavigationBar
+import westgerani.kestgmrany.sugarandsalt.ui.glass.GlassNavigationBarDefaults
 import westgerani.kestgmrany.sugarandsalt.ui.glass.GlassNavigationItem
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.LocalNavigator
 import westgerani.kestgmrany.sugarandsalt.ui.navigation.Route
@@ -1184,7 +1185,6 @@ fun HomePage(
                             segmentSource = shownBitmap
                         }
                     },
-                    onMore = { showMoreMenu = !showMoreMenu },
                 )
             }
             TopLayer {
@@ -1494,8 +1494,9 @@ private fun Context.findActivity(): Activity? {
 
 
 /**
- * Bottom toolbar of the edit tab: three icon + label buttons. Matting models swap the middle
- * action for the local redraw so the cutout can be re-run from the editor.
+ * Bottom toolbar of the edit tab: a bare GlassNavigationBar (no capsule surface) so the two
+ * actions keep the bar's press feedback without painting a background. Matting models swap the
+ * middle action for the local redraw so the cutout can be re-run from the editor.
  */
 @Composable
 private fun HomeEditToolbar(
@@ -1505,78 +1506,47 @@ private fun HomeEditToolbar(
     onCut: () -> Unit,
     onTune: () -> Unit,
     onLocalRedraw: () -> Unit,
-    onMore: () -> Unit,
 ) {
-    GlassFloatingToolbar(
-        backdrop = backdrop,
-        cornerRadius = 24.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            EditToolbarButton(
+    var lastIndex by remember { mutableIntStateOf(0) }
+    val cutLabel = stringResource(R.string.edit_toolbar_cut)
+    val middleLabel = stringResource(
+        if (matting) R.string.edit_toolbar_local_redraw else R.string.edit_toolbar_tune,
+    )
+    val items = remember(matting, cutLabel, middleLabel) {
+        listOf(
+            GlassNavigationItem(
                 icon = MiuixIcons.Symbol.Cut.toImageVector(),
-                label = stringResource(R.string.edit_toolbar_cut),
-                enabled = hasImage,
-                onClick = onCut,
-            )
-            if (matting) {
-                EditToolbarButton(
-                    icon = MiuixIcons.Symbol.LocalRedraw.toImageVector(),
-                    label = stringResource(R.string.edit_toolbar_local_redraw),
-                    enabled = hasImage,
-                    onClick = onLocalRedraw,
-                )
-            } else {
-                EditToolbarButton(
-                    icon = MiuixIcons.Symbol.Tune.toImageVector(),
-                    label = stringResource(R.string.edit_toolbar_tune),
-                    onClick = onTune,
-                )
+                label = cutLabel,
+                contentDescription = cutLabel,
+            ),
+            GlassNavigationItem(
+                icon = (if (matting) MiuixIcons.Symbol.LocalRedraw else MiuixIcons.Symbol.Tune).toImageVector(),
+                label = middleLabel,
+                contentDescription = middleLabel,
+            ),
+        )
+    }
+    GlassNavigationBar(
+        items = items,
+        selectedIndex = lastIndex,
+        onSelect = { index ->
+            lastIndex = index
+            when (index) {
+                0 -> onCut()
+                1 -> if (matting) onLocalRedraw() else onTune()
             }
-            EditToolbarButton(
-                icon = MiuixIcons.Symbol.MoreCircle.toImageVector(),
-                label = stringResource(R.string.edit_toolbar_more),
-                onClick = onMore,
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditToolbarButton(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .size(24.dp)
-                .alpha(if (enabled) 1f else 0.38f),
-        )
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .alpha(if (enabled) 1f else 0.38f),
-        )
-    }
+        },
+        backdrop = backdrop,
+        modifier = Modifier.alpha(if (hasImage || matting.not()) 1f else 0.38f),
+        defaultWindowInsetsPadding = false,
+        height = 64.dp,
+        capsuleMaxWidth = 280.dp,
+        indicatorColor = Color.Transparent,
+        indicatorPressedColor = GlassNavigationBarDefaults.indicatorPressedColor(),
+        selectedColor = MiuixTheme.colorScheme.onSurface,
+        unselectedColor = MiuixTheme.colorScheme.onSurface,
+        bare = true,
+    )
 }
 
 /**
