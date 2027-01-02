@@ -119,6 +119,7 @@
     <string name="home_start">开始处理</string>
     <string name="home_cutout">抠图</string>
     <string name="home_undo">撤销处理</string>
+    <string name="home_redo">重做</string>
     <string name="segment_no_subject">未识别到主体</string>
     <string name="segment_no_model">请先安装抠图模型</string>
     <string name="home_no_image">还没有上传图片</string>

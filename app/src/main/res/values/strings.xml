@@ -119,6 +119,7 @@
     <string name="home_start">Start</string>
     <string name="home_cutout">Cut out</string>
     <string name="home_undo">Undo</string>
+    <string name="home_redo">Redo</string>
     <string name="segment_no_subject">No subject found</string>
     <string name="segment_no_model">Install a matting model first</string>
     <string name="home_no_image">No image uploaded</string>

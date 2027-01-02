@@ -696,6 +696,8 @@ fun HomePage(
     var undoRequest by remember { mutableIntStateOf(0) }
     var undoSwap by remember { mutableStateOf(false) }
     var undoOverlay by remember { mutableStateOf<Bitmap?>(null) }
+    var redoRequest by remember { mutableIntStateOf(0) }
+    var redoSwap by remember { mutableStateOf(false) }
     val undoAlpha = remember { Animatable(0f) }
     LaunchedEffect(undoRequest) {
         if (undoRequest == 0) return@LaunchedEffect
@@ -709,12 +711,27 @@ fun HomePage(
         undoAlpha.snapTo(1f)
         undoOverlay = shownBitmap
         undoSwap = true
+        // Keep the processed result so Redo can put it back after this undo.
+        imageState.redoBitmap = shownBitmap ?: imageState.bitmap
         imageState.bitmap = original
         imageState.revealed = false
         imageState.processed = false
         undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
         undoOverlay = null
         imageState.mattingBase = null
+    }
+    LaunchedEffect(redoRequest) {
+        if (redoRequest == 0) return@LaunchedEffect
+        val redone = imageState.redoBitmap ?: return@LaunchedEffect
+        undoAlpha.snapTo(1f)
+        undoOverlay = shownBitmap
+        redoSwap = true
+        imageState.bitmap = redone
+        imageState.revealed = true
+        imageState.processed = true
+        imageState.redoBitmap = null
+        undoAlpha.animateTo(0f, tween(ImageMorphMillis, easing = LinearEasing))
+        undoOverlay = null
     }
     var shownPick by remember { mutableIntStateOf(0) }
     LaunchedEffect(sceneBitmap, sceneSource, pickToken) {
@@ -727,6 +744,7 @@ fun HomePage(
             shownBitmap = null
             shownSource = null
             imageState.originalBitmap = null
+            imageState.redoBitmap = null
             imageState.mattingBase = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
@@ -734,8 +752,9 @@ fun HomePage(
             return@LaunchedEffect
         }
         val ratio = target.width.toFloat() / target.height
-        if (undoSwap) {
+        if (undoSwap || redoSwap) {
             undoSwap = false
+            redoSwap = false
             shownBitmap = target
             shownSource = sceneSource
             sceneRatio.snapTo(ratio)
@@ -781,6 +800,7 @@ fun HomePage(
             // Switched from the processing list with an already decoded bitmap: show it at once
             // instead of morphing the aspect ratio, so the image never flashes the previous one.
             imageState.mattingBase = null
+            imageState.redoBitmap = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             shownBitmap = target
@@ -795,6 +815,7 @@ fun HomePage(
         sceneAlpha.animateTo(0f, tween(ImageFadeMillis))
         if (repick || sceneSource != shownSource) {
             imageState.mattingBase = null
+            imageState.redoBitmap = null
             mattingDim.snapTo(0f)
             mattingBright.snapTo(0f)
             scenePlaceholder.animateTo(1f, tween(ImageFadeMillis))
@@ -848,6 +869,9 @@ fun HomePage(
                 selectedTab = homeTab,
                 onSelectTab = { homeTab = it },
                 canRemove = imageState.uri != null,
+                ready = modelsLoaded,
+                canRedo = imageState.redoBitmap != null,
+                onRedo = { redoRequest += 1 },
                 onRemove = {
                     pendingDialog = PendingDialog.Delete
                     toolbarVisible = false
@@ -1485,6 +1509,9 @@ private fun HomeTopBar(
     selectedTab: Int,
     onSelectTab: (Int) -> Unit,
     canRemove: Boolean,
+    ready: Boolean,
+    canRedo: Boolean,
+    onRedo: () -> Unit,
     onRemove: () -> Unit,
     processed: Boolean,
     onSave: () -> Unit,
@@ -1509,7 +1536,8 @@ private fun HomeTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = statusBarTop)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .alpha(if (ready) 1f else 0f),
     ) {
         GlassNavigationBar(
             items = barItems,
@@ -1617,17 +1645,17 @@ private fun HomeTopBar(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     GlassTipIconButton(
-                        onClick = { },
-                        tooltip = "Redo",
+                        onClick = onRedo,
+                        tooltip = stringResource(R.string.home_redo),
                         size = GlassTopAppBarDefaults.ButtonSize,
-                        enabled = false,
+                        enabled = canRedo,
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.Redo.toImageVector(),
-                            contentDescription = "Redo",
+                            contentDescription = stringResource(R.string.home_redo),
                             modifier = Modifier
                                 .size(28.dp)
-                                .alpha(0.38f),
+                                .alpha(if (canRedo) 1f else 0.38f),
                         )
                     }
                 }
