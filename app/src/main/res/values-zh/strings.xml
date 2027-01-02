@@ -126,6 +126,10 @@
     <string name="home_tab_upscale">超分</string>
     <string name="home_tab_cutout">抠图</string>
     <string name="home_tab_edit">编辑</string>
+    <string name="edit_toolbar_cut">抠图</string>
+    <string name="edit_toolbar_tune">调整</string>
+    <string name="edit_toolbar_local_redraw">局部重绘</string>
+    <string name="edit_toolbar_more">更多</string>
     <string name="home_action_delete">删除</string>
     <string name="home_action_save">保存</string>
     <string name="home_action_replace">更换</string>

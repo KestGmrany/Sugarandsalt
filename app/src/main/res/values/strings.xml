@@ -126,6 +126,10 @@
     <string name="home_tab_upscale">Upscale</string>
     <string name="home_tab_cutout">Cut out</string>
     <string name="home_tab_edit">Edit</string>
+    <string name="edit_toolbar_cut">Cut</string>
+    <string name="edit_toolbar_tune">Tune</string>
+    <string name="edit_toolbar_local_redraw">Local redraw</string>
+    <string name="edit_toolbar_more">More</string>
     <string name="home_action_delete">Delete</string>
     <string name="home_action_save">Save</string>
     <string name="home_action_replace">Replace</string>

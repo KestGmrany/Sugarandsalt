@@ -58,6 +58,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -88,6 +90,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -148,10 +151,13 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Cut
 import top.yukonga.miuix.kmp.icon.symbol.AiScan
 import top.yukonga.miuix.kmp.icon.symbol.Cutout
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.LocalRedraw
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Photos
@@ -1145,6 +1151,42 @@ fun HomePage(
                     }
                 }
             }
+            AnimatedVisibility(
+                visible = toolbarVisible && homeTab == 1,
+                enter = slideInVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeIn(tween(ToolbarShiftMillis)),
+                exit = slideOutVertically(animationSpec = tween(ToolbarShiftMillis)) { it } +
+                    fadeOut(tween(ToolbarShiftMillis)),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                HomeEditToolbar(
+                    backdrop = backdrop,
+                    matting = mattingModel,
+                    hasImage = hasImage,
+                    onCut = {
+                        if (imageState.uri == null) {
+                            mediaPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        } else if (mattingModel && !running && !segmentRunning) {
+                            segmentResult = null
+                            segmentClosing = false
+                            segmentRunning = true
+                            segmentSource = shownBitmap
+                        }
+                    },
+                    onTune = { showTunePopup = !showTunePopup },
+                    onLocalRedraw = {
+                        if (imageState.uri != null && !running && !segmentRunning) {
+                            segmentResult = null
+                            segmentClosing = false
+                            segmentRunning = true
+                            segmentSource = shownBitmap
+                        }
+                    },
+                    onMore = { showMoreMenu = !showMoreMenu },
+                )
+            }
             TopLayer {
                 GlassIconDropdownMenu(
                     show = showTunePopup,
@@ -1450,6 +1492,92 @@ private fun Context.findActivity(): Activity? {
     return current as? Activity
 }
 
+
+/**
+ * Bottom toolbar of the edit tab: three icon + label buttons. Matting models swap the middle
+ * action for the local redraw so the cutout can be re-run from the editor.
+ */
+@Composable
+private fun HomeEditToolbar(
+    backdrop: Backdrop?,
+    matting: Boolean,
+    hasImage: Boolean,
+    onCut: () -> Unit,
+    onTune: () -> Unit,
+    onLocalRedraw: () -> Unit,
+    onMore: () -> Unit,
+) {
+    GlassFloatingToolbar(
+        backdrop = backdrop,
+        cornerRadius = 24.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EditToolbarButton(
+                icon = MiuixIcons.Symbol.Cut.toImageVector(),
+                label = stringResource(R.string.edit_toolbar_cut),
+                enabled = hasImage,
+                onClick = onCut,
+            )
+            if (matting) {
+                EditToolbarButton(
+                    icon = MiuixIcons.Symbol.LocalRedraw.toImageVector(),
+                    label = stringResource(R.string.edit_toolbar_local_redraw),
+                    enabled = hasImage,
+                    onClick = onLocalRedraw,
+                )
+            } else {
+                EditToolbarButton(
+                    icon = MiuixIcons.Symbol.Tune.toImageVector(),
+                    label = stringResource(R.string.edit_toolbar_tune),
+                    onClick = onTune,
+                )
+            }
+            EditToolbarButton(
+                icon = MiuixIcons.Symbol.MoreCircle.toImageVector(),
+                label = stringResource(R.string.edit_toolbar_more),
+                onClick = onMore,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditToolbarButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = MiuixTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .size(24.dp)
+                .alpha(if (enabled) 1f else 0.38f),
+        )
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .alpha(if (enabled) 1f else 0.38f),
+        )
+    }
+}
 
 /**
  * Home title strip: a short GlassNavigationBar with two text-only items (run / edit),
