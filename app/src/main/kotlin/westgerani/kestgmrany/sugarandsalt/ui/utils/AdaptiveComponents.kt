@@ -44,6 +44,28 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.LayerOutsets
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import top.yukonga.miuix.kmp.glass.GlassMotion
 
 @Composable
 fun GlassTipIconButton(
@@ -68,11 +90,25 @@ fun GlassTipIconButton(
                 }
             },
         ) {
+            val slotProgress = LocalTopBarButtonProgress.current
+            val toggleModifier = if (slotProgress != null) {
+                Modifier.graphicsLayer {
+                    val value = slotProgress.value.coerceIn(0f, 1f)
+                    val scale = GlassMotion.NAV_HIDE_SCALE + (1f - GlassMotion.NAV_HIDE_SCALE) * value
+                    scaleX = scale
+                    scaleY = scale
+                    val blur = ((1f - value) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
+                    renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
+                    outsets = if (value < 1f) LayerOutsets(left = 24.dp, top = 24.dp, right = 24.dp, bottom = 24.dp) else LayerOutsets.Zero
+                }
+            } else {
+                Modifier
+            }
             GlassIconButton(
                 onClick = { if (enabled) onClick() },
                 backdrop = backdrop,
                 size = size,
-                modifier = modifier,
+                modifier = modifier.then(toggleModifier),
             ) {
                 Box(
                     modifier = Modifier
@@ -130,4 +166,95 @@ fun AdaptiveDropdownPreference(
         enabled = enabled,
         summary = summary,
     )
+}
+
+
+/**
+ * Miuix's GlassTopAppBar button-slot toggle (copied because the original is private to
+ * Miuix's GlassTopAppBar). Mirrors `showAlternateButtons`: the regular and alternate slots
+ * swap with a spring-driven scale (0.6 -> 1) and self-blur (18dp -> 0); the leaving slot
+ * keeps its layout space so the bar does not jump, and taps during the swap are swallowed.
+ */
+@Composable
+fun ToggleTopBarButtonSlot(
+    showAlternate: Boolean,
+    alignEnd: Boolean,
+    modifier: Modifier = Modifier,
+    regular: @Composable () -> Unit,
+    alternate: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = if (alignEnd) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        TopBarButtonVisibility(visible = !showAlternate, alignEnd = alignEnd) { regular() }
+        TopBarButtonVisibility(visible = showAlternate, alignEnd = alignEnd) { alternate() }
+    }
+}
+
+@Composable
+private fun TopBarButtonVisibility(
+    visible: Boolean,
+    alignEnd: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val pressGuard = rememberVisibilityPressGuard(visible)
+    val transition = updateTransition(visible, label = "topBarButtonVisibility")
+    val progress = transition.animateFloat(
+        transitionSpec = { GlassMotion.navShowHide() },
+        label = "topBarButtonProgress",
+    ) { if (it) 1f else 0f }
+    AnimatedVisibility(
+        visible = visible,
+        modifier = if (visible) {
+            Modifier.zIndex(1f)
+        } else {
+            Modifier
+                .layout { measurable, constraints ->
+                    val child = measurable.measure(constraints)
+                    layout(constraints.minWidth, child.height) {
+                        child.placeRelative(if (alignEnd) constraints.minWidth - child.width else 0, 0)
+                    }
+                }
+                .focusProperties { canFocus = false }
+        },
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
+    ) {
+        Box(
+            pressGuard.graphicsLayer {
+                val value = progress.value.coerceIn(0f, 1f)
+                val scale = GlassMotion.NAV_HIDE_SCALE + (1f - GlassMotion.NAV_HIDE_SCALE) * value
+                scaleX = scale
+                scaleY = scale
+                val blur = ((1f - value) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
+                renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
+            },
+        ) {
+            CompositionLocalProvider(LocalTopBarButtonProgress provides progress, content = content)
+        }
+    }
+}
+
+/** Progress of the enclosing toggle slot, read by GlassTipIconButton to scale and blur itself. */
+internal val LocalTopBarButtonProgress = compositionLocalOf<State<Float>?> { null }
+
+/** Mirrors Miuix's press guard: ignore presses that started before the slot changed. */
+@Composable
+private fun rememberVisibilityPressGuard(visible: Boolean): Modifier {
+    val visibleSession by rememberUpdatedState(remember(visible) { if (visible) Any() else null })
+    return remember {
+        Modifier.pointerInput(Unit) {
+            awaitPointerEventScope {
+                var pressSession: Any? = null
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.none { it.previousPressed }) pressSession = visibleSession
+                    if (pressSession == null || pressSession !== visibleSession) {
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            }
+        }
+    }
 }

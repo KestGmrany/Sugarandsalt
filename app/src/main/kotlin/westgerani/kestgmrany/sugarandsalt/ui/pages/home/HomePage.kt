@@ -177,6 +177,7 @@ import westgerani.kestgmrany.sugarandsalt.data.UpscalePackage
 import westgerani.kestgmrany.sugarandsalt.upscale.UpscalerFactory
 import westgerani.kestgmrany.sugarandsalt.upscale.toUpscaleConfig
 import westgerani.kestgmrany.sugarandsalt.ui.utils.GlassTipIconButton
+import westgerani.kestgmrany.sugarandsalt.ui.utils.ToggleTopBarButtonSlot
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TooltipIconButton
 import westgerani.kestgmrany.sugarandsalt.ui.utils.TopLayer
 import westgerani.kestgmrany.sugarandsalt.ui.utils.pageContentPadding
@@ -191,7 +192,6 @@ import westgerani.kestgmrany.sugarandsalt.ui.segment.SegmentProcessingOverlay
 private val ToolbarBottomInset = 56.dp
 private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
-private const val ToggleButtonMillis = 200
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
 private const val ProcessingExitMillis = 120
@@ -1031,23 +1031,6 @@ fun HomePage(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             TooltipIconButton(
-                                tooltip = stringResource(R.string.home_save_image),
-                                onClick = {
-                                    pendingDialog = PendingDialog.Save
-                                    toolbarVisible = false
-                                },
-                                enabled = canSave,
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.Save.toImageVector(),
-                                    contentDescription = stringResource(R.string.home_save_image),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .alpha(if (canSave) 1f else 0.38f),
-                                )
-                            }
-                            TooltipIconButton(
                                 tooltip = stringResource(R.string.home_replace_image),
                                 onClick = {
                                     mediaPicker.launch(
@@ -1067,26 +1050,14 @@ fun HomePage(
                             }
                             TooltipIconButton(
                                 tooltip = when {
-                                    segmentResult != null && !running && !segmentRunning ->
-                                        stringResource(R.string.home_undo)
-                                    imageState.processed && !running -> stringResource(R.string.home_undo)
                                     imageState.uri == null -> stringResource(R.string.home_add_image)
                                     running || segmentRunning -> stringResource(R.string.home_stop_processing)
                                     mattingModel -> stringResource(R.string.home_cutout)
+                                    imageState.processed -> stringResource(R.string.home_start)
                                     else -> stringResource(R.string.home_start)
                                 },
                                 onClick = {
                                     when {
-                                        segmentResult != null && !running && !segmentRunning -> {
-                                            segmentResult = null
-                                            if (segmentSource != null) {
-                                                segmentClosing = true
-                                            } else {
-                                                // The overlay is gone, restore the original directly.
-                                                undoRequest += 1
-                                            }
-                                        }
-                                        imageState.processed && !running -> undoRequest += 1
                                         imageState.uri == null -> mediaPicker.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                         )
@@ -1114,14 +1085,7 @@ fun HomePage(
                                         else -> runToken += 1
                                     }
                                 },
-                                enabled = if (
-                                    (imageState.processed && !running) ||
-                                    (segmentResult != null && !running && !segmentRunning)
-                                ) {
-                                    true
-                                } else {
-                                    canRun
-                                },
+                                enabled = canRun,
                             ) {
                                 Box(
                                     modifier = Modifier.size(28.dp),
@@ -1129,9 +1093,6 @@ fun HomePage(
                                 ) {
                                     AnimatedContent(
                                         targetState = when {
-                                            segmentResult != null && !running && !segmentRunning ->
-                                                ToolbarAction.Undo
-                                            imageState.processed && !running -> ToolbarAction.Undo
                                             imageState.uri == null -> ToolbarAction.Add
                                             running || segmentRunning -> ToolbarAction.Pause
                                             else -> ToolbarAction.Play
@@ -1163,11 +1124,7 @@ fun HomePage(
                                             tint = MiuixTheme.colorScheme.onSurface,
                                             modifier = Modifier
                                                 .size(28.dp)
-                                                .alpha(
-                                                    if (imageState.processed && !running) 1f
-                                                    else if (canRun) 1f
-                                                    else 0.38f,
-                                                ),
+                                                .alpha(if (canRun) 1f else 0.38f),
                                         )
                                     }
                                 }
@@ -1561,29 +1518,11 @@ private fun HomeTopBar(
             capsuleMaxWidth = 132.dp,
         )
         if (canRemove) {
-            AnimatedContent(
-                targetState = processed,
-                transitionSpec = {
-                    (fadeIn(tween(ToggleButtonMillis)) + scaleIn(initialScale = 0.8f, animationSpec = tween(ToggleButtonMillis))) togetherWith
-                        (fadeOut(tween(ToggleButtonMillis)) + scaleOut(targetScale = 0.8f, animationSpec = tween(ToggleButtonMillis)))
-                },
+            ToggleTopBarButtonSlot(
+                showAlternate = processed,
+                alignEnd = false,
                 modifier = Modifier.align(Alignment.CenterStart),
-                contentAlignment = Alignment.Center,
-                label = "homeLeftToggle",
-            ) { showSave ->
-                if (showSave) {
-                    GlassTipIconButton(
-                        onClick = onSave,
-                        tooltip = stringResource(R.string.home_save_image),
-                        size = GlassTopAppBarDefaults.ButtonSize,
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Save.toImageVector(),
-                            contentDescription = stringResource(R.string.home_save_image),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                } else {
+                regular = {
                     GlassTipIconButton(
                         onClick = onRemove,
                         tooltip = stringResource(R.string.home_delete_image),
@@ -1595,57 +1534,40 @@ private fun HomeTopBar(
                             modifier = Modifier.size(28.dp),
                         )
                     }
-                }
-            }
-        }
-        AnimatedContent(
-            targetState = processed,
-            transitionSpec = {
-                (fadeIn(tween(ToggleButtonMillis)) + scaleIn(initialScale = 0.8f, animationSpec = tween(ToggleButtonMillis))) togetherWith
-                    (fadeOut(tween(ToggleButtonMillis)) + scaleOut(targetScale = 0.8f, animationSpec = tween(ToggleButtonMillis)))
-            },
-            modifier = Modifier.align(Alignment.CenterEnd),
-            contentAlignment = Alignment.Center,
-            label = "homeRightToggle",
-        ) { done ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (done) {
+                },
+                alternate = {
                     GlassTipIconButton(
-                        onClick = onUndo,
-                        tooltip = stringResource(R.string.home_undo),
+                        onClick = onSave,
+                        tooltip = stringResource(R.string.home_save_image),
                         size = GlassTopAppBarDefaults.ButtonSize,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Undo.toImageVector(),
-                            contentDescription = stringResource(R.string.home_undo),
+                            imageVector = MiuixIcons.Symbol.Save.toImageVector(),
+                            contentDescription = stringResource(R.string.home_save_image),
                             modifier = Modifier.size(28.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    GlassTipIconButton(
-                        onClick = { },
-                        tooltip = "Redo",
-                        size = GlassTopAppBarDefaults.ButtonSize,
-                        enabled = false,
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Redo.toImageVector(),
-                            contentDescription = "Redo",
-                            modifier = Modifier
-                                .size(28.dp)
-                                .alpha(0.38f),
-                        )
-                    }
-                } else {
+                },
+            )
+        }
+        ToggleTopBarButtonSlot(
+            showAlternate = processed,
+            alignEnd = true,
+            modifier = Modifier.align(Alignment.CenterEnd),
+            regular = {
+                Row(
+                    modifier = Modifier.glassPopupAnchor(
+                        anchor = tunePopupAnchor,
+                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                        floating = true,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     GlassTipIconButton(
                         onClick = { if (!mattingModel) onTune() },
                         tooltip = stringResource(R.string.home_output_settings),
                         size = GlassTopAppBarDefaults.ButtonSize,
-                        modifier = Modifier.glassPopupAnchor(
-                            anchor = tunePopupAnchor,
-                            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                            floating = true,
-                        ),
+                        modifier = Modifier.glassPopupAnchorContent(tunePopupAnchor),
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
@@ -1676,7 +1598,37 @@ private fun HomeTopBar(
                         )
                     }
                 }
-            }
-        }
+            },
+            alternate = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GlassTipIconButton(
+                        onClick = onUndo,
+                        tooltip = stringResource(R.string.home_undo),
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Undo.toImageVector(),
+                            contentDescription = stringResource(R.string.home_undo),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    GlassTipIconButton(
+                        onClick = { },
+                        tooltip = "Redo",
+                        size = GlassTopAppBarDefaults.ButtonSize,
+                        enabled = false,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Redo.toImageVector(),
+                            contentDescription = "Redo",
+                            modifier = Modifier
+                                .size(28.dp)
+                                .alpha(0.38f),
+                        )
+                    }
+                }
+            },
+        )
     }
 }
