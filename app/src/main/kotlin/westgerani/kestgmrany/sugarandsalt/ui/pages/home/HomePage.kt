@@ -209,7 +209,7 @@ private const val MorphDurationMillis = 320
 private const val ToolbarShiftMillis = 220
 private const val ImageFadeMillis = 180
 private const val ImageMorphMillis = 220
-private const val TabTransitionMillis = 260
+private const val CutoutFlightMillis = 320
 private const val ProcessingExitMillis = 120
 private const val ProcessingEnterMillis = 260
 private const val MattingDimEnterMillis = 360
@@ -736,9 +736,9 @@ fun HomePage(
     val editFade = remember { Animatable(0f) }
     LaunchedEffect(editingCutout) {
         if (editingCutout) {
-            editFade.animateTo(1f, tween(TabTransitionMillis, easing = FastOutSlowInEasing))
+            editFade.animateTo(1f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
         } else {
-            editFade.animateTo(0f, tween(TabTransitionMillis, easing = FastOutSlowInEasing))
+            editFade.animateTo(0f, tween(CutoutFlightMillis, easing = FastOutSlowInEasing))
         }
     }
     val segmentModel = remember(models, selectedModel, selectedVariant) {
@@ -751,25 +751,6 @@ fun HomePage(
     // Bounds of the displayed photo box, in window space, so the cutout result can fly from
     // its place in the photo over to the edit view instead of popping there.
     var sceneBox by remember { mutableStateOf(Rect.Zero) }
-    // The edit view shows the cutout on a plain surface; when the edit tab goes away, the cutout
-    // keeps its last photo-relative frame so it can fly back instead of vanishing at once.
-    var editSubject by remember { mutableStateOf<Bitmap?>(null) }
-    var editSubjectVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(segmentResult) {
-        val result = segmentResult
-        if (result != null) {
-            editSubject = result
-            editSubjectVisible = true
-        }
-    }
-    // Once the edit tab has fully faded out, drop the cached cutout so the next photo never
-    // flashes the previous subject.
-    LaunchedEffect(editFade.value) {
-        if (editFade.value <= 0.001f && segmentResult == null) {
-            editSubject = null
-            editSubjectVisible = false
-        }
-    }
 
     var undoRequest by remember { mutableIntStateOf(0) }
     var undoSwap by remember { mutableStateOf(false) }
@@ -1051,16 +1032,16 @@ fun HomePage(
                                             clip = true
                                         },
                                 )
-                                val subjectCurrent = segmentResult ?: editSubject
-                                subjectCurrent?.takeIf { editSubjectVisible || segmentResult != null }?.let { subject ->
-                                    // While the edit tab comes in, the cutout result flies from where it
-                                    // sits inside the photo over to the edit view: the target frame
-                                    // interpolates between the photo box and the edit box, so the tab
-                                    // change reads as a move instead of a cut.
+                                segmentResult?.let { subject ->
+                                    // The cutout result flies between the two tabs: the frame is a Rect
+                                    // interpolated between where the subject sits in the photo and the
+                                    // centred edit view, so the change of tab reads as a move and a
+                                    // scale instead of a cut. The offset/scale is applied in the image
+                                    // element size space, which is what graphicsLayer sizes.
                                     val from = photoFrame(bitmap, sceneBox.size, sceneBox)
                                     val to = fitFrame(subject, sceneBox)
                                     val target = lerp(from, to, editFade.value)
-                                    val relative = target.translate(-sceneBox.topLeft)
+                                    val relative = target.translate(-sceneBox.left, -sceneBox.top)
                                     Image(
                                         bitmap = subject.asImageBitmap(),
                                         contentDescription = null,
@@ -1068,7 +1049,7 @@ fun HomePage(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .graphicsLayer {
-                                                alpha = editFade.value
+                                                alpha = if (editFade.value <= 0.001f) 0f else 1f
                                                 clip = true
                                                 translationX = relative.center.x - size.width / 2f
                                                 translationY = relative.center.y - size.height / 2f
