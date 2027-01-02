@@ -686,6 +686,25 @@ fun HomePage(
     // Cutout edit view: once a cutout result is ready, the "edit" tab hides the photo behind it and
     // shows the isolated subject on a plain surface instead.
     val editingCutout = homeTab == 1 && segmentResult != null
+    // Encode the result in the background the moment it exists, so the details tab can show the
+    // real byte size right away. Cached on the image state for later visits.
+    val detailsResult = segmentResult ?: imageState.bitmap.takeIf { imageState.processed }
+    val resultBytesKey = detailsResult?.let {
+        "${System.identityHashCode(it)}-${effectiveFormat.label}-${appState.outputQuality}"
+    }
+    LaunchedEffect(resultBytesKey) {
+        val bitmap = detailsResult ?: return@LaunchedEffect
+        if (resultBytesKey == null || imageState.resultBytesKey == resultBytesKey) return@LaunchedEffect
+        val size = withContext(Dispatchers.IO) {
+            runCatching {
+                val out = ByteArrayOutputStream()
+                bitmap.compress(effectiveFormat.compressFormat, appState.outputQuality, out)
+                out.size().toLong().takeIf { it > 0 }
+            }.getOrNull()
+        }
+        imageState.resultBytes = size
+        imageState.resultBytesKey = resultBytesKey
+    }
     // Upscaler tabs are pages of a HorizontalPager, like the Miuix example app: swiping and the
     // tab bar stay in sync. The matting model keeps its own cutout editor view instead.
     val detailsPagerState = rememberPagerState(pageCount = { 2 })
@@ -1526,27 +1545,13 @@ private fun HomeDetailsPanel(
     val originalFormat = remember(mimeType) {
         mimeType?.substringAfter('/', missingDelimiterValue = "")?.uppercase()?.takeIf { it.isNotEmpty() }
     }
-    // The processed bitmap lives in memory only, so its size is the encoded output size. The
-    // result is cached on the image state, otherwise every visit to this page re-encodes it.
+    // The encoded size is computed in HomePage as soon as the result exists.
     val imageState = LocalHomeImageState.current
     val bytesKey = result?.let { "${System.identityHashCode(it)}-${outputFormat.label}-$outputQuality" }
     val resultBytes = if (bytesKey != null && imageState.resultBytesKey == bytesKey) {
         imageState.resultBytes
     } else {
         null
-    }
-    LaunchedEffect(bytesKey) {
-        val bitmap = result ?: return@LaunchedEffect
-        if (bytesKey == null || imageState.resultBytesKey == bytesKey) return@LaunchedEffect
-        val size = withContext(Dispatchers.IO) {
-            runCatching {
-                val out = ByteArrayOutputStream()
-                bitmap.compress(outputFormat.compressFormat, outputQuality, out)
-                out.size().toLong().takeIf { it > 0 }
-            }.getOrNull()
-        }
-        imageState.resultBytes = size
-        imageState.resultBytesKey = bytesKey
     }
     val pixelGain = if (original != null && result != null) {
         (result.width.toLong() * result.height) to (original.width.toLong() * original.height)
